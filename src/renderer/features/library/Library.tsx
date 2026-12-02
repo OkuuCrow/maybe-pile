@@ -1043,9 +1043,9 @@ function BulkBar({
  * and scale with the effective root font size, so Compact + large text never clips.
  */
 const METRICS = {
-  compact: { listRow: 28, gridMinCol: 104, gridText: 60, baseFont: 12.5 },
-  normal: { listRow: 36, gridMinCol: 156, gridText: 96, baseFont: 14 },
-  spacious: { listRow: 52, gridMinCol: 180, gridText: 124, baseFont: 15 },
+  compact: { listRow: 28, gridMinCol: 104, gridText: 84, baseFont: 12.5 },
+  normal: { listRow: 36, gridMinCol: 156, gridText: 132, baseFont: 14 },
+  spacious: { listRow: 52, gridMinCol: 180, gridText: 168, baseFont: 15 },
 } as const;
 const OVERSCAN = 4;
 

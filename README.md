@@ -1,6 +1,14 @@
-# Maybe Pile
+<p align="center">
+  <img src="build/icons/128x128.png" width="112" height="112" alt="Maybe Pile app icon">
+</p>
+<h1 align="center">
+  <img src="docs/assets/maybe-pile-title.svg" width="420" alt="Maybe Pile">
+</h1>
+<p align="center"><strong>Someday, maybe. Now organized.</strong></p>
 
-**Someday, maybe. Now organized.**
+<p align="center">
+  <img src="docs/screenshots/library-grid.png" width="860" alt="Library grid with movies, TV shows and games">
+</p>
 
 Maybe Pile is a local-first desktop app for the movies, TV shows, anime, video games and books you mean to get to, are deep into, or have finished. It runs on Windows, macOS and Linux, works fully offline, and keeps your library on your computer in open formats.
 
@@ -83,16 +91,26 @@ See [docs/packaging.md](docs/packaging.md) for prerequisites, signing and notari
 
 Press `?` at any time for keyboard shortcuts.
 
+## Screenshots
+
+| Home | Quick look (Space) |
+| --- | --- |
+| ![Home: library counts, Up Next, Pick for Me, Continue with Doctor Who and Kamen Rider](docs/screenshots/home.png) | ![Quick look over the library grid showing Hannibal](docs/screenshots/quick-look.png) |
+| **Item page** — favorite, “waiting for more” | **Compact density, Square corners, dark theme** |
+| ![Hannibal item page with Favorite and Waiting for: Next season](docs/screenshots/item.png) | ![Library list in Compact density with single-line rows](docs/screenshots/library-compact-dark.png) |
+| **Plan my weekend** | **Appearance: Density and Corner style** |
+| ![Plan my weekend fitting The Odyssey and Goldfinger into 8 hours](docs/screenshots/weekend.png) | ![Appearance settings with the density and corner style choices and a live preview](docs/screenshots/appearance.png) |
+
+<sub>Show posters and data come from TVmaze through the app's normal keyless lookup; movie posters
+(Wikipedia) and game covers (Steam) were added with “Use my own image”. All cover art © its
+respective owners, shown only to illustrate the app.</sub>
+
 ## What's new in 2.3
 
 A flatter look with **Density** (Compact / Normal / Spacious) and **Corner style** (Square / Slight /
 Round; Round is the old look) in Settings → Appearance, the Linux launcher icon fix, and small helpers:
 paste a link to add, favorites, number-key rating, quick look, soft in-progress limits, drop reasons,
 “waiting for more”, finish-by estimates, On this day, Markdown export and Plan my weekend.
-
-| Normal · Slight | Compact · Slight | Compact · Square · Dark |
-| --- | --- | --- |
-| ![Library list, Normal density](docs/screenshots/2.3-library-normal-slight-light.png) | ![Library list, Compact density](docs/screenshots/2.3-library-compact-slight-light.png) | ![Library list, Compact, Square corners, dark](docs/screenshots/2.3-library-compact-square-dark.png) |
 
 **Linux:** installed packages now show the icon in your application menu. Using the AppImage? Settings →
 Interface → *Add to application menu*. Using the tar.gz? Run `./install-desktop-entry.sh`. Icon still

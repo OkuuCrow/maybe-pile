@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Library grid: cards with two-line titles no longer clip their last line (rating, progress); the text area under each cover is taller in every density.
+
 ## 2.3.0 — Polish Pack (2026-12-02)
 
 ### Fixed
