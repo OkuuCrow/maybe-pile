@@ -33,9 +33,9 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Install rpm tooling
+      - name: Install rpm and desktop-entry tooling
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y rpm
+        run: sudo apt-get update && sudo apt-get install -y rpm rpm2cpio cpio desktop-file-utils
       - name: Build packages
         shell: bash
         # Signing variables are exported only when the secrets exist: an empty CSC_LINK
@@ -52,6 +52,9 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      - name: Verify Linux launcher integration (unpacks every package; skips count as failures)
+        if: runner.os == 'Linux'
+        run: npm run verify:linux-packaging -- --strict
       - uses: actions/upload-artifact@v4
         with:
           name: release-${{ runner.os }}
@@ -84,7 +87,7 @@ jobs:
           NOTES="Maybe Pile ${VERSION}.
 
           **Windows:** \`Maybe-Pile-Setup-${VERSION}.exe\` (installer) or \`Maybe-Pile-Portable-${VERSION}.exe\` (no install; data stays next to the exe). Builds are unsigned, so SmartScreen may warn and Smart App Control may block them.
-          **Linux:** \`.AppImage\` (chmod +x, run), \`.deb\` (Debian/Ubuntu), \`.rpm\` (Fedora/openSUSE) or \`.tar.gz\`.
+          **Linux:** \`.AppImage\` (chmod +x, run; Settings → Interface → *Add to application menu* puts it in your launcher), \`.deb\` (Debian/Ubuntu), \`.rpm\` (Fedora/openSUSE) or \`.tar.gz\` (run \`./install-desktop-entry.sh\` for a menu entry).
 
           Verify downloads with \`SHA256SUMS.txt\`. See the README and docs/ for details."
           if gh release view "$TAG" >/dev/null 2>&1; then

@@ -78,3 +78,12 @@ back to v6 (`tests/integration/notifications.test.ts`).
 `notify-state.sqlite` has its own versioned mini-migrations (`state_migrations`); a newer state file is
 refused and notifications degrade to off instead of breaking the app. The helper never migrates anything: on
 a schema mismatch it exits quietly (exit code 3).
+
+## v8 — `polish_pack` (2.3)
+
+Additive (one `ALTER TABLE items ADD COLUMN`, four new tables, five seeded drop reasons) plus data
+updates: `interface.density` comfortable → normal; an active custom theme with `density: compact` keeps
+Compact; upgraders get `appearanceNoteDismissed = false`; theme rows with v1 tokens are rewritten to v2
+(`radius`/`density` removed, `preferred` suggestion added, `schema_version = 2`). Tested with data and
+with an injected failure (exact rollback, then a clean re-run) in `tests/integration/polish.test.ts`.
+Reading a stored `"comfortable"` without the migration also works (schema pre-processing).

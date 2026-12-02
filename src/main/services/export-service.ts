@@ -5,6 +5,7 @@
  */
 import { exportPack2 } from './pack2-portable';
 import { exportPack21 } from './pack21-portable';
+import { exportPack23 } from './pack23-portable';
 import { ROLE_LABELS, STATUS_LABELS, TYPE_LABELS, type MediaType } from '../../shared/enums';
 import { joinList, toCsv } from '../../domain/csv';
 import { ratingToStars } from '../../domain/rating';
@@ -223,6 +224,7 @@ export function buildJsonExport(db: Db, appVersion: string, now: Date): ExportEn
       ...exportFeatureData(db),
       pack2: exportPack2(db),
       pack21: exportPack21(db),
+      pack23: exportPack23(db),
     },
   };
 }
@@ -385,6 +387,9 @@ export function buildCsvExport(db: Db, bom: boolean): string {
   const ids = db
     .all<{ id: string }>('SELECT id FROM items WHERE deleted_at IS NULL ORDER BY sort_title, id')
     .map((r) => r.id);
+  const favorites = new Set(
+    db.all<{ id: string }>('SELECT id FROM items WHERE favorited_at IS NOT NULL').map((r) => r.id),
+  );
   const rows: (string | number | null)[][] = [];
   for (const id of ids) {
     const d = items.loadDetail(db, id);
@@ -427,6 +432,7 @@ export function buildCsvExport(db: Db, bom: boolean): string {
       notes: d.personal.notes,
       lists: joinList(d.lists.map((l) => l.name)),
       up_next_position: d.upNextPosition === null ? null : d.upNextPosition + 1,
+      favorite: favorites.has(id) ? 'yes' : '',
     };
     rows.push(CSV_COLUMNS.map((c) => record[c]));
   }

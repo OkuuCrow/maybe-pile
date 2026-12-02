@@ -1,5 +1,56 @@
 # Changelog
 
+## 2.3.0 — Polish Pack (2026-12-02)
+
+### Fixed
+
+- **Linux: the app icon is now shown in application menus and launcher search** (it only appeared on the
+  taskbar before). Packages installed a single 1024px icon, a size icon themes don't index; they now
+  install every standard size (16–512 px), a scalable SVG and a `/usr/share/pixmaps` fallback, refresh the
+  icon and desktop caches on install/remove, and set `desktopName` so Wayland matches the running window
+  to its menu entry. See `docs/linux-integration.md` (diagnosis, verification, troubleshooting).
+- AppImage: new optional **Add to application menu** (Settings → Interface / About), with a preview of the
+  exact files, one-click removal and repair when the AppImage moves. tar.gz: `install-desktop-entry.sh`.
+
+### Changed — a flatter look
+
+- Smaller corners, thin borders instead of soft shadows, no pill-shaped buttons/chips/badges/progress bars,
+  visible focus rings unchanged.
+- **Corner style** (Square / **Slight**, the new default / Round) and **Density** (Compact / **Normal** /
+  Spacious) in Settings → Appearance, with a live preview strip and **Reset appearance to defaults**.
+  **Want the old look back? Choose Corner style: Round.** Your density choice is kept.
+- **Compact is much denser:** single-line library rows with columns (title, type, status, progress,
+  rating, updated), smaller covers, 24px controls — 30 rows visible at 1920×1080 (Normal: 22).
+- Interactive targets are at least 24×24 px and text at least 12px in every density.
+- Themes: file format version 2 (corner/density are now Appearance settings; themes can fine-tune scale).
+  Version-1 themes import with a note and are converted.
+
+### New
+
+- **Paste a link to add** (IMDb, Steam, AniList, MyAnimeList, Kitsu, Open Library, TMDB; Goodreads as a
+  search hint) — the link itself is never opened.
+- **Favorites** (star, F key, bulk, filter, sort, Home widget), **Number-key rating** (1–5, Shift for
+  halves, 0 clears, with Undo), **Quick look** (Space), **What's new** after updates, **Recent searches**.
+- **In-progress soft limits**, **Drop reasons** (feed recommendations as a weak signal; shown in Stats),
+  **Waiting for more** with “New content available” after refreshes (+ optional “New content”
+  notification), **Finish-by estimates**, **On this day**, **Export to Markdown** (never overwrites),
+  **Plan my weekend**.
+
+### Developer
+
+- Design tokens in `src/renderer/styles/tokens.css`; `npm run lint` now includes stylelint with a token
+  rule (radii, shadows, control sizes, font floor) and ESLint rejects inline radius/padding styles.
+- `npm run verify:linux-packaging` (CI, strict) unpacks every Linux artifact and checks the launcher
+  integration. `npm run icons` regenerates the full icon set.
+- `tests/e2e/layout.spec.ts` measures densities, target sizes, text sizes, focus, overflow and axe
+  (with real contrast) in the Electron renderer (Linux).
+
+### Migration notes
+
+- **Schema v7 → v8** (additive): favorites column, drop reasons, waiting flags; settings density
+  `comfortable` → `normal`; saved v1 themes converted. Tested with data and an injected-failure rollback.
+- **JSON export `formatVersion` 4 → 5** (optional `pack23` section). Older files import unchanged.
+
 ## 2.1.1 (2026-11-26)
 
 ### Fixed

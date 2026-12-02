@@ -24,6 +24,8 @@ export const NOTIFICATION_CATEGORIES = [
   'checkup',
   'offlineQueue',
   'autoRules',
+  /* 2.3 §3.7 */
+  'newContent',
 ] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
@@ -43,6 +45,7 @@ export const CATEGORY_LABELS: Record<NotificationCategory, string> = {
   checkup: 'Library check-up reminder',
   offlineQueue: 'Offline queue finished',
   autoRules: 'Automatic status changes',
+  newContent: 'New content (waiting for more)',
 };
 
 /** Plain-language labels used in Simple Mode (no jargon). */
@@ -165,6 +168,8 @@ export const DEFAULT_CATEGORY_CONFIG: Record<NotificationCategory, CategoryConfi
   checkup: cat({ time: '13:00', frequency: 'weekly', weekday: 0, threshold: 30, cap: 1 }),
   offlineQueue: cat({ cap: 1 }),
   autoRules: cat({ time: '19:00', cap: 1 }),
+  // Off by default; detection needs an in-app refresh (the headless helper has no network access).
+  newContent: cat({ time: '10:00', cap: 2 }),
 };
 
 export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {

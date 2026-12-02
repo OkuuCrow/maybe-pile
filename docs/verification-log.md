@@ -263,3 +263,17 @@ sync preview (no changes)                             40.3 ms
 **No live API calls** were made to Kitsu, MAL, Jikan, AniList, fanart.tv, SteamGridDB, TMDB or IGDB for this release. These sources are verified only against recorded-shape fixtures (`tests/unit/pack2-providers.test.ts`). Manual live check: add your keys in Settings → Providers, search "Frieren" with *All anime sources*, import, then open **Artwork…** on the item.
 
 **Not done here:** macOS and Linux builds and runs; packaged installers (unsigned packaged executables are blocked by App Control on this machine, so they were not launched); a screen-reader pass (automated axe checks only).
+
+## 2.3.0 (2026-12-02)
+
+| Check | Where | Result |
+| --- | --- | --- |
+| `npm run typecheck` | Windows 11, Node 27 | pass |
+| `npm run lint` (ESLint + stylelint token rule) | Windows 11 | pass, 0 warnings |
+| `npm test` (Vitest: unit, integration, UI) | Windows 11 | see the commit message for counts |
+| `npm run test:e2e` (smoke, Simple Mode, Pack 2, layout) | Debian 12 container + xvfb (Electron is blocked by Device Guard on the Windows dev machine) | 4 passed |
+| `npm run dist:linux` | Debian 12 container | AppImage, deb, rpm, tar.gz built |
+| `npm run verify:linux-packaging -- --strict` | Debian 12 container, 2.3.0 artifacts | 70 passed, 0 failed, 0 skipped |
+| Same verifier on published 2.1.1 packages | Debian 12 container | 21 failed (reproduces the icon bug) |
+| GTK icon lookup after installing each .deb | Debian 12 container | 2.1.1: not found at any size; 2.3.0: found 16–256 px |
+| Real launchers (GNOME, KDE, XFCE, Cinnamon/MATE, rofi) | — | **not verified** (no desktop session) |

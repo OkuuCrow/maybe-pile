@@ -8,6 +8,7 @@ import { useApp } from '../../app/context';
 import { useToast } from '../../app/toast';
 import { NumberField, SelectField } from '../../components/Fields';
 import { Toggle } from '../notifications/shared';
+import { AppearanceControls } from '../polish/appearance';
 
 export function AppearanceExtras() {
   const app = useApp();
@@ -68,19 +69,11 @@ export function AppearanceExtras() {
             ]}
           />
         </div>
-        <SelectField
-          label="Spacing between things"
-          value={ui.density}
-          onChange={(v) => setUi({ density: v })}
-          options={[
-            { value: 'comfortable', label: 'Comfortable' },
-            { value: 'spacious', label: 'More space (larger click targets)' },
-          ]}
-        />
         <p className="appearance-sample" aria-label="Preview">
           The quick brown fox — preview of your text settings.
         </p>
       </section>
+      <AppearanceControls />
       <section className="subsection" aria-labelledby="ap-bd">
         <h3 id="ap-bd">Backdrops</h3>
         <p className="muted">

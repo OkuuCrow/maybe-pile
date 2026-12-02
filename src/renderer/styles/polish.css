@@ -1,0 +1,328 @@
+/* 2.3 Polish Pack — dense library rows, favorites, quick look, prompts. Tokens only (tokens.css). */
+
+/* ---------- library: page height follows the header/density ---------- */
+.library-page {
+  height: calc(100vh - var(--header-h) - 2 * var(--space-6) - 2px);
+}
+html[data-density='compact'] .library-page {
+  height: calc(100vh - var(--header-h) - 2 * var(--space-3) - 2px);
+}
+.library-page .page-header h1 {
+  margin-bottom: var(--space-1);
+}
+
+/* ---------- library list: single-line rows with columns ---------- */
+.results-list .result {
+  padding: 0;
+}
+.item-card-list {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 100%;
+  padding: 0 var(--space-1);
+  border: none;
+  border-bottom: var(--border-subtle);
+  border-radius: 0;
+  background: transparent;
+}
+.results-list .result-selected .item-card {
+  border: none;
+  border-bottom: var(--border-subtle);
+  background: color-mix(in srgb, var(--mp-accent) 10%, var(--mp-surface));
+  box-shadow: inset 3px 0 0 var(--mp-accent);
+}
+.item-card-list .item-select {
+  position: static;
+  flex: none;
+}
+.item-card-list .item-link {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: var(--thumb-w) minmax(0, 1fr) 7em 8.5em minmax(0, 10em) 6.5em 6.5em;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-1);
+  height: 100%;
+}
+.item-card-list .item-link:focus-visible {
+  outline-offset: -3px;
+}
+.cell {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cell-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.cell-title .item-title {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-line-clamp: unset;
+  min-width: 0;
+}
+.cell-year {
+  flex: none;
+  font-size: max(12px, 0.85rem);
+}
+.cell-title .badge {
+  flex: none;
+}
+.cell-progress,
+.cell-updated {
+  font-size: max(12px, 0.85rem);
+}
+.cell-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-0_5);
+  flex: none;
+}
+/* Fixed width so the columns line up whatever the row's quick action is. */
+.item-card-list .cell-actions {
+  width: 16em;
+  justify-content: flex-end;
+}
+.cover-thumb {
+  width: var(--thumb-w);
+  height: var(--thumb-h);
+  border-radius: var(--radius-xs);
+}
+@media (max-width: 1100px) {
+  .item-card-list .item-link {
+    grid-template-columns: var(--thumb-w) minmax(0, 1fr) 7em 8.5em 6.5em;
+  }
+  .cell-progress,
+  .cell-updated {
+    display: none;
+  }
+}
+@media (max-width: 820px) {
+  .item-card-list .item-link {
+    grid-template-columns: var(--thumb-w) minmax(0, 1fr) 8.5em;
+  }
+  .cell-type,
+  .cell-rating {
+    display: none;
+  }
+}
+
+/* ---------- library grid ---------- */
+.item-card-grid .cover-medium {
+  max-height: none;
+}
+.item-card-grid .item-link {
+  padding: var(--space-1);
+  gap: var(--space-1);
+}
+.item-fav {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  z-index: 2;
+}
+.item-fav .fav-toggle {
+  background: var(--mp-surface);
+}
+.fav-toggle[aria-pressed='true'] {
+  color: var(--mp-accent);
+  border-width: 1px;
+  font-weight: 600;
+}
+html[data-density='compact'] .item-card-grid .item-meta {
+  font-size: max(12px, 0.8rem);
+  gap: var(--space-1);
+}
+html[data-density='compact'] .item-card-grid .item-title {
+  -webkit-line-clamp: 1;
+}
+html[data-density='compact'] .item-card-grid .next-step-line,
+html[data-density='compact'] .item-card-grid .checklist-meter {
+  display: none;
+}
+
+/* ---------- search: recent searches ---------- */
+.recent-searches {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: max(12px, 0.85rem);
+}
+
+/* ---------- quick look (non-blocking peek) ---------- */
+.quick-look {
+  position: fixed;
+  top: calc(var(--header-h) + var(--space-4));
+  right: var(--space-4);
+  z-index: 60;
+  width: min(360px, 42vw);
+  max-height: calc(100vh - var(--header-h) - 2 * var(--space-4));
+  overflow: auto;
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--card-pad);
+  background: var(--mp-surface);
+  border: var(--border-control);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elevation-overlay);
+}
+.quick-look-title {
+  font-size: 1.1rem;
+  margin: 0 0 var(--space-1);
+  overflow-wrap: anywhere;
+}
+.quick-look-body p {
+  margin: 0 0 var(--space-1);
+}
+.quick-look-keys {
+  font-size: max(12px, 0.8rem);
+}
+.quick-look-cover.artwork-blurred img {
+  filter: blur(18px);
+}
+
+/* ---------- prompts & notices ---------- */
+.drop-prompt-title {
+  font-size: 1rem;
+}
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 var(--space-2);
+}
+.limit-notice .button-row,
+.drop-prompt .button-row {
+  margin-top: var(--space-1);
+}
+.limits-line {
+  margin: 0 0 var(--space-2);
+  font-size: max(12px, 0.9rem);
+}
+.whats-new h3 {
+  font-size: max(12px, 0.95rem);
+}
+.changelog-section summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: var(--control-h-xs);
+}
+.finish-by {
+  font-size: max(12px, 0.85rem);
+  margin: var(--space-1) 0;
+}
+.drop-reasons-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin: var(--space-1) 0;
+}
+.item-title-row {
+  align-items: center;
+}
+.item-title-row h1 {
+  margin: 0;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.md-sample {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 260px;
+  overflow: auto;
+  padding: var(--space-2);
+  border: var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--mp-surface-alt);
+  font-size: max(12px, 0.8rem);
+}
+
+/* ---------- appearance preview strip ---------- */
+.appearance-choice .radio-pill {
+  flex: 1 1 14rem;
+}
+.preview-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap);
+  padding: var(--card-pad);
+  margin: var(--space-2) 0;
+  border: var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--mp-bg);
+}
+.preview-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1 1 16rem;
+  min-width: 0;
+  height: var(--row-h);
+  padding: 0 var(--space-1);
+  border-bottom: var(--border-subtle);
+}
+.preview-thumb {
+  width: var(--thumb-w);
+  height: var(--thumb-h);
+  flex: none;
+  border-radius: var(--radius-xs);
+  background: var(--mp-surface-alt);
+  border: var(--border-subtle);
+}
+.preview-title {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- reduced motion / forced colors ---------- */
+@media (forced-colors: active) {
+  .fav-toggle[aria-pressed='true'] {
+    border: 2px solid ButtonText;
+  }
+  .quick-look {
+    border: 2px solid CanvasText;
+  }
+}
+
+/* ---------- WCAG 2.2 target size (2.5.8): every standalone control is ≥ 24×24 ---------- */
+/* Zero specificity (:where) so components that set their own display keep it. */
+:where(section, .card, div, nav, header, footer, aside, form, fieldset, dd, .mini-list li) > a:not(.button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h-xs);
+}
+/* A checkbox/radio and its label are one target: make the pair ≥ 24px tall. */
+:where(label:has(input[type='checkbox'], input[type='radio'])),
+:where(.radio-row, .checkbox, .check-inline) > label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-h-xs);
+}
+:where(summary) {
+  min-height: var(--control-h-xs);
+}
+.breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h-xs);
+}
+.mini-list a {
+  min-height: var(--control-h-xs);
+}

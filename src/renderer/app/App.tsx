@@ -44,6 +44,9 @@ import { ChangesPage, TrashPage } from '../features/history/HistoryPages';
 import { WallPage } from '../features/wall/WallPage';
 import { TriagePage } from '../features/triage/TriagePage';
 import { PeoplePage } from '../features/people/PeoplePage';
+import { AppearanceUpgradeNote } from '../features/polish/appearance';
+import { DropReasonHost, LimitNoticeHost, WhatsNewHost, WhatsNewPage } from '../features/polish/shell';
+import { WeekendPage } from '../features/polish/WeekendPage';
 
 export function App() {
   return (
@@ -287,6 +290,7 @@ function Shell() {
                       [
                         ['nav.upcoming', '#/upcoming'],
                         ['nav.pick', '#/pick'],
+                        ['feature.weekendPlan', '#/weekend'],
                         ['nav.goals', '#/goals'],
                         ['nav.wall', '#/wall'],
                         ['nav.triage', '#/triage'],
@@ -350,13 +354,19 @@ function Shell() {
           </div>
         )}
         <SimpleOfferBanner />
+        <AppearanceUpgradeNote />
+        <WhatsNewHost />
         <RatingPromptHost />
+        <DropReasonHost />
+        <LimitNoticeHost />
         {app.route.name === 'dashboard' && (simple ? <SimpleHome /> : <Dashboard />)}
         {app.route.name === 'trash' && <TrashPage />}
         {app.route.name === 'changes' && <ChangesPage />}
         {app.route.name === 'wall' && <WallPage />}
         {app.route.name === 'triage' && <TriagePage />}
         {app.route.name === 'people' && <PeoplePage />}
+        {app.route.name === 'weekend' && <WeekendPage />}
+        {app.route.name === 'whats-new' && <WhatsNewPage />}
         {app.route.name === 'library' && <Library />}
         {app.route.name === 'item' && <ItemPage id={app.route.id} key={app.route.id} />}
         {app.route.name === 'settings' && <Settings tab={app.route.tab} />}

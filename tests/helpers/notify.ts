@@ -28,6 +28,7 @@ export function emptySnapshot(over: Partial<LibrarySnapshot> = {}): LibrarySnaps
     reminders: [],
     offlineQueue: { finishedAt: null, count: 0 },
     autoRuleChanges: 0,
+    newContent: [],
     ...over,
   };
 }

@@ -47,6 +47,48 @@ import {
   ValuePanel,
 } from './Pack2Panels';
 import type { ItemPrefsView } from '../../../shared/types';
+import { DropReasonsLine, FavoriteToggle, FinishByLine, WaitingPanel, toggleFavorites } from '../polish/item';
+import { isTypingTarget } from '../../app/shortcuts';
+import { ratingForKey } from '../../../domain/polish';
+import { ratingLabel } from '../../../domain/rating';
+
+/** §3.4 / §3.2 on the item page: number keys rate, F toggles favorite (never while typing). */
+function ItemKeys({ item, onChanged }: { item: ItemDetail; onChanged: () => void }) {
+  const app = useApp();
+  const toast = useToast();
+  const ref = useRef({ item, onChanged });
+  ref.current = { item, onChanged };
+  const enabled = (app.settings?.polish.numberKeyRating ?? true) && !app.info?.readOnly;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+      const { item: it, onChanged: done } = ref.current;
+      if ((e.key === 'f' || e.key === 'F') && !app.info?.readOnly) {
+        e.preventDefault();
+        void toggleFavorites([it.id], !it.favorite, toast, done);
+        return;
+      }
+      if (!enabled) return;
+      const r = ratingForKey(e.code, e.shiftKey);
+      if (!r || r.rating === it.personal.rating) return;
+      e.preventDefault();
+      const prev = it.personal.rating;
+      void call(getApi().items.setRating({ id: it.id, rating: r.rating }))
+        .then(() => {
+          done();
+          toast.success(r.rating === null ? 'Rating cleared.' : `Rated ${ratingLabel(r.rating)}.`, {
+            label: 'Undo',
+            run: () => void call(getApi().items.setRating({ id: it.id, rating: prev })).then(done),
+          });
+        })
+        .catch((err: unknown) => toast.error(errorOf(err)));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [enabled, toast, app.info?.readOnly]);
+  return null;
+}
 
 export function ItemPage({ id }: { id: string }) {
   useCompletionWatcher(id);
@@ -267,7 +309,25 @@ export function ItemPage({ id }: { id: string }) {
           )}
         </div>
         <div className="item-summary">
-          <h1>{item.meta.title}</h1>
+          <div className="row wrap item-title-row">
+            <h1>{item.meta.title}</h1>
+            {!readOnly && (
+              <FavoriteToggle
+                itemId={item.id}
+                title={item.meta.title}
+                favorite={!!item.favorite}
+                onChange={() =>
+                  void call(getApi().items.get({ id: item.id })).then((d) => (q.setData(d), app.bumpData()))
+                }
+              />
+            )}
+          </div>
+          <ItemKeys
+            item={item}
+            onChanged={() =>
+              void call(getApi().items.get({ id: item.id })).then((d) => (q.setData(d), app.bumpData()))
+            }
+          />
           {item.meta.altTitles.length > 0 && (
             <p className="muted">Also known as: {item.meta.altTitles.join(' · ')}</p>
           )}
@@ -327,6 +387,8 @@ export function ItemPage({ id }: { id: string }) {
             </div>
           </div>
           <ProgressBar percent={item.progress.percent} label={item.progress.label} />
+          {item.personal.status !== 'completed' && <FinishByLine itemId={item.id} />}
+          <DropReasonsLine itemId={item.id} title={item.meta.title} status={item.personal.status} />
           {(item.lists.length > 0 || item.snoozedUntil || item.goneFromSources.length > 0) && (
             <ul className="chip-list item-badges" aria-label="Collections and status notes">
               {item.lists.map((l) => (
@@ -485,6 +547,7 @@ export function ItemPage({ id }: { id: string }) {
         <div className="item-columns">
           <div className="item-main">
             <ItemQuickPanel item={item} readOnly={readOnly} />
+            {!readOnly && <WaitingPanel itemId={item.id} status={item.personal.status} />}
             <section className="card" aria-labelledby="sec-progress">
               <h2 id="sec-progress">{S.item.progress}</h2>
               <ProgressPanel item={item} readOnly={readOnly} onOutcome={applyOutcome} />

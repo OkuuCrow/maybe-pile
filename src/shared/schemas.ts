@@ -26,6 +26,7 @@ import {
 } from './enums';
 import { isValidIsoDate, isValidPartialDate } from '../domain/dates';
 import { NotificationSettingsSchema } from './notification-settings';
+import { CORNER_STYLES, DENSITIES } from '../domain/themes';
 
 export const LIMITS = {
   title: 500,
@@ -263,6 +264,10 @@ export const LibraryQuerySchema = z.strictObject({
   listId: IdSchema.nullable().default(null),
   upNextOnly: z.boolean().default(false),
   health: z.enum(['stale', 'snoozed']).nullable().default(null),
+  /* Added in 2.3 (§3.2, §3.6, §3.7). */
+  favoritesOnly: z.boolean().default(false),
+  waiting: z.enum(['any', 'new']).nullable().default(null),
+  dropReasonId: IdSchema.nullable().default(null),
 });
 export type LibraryQuery = z.infer<typeof LibraryQuerySchema>;
 
@@ -283,6 +288,9 @@ export const DEFAULT_LIBRARY_QUERY: LibraryQuery = {
   listId: null,
   upNextOnly: false,
   health: null,
+  favoritesOnly: false,
+  waiting: null,
+  dropReasonId: null,
 };
 
 export const DuplicateCheckSchema = z.strictObject({
@@ -521,7 +529,12 @@ export const InterfaceSettingsSchema = z.strictObject({
   /** Media types hidden from tabs/Add/filters (types that still contain items stay visible). */
   hiddenTypes: z.array(MediaTypeSchema).max(5),
   textSize: z.enum(['normal', 'large', 'larger']),
-  density: z.enum(['comfortable', 'spacious']),
+  /** 2.3: compact | normal | spacious. 2.1 stored 'comfortable' (= normal); mapped on read and by migration v8. */
+  density: z.preprocess((v) => (v === 'comfortable' ? 'normal' : v), z.enum(DENSITIES)),
+  /** 2.3: Square | Slight (default) | Round (the pre-2.3 look). */
+  cornerStyle: z.enum(CORNER_STYLES),
+  /** 2.3: one-time "the look got flatter" note for upgraders. */
+  appearanceNoteDismissed: z.boolean(),
   firstRunDone: z.boolean(),
   /** One-time "Try Simple Mode" banner for upgraders. */
   simpleOfferDismissed: z.boolean(),
@@ -535,6 +548,38 @@ export const InterfaceSettingsSchema = z.strictObject({
   reduceEffects: z.boolean(),
 });
 export type InterfaceSettings = z.infer<typeof InterfaceSettingsSchema>;
+
+/* ---- 2.3 Polish Pack (§3) ---- */
+const limitValue = z.number().int().min(1).max(50).nullable();
+export const PolishSettingsSchema = z.strictObject({
+  /** §3.4 number keys set the rating of the focused item. */
+  numberKeyRating: z.boolean(),
+  /** §3.11 recent searches (stored in this window's local storage only). */
+  recentSearches: z.boolean(),
+  /** §3.9 On this day card. */
+  onThisDay: z.boolean(),
+  /** §3.5 soft in-progress limits per type (null = off). */
+  inProgressLimits: z.strictObject({
+    movie: limitValue,
+    tv: limitValue,
+    anime: limitValue,
+    game: limitValue,
+    book: limitValue,
+  }),
+  /** §3.6 ask for a reason when an item is dropped. */
+  dropReasonPrompt: z.boolean(),
+  /** §3.8 pace window. */
+  finishByWindowDays: z.number().int().min(7).max(180),
+  /** §3.11 What's new after updates. */
+  whatsNew: z.strictObject({
+    lastSeenVersion: z
+      .string()
+      .regex(/^\d+\.\d+\.\d+$/)
+      .nullable(),
+    dontShow: z.boolean(),
+  }),
+});
+export type PolishSettings = z.infer<typeof PolishSettingsSchema>;
 
 export const BACKDROP_STYLES = ['off', 'ambient', 'banner', 'blurred'] as const;
 export type BackdropStyle = (typeof BACKDROP_STYLES)[number];
@@ -639,6 +684,8 @@ export const AppSettingsSchema = z.strictObject({
   themeSchedule: ThemeScheduleSchema,
   place: PlaceSchema,
   nextStep: z.strictObject({ clearOnComplete: z.boolean() }),
+  /* ---- 2.3 ---- */
+  polish: PolishSettingsSchema,
   /** Window geometry is written by main only (validated against current displays on restore). */
   window: z
     .strictObject({

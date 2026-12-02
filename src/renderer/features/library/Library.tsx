@@ -46,7 +46,13 @@ import { TextField } from '../../components/Fields';
 import { QuickActions } from '../simple/QuickActions';
 import { BulkEditDialog } from './BulkEditDialog';
 import { SharePageDialog } from './SharePageDialog';
-import { IconClose, IconGrid, IconList, IconSearch } from '../../components/Icons';
+import { IconClose, IconGrid, IconList, IconSearch, IconStar } from '../../components/Icons';
+import { ratingForKey } from '../../../domain/polish';
+import { ratingLabel } from '../../../domain/rating';
+import type { DropReasonView } from '../../../shared/ipc-contract-23';
+import { FavoriteToggle, toggleFavorites } from '../polish/item';
+import { QuickLook } from '../polish/QuickLook';
+import { RecentSearches, recordSearch } from '../polish/recent';
 
 const PAGE = 200;
 const SORT_LABELS: Record<SortField, string> = {
@@ -57,6 +63,7 @@ const SORT_LABELS: Record<SortField, string> = {
   status: 'Status',
   releaseDate: 'Release date',
   progress: 'Progress',
+  favorite: 'Favorites first',
 };
 
 function readHint(): Partial<LibraryQuery> | null {
@@ -75,9 +82,13 @@ function readHint(): Partial<LibraryQuery> | null {
       upNextOnly?: unknown;
       listId?: unknown;
       health?: unknown;
+      favoritesOnly?: unknown;
+      waiting?: unknown;
     };
     const out: Partial<LibraryQuery> = {};
     if (h.upNextOnly === true) out.upNextOnly = true;
+    if (h.favoritesOnly === true) out.favoritesOnly = true;
+    if (h.waiting === 'any' || h.waiting === 'new') out.waiting = h.waiting;
     if (typeof h.listId === 'string' && /^[0-9a-f-]{36}$/i.test(h.listId)) out.listId = h.listId;
     if (h.health === 'stale' || h.health === 'snoozed') out.health = h.health;
     if (Array.isArray(h.types))
@@ -177,7 +188,15 @@ export function Library() {
     (query.listId ? 1 : 0) +
     (query.upNextOnly ? 1 : 0) +
     (query.health ? 1 : 0) +
+    (query.favoritesOnly ? 1 : 0) +
+    (query.waiting ? 1 : 0) +
+    (query.dropReasonId ? 1 : 0) +
     (query.text ? 1 : 0);
+  const dropReasons = useAsync(
+    () =>
+      app.level === 'full' ? call(getApi().drops.reasons({ includeArchived: true })) : Promise.resolve([]),
+    [app.dataVersion, app.level],
+  );
 
   const toggleSelect = (id: string) =>
     setSelected((s) => {
@@ -203,12 +222,24 @@ export function Library() {
           value={textDraft}
           placeholder={S.library.searchPlaceholder}
           onChange={(e) => setTextDraft(e.target.value)}
+          onKeyDown={(e) =>
+            e.key === 'Enter' && recordSearch(textDraft, app.settings?.polish.recentSearches ?? true)
+          }
+          onBlur={() => recordSearch(textDraft, app.settings?.polish.recentSearches ?? true)}
           aria-describedby="library-count"
         />
+        {!textDraft && <RecentSearches onPick={setTextDraft} />}
       </div>
     ),
     filters: (
-      <FilterBar key="filters" lists={lists.data ?? []} query={query} patch={patch} tags={tags.data ?? []} />
+      <FilterBar
+        key="filters"
+        lists={lists.data ?? []}
+        query={query}
+        patch={patch}
+        tags={tags.data ?? []}
+        dropReasons={dropReasons.data ?? []}
+      />
     ),
     sort: (
       <div className="toolbar-block row" key="sort">
@@ -297,6 +328,7 @@ export function Library() {
       {!simple && activeFilterCount > 0 && (
         <ActiveChips
           lists={lists.data ?? []}
+          dropReasons={dropReasons.data ?? []}
           query={query}
           patch={patch}
           clearText={() => setTextDraft('')}
@@ -341,6 +373,7 @@ export function Library() {
             if (!loading && items.length < total) void load(items.length);
           }}
           open={(id) => app.navigate({ name: 'item', id })}
+          onChanged={() => app.bumpData()}
         />
       )}
       {items.length > 0 && items.length < total && (
@@ -393,11 +426,13 @@ function FilterBar({
   query,
   patch,
   tags,
+  dropReasons,
 }: {
   lists: { id: string; name: string }[];
   query: LibraryQuery;
   patch: (p: Partial<LibraryQuery>) => void;
   tags: TagCount[];
+  dropReasons: DropReasonView[];
 }) {
   const [open, setOpen] = useState(false);
   const id = useId();
@@ -559,6 +594,49 @@ function FilterBar({
             </select>
           </div>
         </fieldset>
+        <fieldset className="check-group">
+          <legend>Marks</legend>
+          <div className="row wrap">
+            <label className="check-inline">
+              <input
+                type="checkbox"
+                checked={query.favoritesOnly}
+                onChange={(e) => patch({ favoritesOnly: e.target.checked })}
+              />{' '}
+              Only favorites
+            </label>
+            <label htmlFor={`${id}-waiting`}>Waiting for more</label>
+            <select
+              id={`${id}-waiting`}
+              className="input input-inline"
+              value={query.waiting ?? ''}
+              onChange={(e) => patch({ waiting: (e.target.value || null) as LibraryQuery['waiting'] })}
+            >
+              <option value="">Any</option>
+              <option value="any">Flagged as waiting</option>
+              <option value="new">New content available</option>
+            </select>
+            {dropReasons.length > 0 && (
+              <>
+                <label htmlFor={`${id}-drop`}>Drop reason</label>
+                <select
+                  id={`${id}-drop`}
+                  className="input input-inline"
+                  value={query.dropReasonId ?? ''}
+                  onChange={(e) => patch({ dropReasonId: e.target.value || null })}
+                >
+                  <option value="">Any</option>
+                  {dropReasons.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.label}
+                      {r.archived ? ' (archived)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
+          </div>
+        </fieldset>
       </div>
     </div>
   );
@@ -566,12 +644,14 @@ function FilterBar({
 
 function ActiveChips({
   lists,
+  dropReasons,
   query,
   patch,
   clearText,
   reset,
 }: {
   lists: { id: string; name: string }[];
+  dropReasons: DropReasonView[];
   query: LibraryQuery;
   patch: (p: Partial<LibraryQuery>) => void;
   clearText: () => void;
@@ -639,6 +719,20 @@ function ActiveChips({
       key: 'health',
       label: query.health === 'stale' ? 'Stale (Pile Health)' : 'Snoozed',
       remove: () => patch({ health: null }),
+    });
+  if (query.favoritesOnly)
+    chips.push({ key: 'fav', label: 'Only favorites', remove: () => patch({ favoritesOnly: false }) });
+  if (query.waiting)
+    chips.push({
+      key: 'wait',
+      label: query.waiting === 'new' ? 'New content available' : 'Waiting for more',
+      remove: () => patch({ waiting: null }),
+    });
+  if (query.dropReasonId)
+    chips.push({
+      key: 'drop',
+      label: `Dropped because: ${dropReasons.find((r) => r.id === query.dropReasonId)?.label ?? '…'}`,
+      remove: () => patch({ dropReasonId: null }),
     });
   return (
     <div className="active-filters">
@@ -745,6 +839,22 @@ function BulkBar({
       </button>
       {selected.size > 0 && !readOnly && (
         <>
+          <button
+            type="button"
+            className="button button-small"
+            disabled={busy}
+            onClick={() => void toggleFavorites(ids, true, toast, onDone)}
+          >
+            <IconStar size={14} /> Favorite
+          </button>
+          <button
+            type="button"
+            className="button button-small"
+            disabled={busy}
+            onClick={() => void toggleFavorites(ids, false, toast, onDone)}
+          >
+            Unfavorite
+          </button>
           <label htmlFor={`${id}-status`} className="visually-hidden">
             New status
           </label>
@@ -928,9 +1038,15 @@ function BulkBar({
 
 /* ------------------------------------------------------------------ results (virtualized) */
 
-const LIST_ROW = 76;
-const GRID_ROW = 370;
-const GRID_MIN_COL = 170;
+/**
+ * Row/column metrics per density (2.3). They mirror styles/tokens.css (--row-h, --cover-min)
+ * and scale with the effective root font size, so Compact + large text never clips.
+ */
+const METRICS = {
+  compact: { listRow: 28, gridMinCol: 104, gridText: 60, baseFont: 12.5 },
+  normal: { listRow: 36, gridMinCol: 156, gridText: 96, baseFont: 14 },
+  spacious: { listRow: 52, gridMinCol: 180, gridText: 124, baseFont: 15 },
+} as const;
 const OVERSCAN = 4;
 
 function useSize(ref: RefObject<HTMLElement | null>): { width: number; height: number } {
@@ -947,6 +1063,18 @@ function useSize(ref: RefObject<HTMLElement | null>): { width: number; height: n
   return size;
 }
 
+/** Effective root font size ÷ the density's nominal size (text size, theme font scale, OS scaling). */
+function useFontFactor(deps: unknown[]): number {
+  const [f, setF] = useState(1);
+  useLayoutEffect(() => {
+    const px = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 14;
+    const d = (document.documentElement.dataset['density'] ?? 'normal') as keyof typeof METRICS;
+    setF(Math.max(1, px / (METRICS[d] ?? METRICS.normal).baseFont));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return f;
+}
+
 function Results({
   items,
   total,
@@ -956,6 +1084,7 @@ function Results({
   toggleSelect,
   onNeedMore,
   open,
+  onChanged,
 }: {
   items: ItemSummary[];
   total: number;
@@ -965,12 +1094,25 @@ function Results({
   toggleSelect: (id: string) => void;
   onNeedMore: () => void;
   open: (id: string) => void;
+  onChanged: () => void;
 }) {
+  const app = useApp();
+  const toast = useToast();
   const scrollRef = useRef<HTMLDivElement>(null);
   const size = useSize(scrollRef);
+  const density = app.settings?.interface.density ?? 'normal';
+  const factor = useFontFactor([density, app.settings?.interface.textSize, app.theme]);
+  const m = METRICS[density];
   const [scrollTop, setScrollTop] = useState(0);
-  const cols = view === 'grid' ? Math.max(1, Math.floor(size.width / GRID_MIN_COL)) : 1;
-  const rowH = view === 'grid' ? GRID_ROW : LIST_ROW;
+  const [peek, setPeek] = useState<number | null>(null);
+  const cols =
+    view === 'grid' ? Math.max(1, Math.floor(size.width / (m.gridMinCol * Math.min(factor, 1.5)))) : 1;
+  const colW = size.width / cols;
+  // Grid rows: 2:3 cover from the real column width + the text block; list rows: one line.
+  const rowH =
+    view === 'grid'
+      ? Math.round(Math.max(60, colW - 18) * 1.5 + m.gridText * factor)
+      : Math.round(m.listRow * factor);
   const rows = Math.ceil(items.length / cols);
   const firstRow = Math.max(0, Math.floor(scrollTop / rowH) - OVERSCAN);
   const lastRow = Math.min(rows - 1, Math.ceil((scrollTop + size.height) / rowH) + OVERSCAN);
@@ -978,6 +1120,8 @@ function Results({
   const end = Math.min(items.length, (lastRow + 1) * cols);
   const visible = useMemo(() => items.slice(start, end), [items, start, end]);
   const pendingFocus = useRef<number | null>(null);
+  const full = app.level === 'full';
+  const numberKeys = app.settings?.polish.numberKeyRating ?? true;
 
   useEffect(() => {
     if (lastRow >= rows - 2) onNeedMore();
@@ -1012,45 +1156,85 @@ function Results({
     }
   };
 
-  const onKeyDown = (e: ReactKeyboardEvent, index: number, id: string) => {
+  /** §3.4: number keys rate the focused item, with an announced result and Undo. */
+  const rate = async (item: ItemSummary, rating: number | null) => {
+    if (item.rating === rating) return;
+    const prev = item.rating;
+    try {
+      await call(getApi().items.setRating({ id: item.id, rating }));
+      onChanged();
+      toast.success(
+        rating === null ? `Rating cleared for ${item.title}.` : `${item.title}: ${ratingLabel(rating)}.`,
+        {
+          label: 'Undo',
+          run: () => void call(getApi().items.setRating({ id: item.id, rating: prev })).then(onChanged),
+        },
+      );
+    } catch (e) {
+      toast.error(errorOf(e));
+    }
+  };
+
+  const onKeyDown = (e: ReactKeyboardEvent, index: number, item: ItemSummary) => {
     if (isTypingTarget(e.target) && (e.target as HTMLElement).tagName !== 'INPUT') return;
+    const onLink = (e.target as HTMLElement).classList.contains('item-link');
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault();
         moveTo(index + cols);
-        break;
+        return;
       case 'ArrowUp':
         e.preventDefault();
         moveTo(index - cols);
-        break;
+        return;
       case 'ArrowRight':
         if (view === 'grid') {
           e.preventDefault();
           moveTo(index + 1);
         }
-        break;
+        return;
       case 'ArrowLeft':
         if (view === 'grid') {
           e.preventDefault();
           moveTo(index - 1);
         }
-        break;
+        return;
       case 'Home':
         e.preventDefault();
         moveTo(0);
-        break;
+        return;
       case 'End':
         e.preventDefault();
         moveTo(items.length - 1);
-        break;
+        return;
       case ' ':
+        if (!onLink) return;
+        e.preventDefault();
+        // §3.3 Quick look (Full mode); Simple Mode keeps Space = select.
+        if (full) setPeek(index);
+        else toggleSelect(item.id);
+        return;
       case 'x':
       case 'X':
-        if ((e.target as HTMLElement).classList.contains('item-link')) {
+        if (onLink) {
           e.preventDefault();
-          toggleSelect(id);
+          toggleSelect(item.id);
         }
-        break;
+        return;
+      case 'f':
+      case 'F':
+        if (onLink && !e.ctrlKey && !e.metaKey && !e.altKey && !app.info?.readOnly) {
+          e.preventDefault();
+          void toggleFavorites([item.id], !item.favorite, toast, onChanged);
+        }
+        return;
+    }
+    if (onLink && numberKeys && !e.ctrlKey && !e.metaKey && !e.altKey && !app.info?.readOnly) {
+      const r = ratingForKey(e.code, e.shiftKey);
+      if (r) {
+        e.preventDefault();
+        void rate(item, r.rating);
+      }
     }
   };
 
@@ -1088,13 +1272,36 @@ function Results({
                 query={query}
                 selected={selected.has(it.id)}
                 onToggle={() => toggleSelect(it.id)}
-                onKeyDown={(e) => onKeyDown(e, index, it.id)}
+                onKeyDown={(e) => onKeyDown(e, index, it)}
                 open={open}
+                onChanged={onChanged}
               />
             </li>
           );
         })}
       </ul>
+      {peek !== null && items[peek] && (
+        <QuickLook
+          item={items[peek]}
+          position={peek + 1}
+          total={total}
+          onMove={(d) => {
+            const n = Math.max(0, Math.min(items.length - 1, peek + d));
+            setPeek(n);
+            moveTo(n);
+          }}
+          onOpen={() => {
+            const it = items[peek];
+            setPeek(null);
+            if (it) open(it.id);
+          }}
+          onClose={() => {
+            const idx = peek;
+            setPeek(null);
+            moveTo(idx);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -1107,6 +1314,7 @@ function ItemCard({
   onToggle,
   onKeyDown,
   open,
+  onChanged,
 }: {
   item: ItemSummary;
   view: 'grid' | 'list';
@@ -1115,8 +1323,70 @@ function ItemCard({
   onToggle: () => void;
   onKeyDown: (e: ReactKeyboardEvent) => void;
   open: (id: string) => void;
+  onChanged: () => void;
 }) {
   const cbId = useId();
+  const app = useApp();
+  const fav = !!item.favorite;
+  const badges = (
+    <>
+      {item.newContent && <span className="badge badge-new">New content</span>}
+      {item.waitingForDetails && <span className="badge">Waiting for details</span>}
+    </>
+  );
+  if (view === 'list')
+    return (
+      <div className="item-card item-card-list" title={item.title}>
+        <input
+          id={cbId}
+          type="checkbox"
+          className="item-select"
+          checked={selected}
+          onChange={onToggle}
+          onKeyDown={onKeyDown}
+          aria-label={`Select ${item.title}`}
+        />
+        <a
+          className="item-link"
+          href={`#/item/${item.id}`}
+          onKeyDown={onKeyDown}
+          aria-keyshortcuts={app.level === 'full' ? 'Space F 0 1 2 3 4 5' : 'F 0 1 2 3 4 5'}
+          onClick={(e) => {
+            e.preventDefault();
+            open(item.id);
+          }}
+        >
+          <Cover url={item.thumbUrl} title={item.title} type={item.type} size="thumb" />
+          <span className="cell cell-title">
+            <span className="item-title">
+              <Highlight text={item.title} query={query} />
+            </span>
+            {item.year !== null && <span className="muted cell-year"> {item.year}</span>}
+            {badges}
+          </span>
+          <span className="cell cell-type">
+            <TypeBadge type={item.type} />
+          </span>
+          <span className="cell cell-status">
+            <StatusBadge status={item.status} />
+          </span>
+          <span className="cell cell-progress muted">{item.progressLabel}</span>
+          <span className="cell cell-rating">
+            <RatingDisplay rating={item.rating} />
+          </span>
+          <span className="cell cell-updated muted">
+            <span className="visually-hidden">Updated </span>
+            {fmtPartialDate(item.updatedAt.slice(0, 10))}
+          </span>
+        </a>
+        <span className="cell-actions">
+          {fav || app.level === 'full' ? (
+            <FavoriteToggle itemId={item.id} title={item.title} favorite={fav} onChange={onChanged} compact />
+          ) : null}
+          <QuickActions item={item} compact />
+        </span>
+      </div>
+    );
   return (
     <div className={`item-card item-card-${view}`}>
       <input
@@ -1128,21 +1398,20 @@ function ItemCard({
         onKeyDown={onKeyDown}
         aria-label={`Select ${item.title}`}
       />
+      <span className="item-fav">
+        <FavoriteToggle itemId={item.id} title={item.title} favorite={fav} onChange={onChanged} compact />
+      </span>
       <a
         className="item-link"
         href={`#/item/${item.id}`}
         onKeyDown={onKeyDown}
+        title={item.title}
         onClick={(e) => {
           e.preventDefault();
           open(item.id);
         }}
       >
-        <Cover
-          url={item.thumbUrl}
-          title={item.title}
-          type={item.type}
-          size={view === 'grid' ? 'medium' : 'small'}
-        />
+        <Cover url={item.thumbUrl} title={item.title} type={item.type} size="medium" />
         <span className="item-text">
           <span className="item-title">
             <Highlight text={item.title} query={query} />
@@ -1150,21 +1419,17 @@ function ItemCard({
           <span className="item-meta">
             <TypeBadge type={item.type} />
             {item.year !== null && <span>{item.year}</span>}
-            {item.creators[0] && <span className="muted">{item.creators.slice(0, 2).join(', ')}</span>}
           </span>
           <span className="item-meta">
             <StatusBadge status={item.status} />
             <RatingDisplay rating={item.rating} />
           </span>
-          {view === 'list' && item.tags.length > 0 && (
-            <span className="muted item-tags">{item.tags.join(' · ')}</span>
-          )}
           <ProgressBar percent={item.progressPercent} label={item.progressLabel} />
           {item.nextStep && !item.nextStepSpoiler && (
             <span className="next-step-line">Next: {item.nextStep}</span>
           )}
           {item.checklist && <ChecklistMeter done={item.checklist.done} total={item.checklist.total} />}
-          {item.waitingForDetails && <span className="badge">Waiting for details</span>}
+          {badges}
         </span>
       </a>
       <QuickActions item={item} compact />

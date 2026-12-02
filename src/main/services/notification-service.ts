@@ -751,5 +751,6 @@ function buildSampleSnapshot(now: Date) {
     ],
     offlineQueue: { finishedAt: new Date(now.getTime() - 60_000).toISOString(), count: 3 },
     autoRuleChanges: 2,
+    newContent: [{ ...item(4, 'Severance', 'tv'), summary: '1 new season', foundAt: iso }],
   };
 }

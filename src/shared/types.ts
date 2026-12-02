@@ -189,6 +189,8 @@ export interface ItemDetail {
   snoozedUntil: string | null;
   /** Library sources that imported this item and no longer list it (e.g. refunded on Steam). */
   goneFromSources: string[];
+  /** 2.3 §3.2. Optional so older fixtures stay valid. */
+  favorite?: boolean;
 }
 
 export interface ItemSummary {
@@ -213,6 +215,11 @@ export interface ItemSummary {
   checklist?: { done: number; total: number } | null;
   /** 2.1 §16.6: added offline; online details still pending review. */
   waitingForDetails?: boolean;
+  /** 2.3 §3.2 favorite (independent of rating). */
+  favorite?: boolean;
+  /** 2.3 §3.7 "waiting for more" flag kind, and the "New content available" summary. */
+  waitingFor?: 'season' | 'sequel' | 'next_book' | 'dlc' | 'other' | null;
+  newContent?: string | null;
 }
 
 export interface LibraryPage {

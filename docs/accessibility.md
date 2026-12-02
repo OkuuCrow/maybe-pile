@@ -89,3 +89,35 @@ A full manual keyboard-only and screen-reader pass by a person was **not** perfo
   and `prefers-reduced-transparency` turn them off; nothing animates.
 - Text options: larger text, line/letter spacing, dyslexia-friendly font preference, “more space” density.
 - Not done: manual screen-reader passes (NVDA, Orca) on the new screens.
+
+## 2.3 — flatter look, Compact density
+
+Guarantees in every density × corner style × text size (enforced by tokens, stylelint and tests):
+
+- Interactive targets ≥ 24×24 CSS px (WCAG 2.2 SC 2.5.8). A checkbox/radio and its label form one
+  ≥ 24px target; standalone links are ≥ 24px tall; inline text links are exempt. Exception: the
+  completion heatmap's 14px cells (the same data is available as a table, the “equivalent” exception).
+- Text never below 12px (`max(12px, …)` everywhere; stylelint rejects smaller sizes); the base size is a
+  percentage of the user's default, so OS/browser text scaling still applies.
+- Focus ring 3px with 2px offset (unchanged), never clipped (`outline-offset: -3px` inside scroll rows).
+- Flat control borders keep `--mp-border` (checked ≥ 3:1 by the theme contrast check).
+- Long titles truncate with an ellipsis; the full title stays in the link text (accessible name) and
+  `title` tooltip.
+
+**Measured in the real Electron renderer** (`tests/e2e/layout.spec.ts`, Debian 12 container with xvfb,
+window 1920×1080, DPR 1, DejaVu fonts — run 2026-12-02):
+
+| | Normal | Compact |
+| --- | --- | --- |
+| Library list rows fully visible | **22** (target ≥ 20) | **30** (target ≥ 30) |
+| List row height | 36px | 28px |
+| Grid covers per row | 8 | 13 |
+| Root font / control height | 14px / 32px | 12.5px / 24px |
+| Targets < 24px, text < 12px, missing focus ring, axe WCAG 2.2 AA violations (incl. real colour contrast) on Home, Library list + grid, Item, Add dialog, Settings Appearance/Interface, Plan my weekend | 0 | 0 |
+| Horizontal overflow at 760×520 with “Larger” text (Library, Home, Settings) | 0px | 0px |
+
+Not done: manual screen-reader passes, Windows/macOS font metrics (the spec runs on Linux only), and a
+keyboard-only pass by a person (the keyboard paths are covered by UI tests).
+
+New keyboard behaviour: Space = Quick look (Full mode; X selects), F = favorite, 1–5 / Shift+1–5 / 0 =
+rating. All appear in the `?` overlay and never fire while typing.

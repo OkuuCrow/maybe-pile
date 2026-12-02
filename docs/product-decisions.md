@@ -272,3 +272,53 @@ JSON export `formatVersion` 2 → **3** (optional `pack2` section; older files s
 
 JSON export `formatVersion` 3 → **4** (optional `pack21` section; Recently-deleted items included). Schema
 version 6 → **7**. The `.mpbackup` container stays at 1.
+
+## 2.3 — Polish Pack
+
+### Linux launcher icon
+- **Root cause:** one 1024px icon installed into `hicolor/1024x1024`, a size the hicolor index does not
+  list; plus no icon-cache refresh, no pixmaps fallback and no `desktopName` (Wayland). Fixed in the
+  packaging (full size set, scalable SVG, pixmaps, cache refresh) and at runtime (`desktopName` /
+  `app.setDesktopName`) — not by touching the window icon. Evidence in docs/linux-integration.md.
+- **App name stays “Maybe Pile”** at runtime instead of the canonical `maybe-pile`: `safeStorage` on Linux
+  keys the keyring entry by app name, so renaming would lose saved API keys. Consequence: X11 `WM_CLASS` is
+  `Maybe Pile`, so `StartupWMClass=Maybe Pile` (consistent, derived from the same identity file).
+- **One main desktop category** (`Utility`): `AudioVideo;Utility;` triggers a desktop-file-validate hint
+  that the app may be listed twice.
+- **AppImage integration is opt-in, previewed and removable;** it never overwrites a foreign entry.
+
+### Flatter look
+- Why: large radii, pills and soft shadows read as bubbly and waste space; borders + small radii are
+  calmer and denser. Brand colours unchanged.
+- **Corner style and Density are Appearance settings, not theme presets.** A theme can only tune scale
+  (`tuning`) and suggest presets (`preferred`). Otherwise a theme switch would silently change density.
+- Upgraders keep their density (comfortable → Normal; an active custom theme with compact → Compact),
+  get the new Slight corners, and see a one-time note with **Use Round corners**.
+- A **Spacious** density was kept (from 2.1's “More space”) so no feature was removed.
+- Simple Mode's larger buttons apply in Normal/Spacious but not Compact.
+- Normal's base size is now 14px (was the 16px browser default) per the spec table; the Text size
+  setting still scales on top.
+- The app has no app-wide sidebar; `--sidebar-w` sizes the Settings navigation. No icon-only collapse was
+  added (nothing to collapse).
+- **Visual regression is captured, not compared in CI:** screenshots of Normal/Compact × Square/Slight/
+  Round × Light/Dark are written to `test-results/visual/` on Linux; pixel baselines would differ per OS
+  font stack. The layout spec asserts the measurable rules instead (targets, text, focus, overflow, rows).
+
+### §3 small features
+- Space now opens Quick look in Full mode (was: select). X still selects; Simple Mode keeps Space = select.
+- Limit and drop-reason prompts are driven by one status-change event emitted from the renderer API
+  wrapper, so every path (item page, bulk, one-tap progress, triage, Pick for Me) is covered without
+  touching each screen. The limit notice appears **after** the start (it never blocks): “Start anyway”
+  dismisses, “Put another on hold…” offers the others.
+- Paste a link: IMDb → TMDB when a key exists, else Wikidata; Steam → Wikidata (IGDB needs keys and a
+  second query). Goodreads and Kitsu slugs: labeled search hints only. Not supported: Letterboxd,
+  Backloggd, HowLongToBeat, Trakt, GOG/Epic store pages (no keyless ID lookup we may use).
+- Waiting-for-more detection runs only after user-initiated refreshes (no background network).
+- Recent searches live in window localStorage so they can never reach exports or backups.
+- Number keys use the existing 5-star half-step scale (there is no 10-point scale in the app).
+- On this day is not added to the weekly summary in 2.3 (kept out of notifications by default; follow-up).
+- Favorites are not part of the sync folder log (sync covers 2.0 personal fields only).
+
+### Format versions
+Schema 7 → **8**. JSON export `formatVersion` 4 → **5**. Theme `schemaVersion` 1 → **2** (v1 converted).
+`.mpbackup` stays at 1.

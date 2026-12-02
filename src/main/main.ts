@@ -3,6 +3,7 @@
  * menu and service wiring. Business logic lives in ./services.
  */
 import { accessSync, constants, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import {
   app,
@@ -47,6 +48,9 @@ import type { NotificationSettings } from '../shared/notification-settings';
 import { activeLibrary, listLibraries } from './services/library-registry';
 import { NotificationService } from './services/notification-service';
 import { createPack21Services } from './services/pack21-services';
+import { DESKTOP_FILE } from '../shared/app-identity';
+import { createPack23Services } from './services/pack23-services';
+import { integrationPaths } from './services/linux-integration';
 import {
   APP_USER_MODEL_ID,
   createElectronNotifier,
@@ -147,6 +151,10 @@ const HELPER_MODE = ARGV.includes('--reminder-check');
 const START_HIDDEN = ARGV.includes('--hidden');
 const startupCommand = parseProtocolUrl(findProtocolArg(ARGV));
 if (process.platform === 'win32') app.setAppUserModelId(APP_USER_MODEL_ID);
+// Linux: match the window to maybe-pile.desktop (Wayland app_id). package.json desktopName sets the same
+// value; setting it here too keeps dev runs and unpacked builds consistent. The app name is NOT changed
+// (X11 WM_CLASS = productName = StartupWMClass; see src/shared/app-identity.ts for why).
+if (process.platform === 'linux') app.setDesktopName(DESKTOP_FILE);
 
 let mainWindow: BrowserWindow | null = null;
 let dbm: DatabaseManager | null = null;
@@ -626,12 +634,40 @@ async function start(): Promise<void> {
     },
   });
 
+  // 2.3 Polish Pack. Linux "Add to application menu" only acts for AppImage runs (APPIMAGE set by the runtime).
+  const pack23 = createPack23Services(ctx, {
+    providers,
+    pileTime: features.pileTime,
+    artwork,
+    linux: {
+      platform: process.platform,
+      appImagePath: process.platform === 'linux' && exe.appImage ? exe.path : null,
+      paths: integrationPaths(process.env, homedir(), join(__dirname, '../../build/icons')),
+      exec: nodeExec,
+      fs: {
+        exists: (p) => existsSync(p),
+        readText: (p) => readFileSync(p, 'utf8'),
+        writeText: (p, t) => {
+          mkdirSync(dirname(p), { recursive: true });
+          writeFileSync(p, t, { encoding: 'utf8', mode: 0o644 });
+        },
+        // Icons live inside app.asar; Electron's fs reads them transparently.
+        copy: (from, to) => {
+          mkdirSync(dirname(to), { recursive: true });
+          writeFileSync(to, readFileSync(from));
+        },
+        remove: (p) => rmSync(p, { force: true }),
+      },
+    },
+  });
+
   const handlers = buildHandlers({
     notifications,
     ctx,
     library,
     progress,
     pack21,
+    pack23,
     catalog: new CatalogService(ctx),
     custom,
     providers,

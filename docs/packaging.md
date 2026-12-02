@@ -78,3 +78,16 @@ It builds on GitHub's runners: Windows (`Maybe-Pile-Setup-<v>.exe`, `Maybe-Pile-
   protocol key. Linux packages cannot remove per-user files: see notifications-troubleshooting.md.
 - The Linux helper ships as `dist/helper/reminder-check.cjs` inside `app.asar`; it is copied to the user data
   folder when scheduled mode is enabled (works for deb/rpm/AppImage alike).
+
+## 2.3: Linux packaging
+
+- Config is `electron-builder.config.cjs` (derives every Linux name from `src/shared/app-identity.json`;
+  `npm run dist:*` pass `--config`).
+- Icons: `npm run icons` regenerates `build/icons/<N>x<N>.png`, `build/icon.png` and `build/maybe-pile.svg`.
+- deb/rpm ship all hicolor sizes, a scalable SVG and `/usr/share/pixmaps/maybe-pile.png`, and refresh the
+  desktop and icon caches in `build/linux/after-install.tpl` / `after-remove.tpl`.
+- tar.gz ships `install-desktop-entry.sh` and `icons/`.
+- `npm run verify:linux-packaging -- --strict` after `dist:linux` (CI does this). Details and
+  troubleshooting: [linux-integration.md](linux-integration.md).
+- Local Linux builds on a Windows machine: run `npm ci && npm run dist:linux` inside a Linux container
+  (e.g. `node:24-bookworm` + `rpm rpm2cpio cpio desktop-file-utils`), as done for 2.3.0.

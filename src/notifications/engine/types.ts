@@ -122,6 +122,8 @@ export interface LibrarySnapshot {
   reminders: ReminderSnap[];
   offlineQueue: { finishedAt: string | null; count: number };
   autoRuleChanges: number;
+  /** 2.3 §3.7: "waiting for more" items whose last in-app refresh found new content. */
+  newContent: (SnapshotItem & { summary: string; foundAt: string })[];
 }
 
 export type SnoozeScope = 'item' | 'category' | 'reminder' | 'global';

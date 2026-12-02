@@ -198,3 +198,11 @@ here (unsigned binaries are blocked by Windows Application Control).
 | Toast visually displayed / buttons clicked / Start Menu shortcut path | ⚠️ not observed (no screen access) |
 | Linux D-Bus delivery, systemd timer, autostart, tray | ⚠️ not run (no Linux desktop here) |
 | Installer protocol registration and uninstall cleanup | ⚠️ not run (packaged builds can't run here) |
+
+## 2.3: “New content” category
+
+Off by default. Fires once per detection (`newContent:<item>:<detected-at>` claim key) for items flagged
+“waiting for more” whose last in-app metadata refresh or Release Radar update found new content. Obeys
+quiet hours, caps, digests, privacy levels (titles / generic / count), item mute and Spoiler Shield
+(shielded items say only “new content is available”). The helper never detects anything itself — it has
+no network access.

@@ -91,6 +91,9 @@ describe('add dialog', () => {
         listId: null,
         upNextOnly: false,
         health: null,
+        favoritesOnly: false,
+        waiting: null,
+        dropReasonId: null,
       }).total,
     ).toBe(1);
   });

@@ -517,5 +517,8 @@ function q() {
     listId: null,
     upNextOnly: false,
     health: null,
+    favoritesOnly: false,
+    waiting: null,
+    dropReasonId: null,
   };
 }

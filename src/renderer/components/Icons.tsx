@@ -45,6 +45,22 @@ export const IconGear = ({ size = 18 }: IconProps) =>
   ]);
 export const IconClose = ({ size = 18 }: IconProps) =>
   base(size, [<path key="a" d="M18 6 6 18" />, <path key="b" d="m6 6 12 12" />]);
+/** 2.3 favorites. `filled` is decorative; the toggle's pressed state + text carry the meaning. */
+export const IconStar = ({ size = 16, filled = false }: IconProps & { filled?: boolean }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill={filled ? 'currentColor' : 'none'}
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z" />
+  </svg>
+);
 export const IconCheck = ({ size = 18 }: IconProps) => base(size, <path d="M20 6 9 17l-5-5" />);
 export const IconAlert = ({ size = 18 }: IconProps) =>
   base(size, [

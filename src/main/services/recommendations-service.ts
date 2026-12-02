@@ -70,7 +70,21 @@ export class RecommendationsService {
       remainingMinutes: remaining.get(b.id) ?? null,
       dateAdded: b.date_added,
     }));
-    const recs = recommend(all, { excluded, limit: types ? 200 : limit, today });
+    // 2.3 §3.6: dropped items with at least one drop reason ("Didn't run well" weighs nothing).
+    const dropRows = db.all<{ item_id: string; k: string }>(
+      `SELECT x.item_id, COALESCE(r.key, 'other') AS k FROM item_drop_reasons x JOIN drop_reasons r ON r.id = x.reason_id
+       JOIN items i ON i.id = x.item_id WHERE i.deleted_at IS NULL AND i.status = 'dropped'`,
+    );
+    const dropKeys = new Map<string, string[]>();
+    for (const r of dropRows) dropKeys.set(r.item_id, [...(dropKeys.get(r.item_id) ?? []), r.k]);
+    const dropped = [...dropKeys.entries()].map(([id, keys]) => ({
+      reasonKeys: keys,
+      features: [
+        ...(genres.get(id) ?? []).map((g) => `g:${g.toLowerCase()}`),
+        ...(creators.get(id) ?? []).map((c) => `c:${c.toLowerCase()}`),
+      ],
+    }));
+    const recs = recommend(all, { excluded, limit: types ? 200 : limit, today, dropped });
     return (types ? recs.filter((r) => types.includes(r.type)) : recs).slice(0, limit);
   }
 

@@ -34,6 +34,10 @@ export const DASHBOARD_COMPONENTS = [
   'goals',
   'lists',
   'statsSummary',
+  /* 2.3 Polish Pack */
+  'favorites',
+  'waiting',
+  'onThisDay',
 ] as const;
 
 /** Components introduced by layout schema v2 (app 1.2). */
@@ -60,6 +64,9 @@ export const COMPONENT_LABELS: Record<DashboardComponentId | LibraryComponentId,
   goals: 'Goals',
   lists: 'Lists',
   statsSummary: 'Stats summary',
+  favorites: 'Favorites',
+  waiting: 'Waiting for more',
+  onThisDay: 'On this day',
   yearStats: 'This year',
   continue: 'Continue (in progress)',
   recentlyUpdated: 'Recently updated',
@@ -98,6 +105,9 @@ export const DEFAULT_LAYOUTS: Record<LayoutSurface, LayoutEntry[]> = {
     { id: 'statsSummary', visible: false, span: 1 },
     { id: 'lists', visible: true, span: 1 },
     { id: 'tags', visible: true, span: 1 },
+    { id: 'favorites', visible: true, span: 1 },
+    { id: 'waiting', visible: true, span: 1 },
+    { id: 'onThisDay', visible: true, span: 1 },
   ],
   library: LIBRARY_COMPONENTS.map((id) => ({ id, visible: true, span: 1 as const })),
 };

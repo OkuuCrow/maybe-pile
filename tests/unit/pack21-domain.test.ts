@@ -190,6 +190,13 @@ describe('§13 feature registry', () => {
         'feature.quickRating',
         'feature.restorePlace',
         'feature.trash',
+        // 2.3 Polish Pack (§3.12): Simple Mode shows these too.
+        'feature.pasteLink',
+        'feature.favorites',
+        'feature.numberKeyRating',
+        'feature.whatsNew',
+        'feature.recentSearches',
+        'feature.linuxMenu',
       ].sort(),
     );
     expect(new Set(FEATURES.map((f) => f.id)).size).toBe(FEATURES.length);

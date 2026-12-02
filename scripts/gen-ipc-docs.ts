@@ -373,6 +373,46 @@ const INFO: Record<Channel, [purpose: string, sideEffects: string]> = {
   'libraries:duplicate': ['Copy a library (DB snapshot + artwork)', 'file copy'],
   'libraries:delete': ['Delete a non-active library after a snapshot', 'file delete'],
   'libraries:switch': ['Switch library (restarts the app)', 'registry write; relaunch'],
+  /* 2.3 Polish Pack */
+  'linux:integrationStatus': [
+    'AppImage menu entry state (none/ok/moved/foreign)',
+    'reads ~/.local/share/applications',
+  ],
+  'linux:integrationPreview': ['Exact files "Add to application menu" would write', 'none'],
+  'linux:integrationApply': [
+    'Write/repair the per-user .desktop entry + icons (AppImage only, user-initiated)',
+    'file write under ~/.local/share; update-desktop-database/gtk-update-icon-cache',
+  ],
+  'linux:integrationRemove': [
+    'Remove exactly the files the menu integration wrote',
+    'file delete; cache refresh',
+  ],
+  'favorites:set': ['Mark/unmark favorites', 'DB write'],
+  'favorites:list': ['Favorite items', 'none'],
+  'drops:reasons': ['Drop reason list', 'none'],
+  'drops:saveReason': ['Create/rename a drop reason', 'DB write'],
+  'drops:archiveReason': ['Archive/restore a drop reason (items keep it)', 'DB write'],
+  'drops:forItem': ["An item's drop reasons + note", 'none'],
+  'drops:setForItems': ['Set drop reasons for items', 'DB write'],
+  'drops:stats': ['Dropped items per reason', 'none'],
+  'waiting:get': ['"Waiting for more" flag', 'none'],
+  'waiting:set': ['Set the flag (status unchanged)', 'DB write'],
+  'waiting:clear': ['Clear the flag', 'DB write'],
+  'waiting:acknowledge': ['Accept new content as the new baseline', 'DB write'],
+  'waiting:list': ['Flagged items', 'none'],
+  'insights:finishBy': ['Finish-by range from recent pace', 'none'],
+  'insights:onThisDay': ['Started/finished on this date in earlier years', 'none'],
+  'insights:weekend': ['Plan my weekend (seeded, local)', 'none'],
+  'limits:status': ['In-progress counts vs. soft limits', 'none'],
+  'limits:checkStart': ['Would starting this item pass the soft limit?', 'none'],
+  'limits:inProgress': ['In-progress items of a type ("Put another on hold…")', 'none'],
+  'mdExport:chooseFolder': ['Choose the Markdown export folder (token)', 'folder dialog'],
+  'mdExport:preview': ['Files, size and name conflicts (nothing written)', 'reads folder listing'],
+  'mdExport:write': ['Write Markdown files (never overwrites: O_EXCL)', 'file write'],
+  'linkAdd:resolve': [
+    'Parse a pasted link and look up its id (the pasted URL is never fetched)',
+    'provider API request (TMDB/Wikidata/Open Library) when needed',
+  ],
 };
 
 function schemaSummary(c: Channel): string {

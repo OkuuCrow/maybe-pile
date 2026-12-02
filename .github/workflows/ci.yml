@@ -63,9 +63,9 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Install rpm tooling
+      - name: Install rpm and desktop-entry tooling
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y rpm
+        run: sudo apt-get update && sudo apt-get install -y rpm rpm2cpio cpio desktop-file-utils
       - name: Build packages
         shell: bash
         # Signing variables are exported only when the secrets exist: an empty CSC_LINK
@@ -82,6 +82,9 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      - name: Verify Linux launcher integration (unpacks every package; skips count as failures)
+        if: runner.os == 'Linux'
+        run: npm run verify:linux-packaging -- --strict
       - uses: actions/upload-artifact@v4
         with:
           name: maybe-pile-${{ runner.os }}

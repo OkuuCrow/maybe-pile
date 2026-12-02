@@ -6,7 +6,10 @@
  */
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { MEDIA_TYPES, type MediaType } from '../../../shared/enums';
-import type { DuplicateMatch, SearchHitView } from '../../../shared/types';
+import type { DuplicateMatch, ImportPreview, SearchHitView } from '../../../shared/types';
+import type { LinkResolveResult } from '../../../shared/ipc-contract-23';
+import type { ExternalId } from '../../../shared/schemas';
+import { looksLikeUrl } from '../../../domain/paste-link';
 import type { UserSafeError } from '../../../shared/result';
 import { defaultPersonal, emptyMeta } from '../../../domain/metadata';
 import { call, errorOf, getApi, useAsync } from '../../app/api';
@@ -37,14 +40,68 @@ export function QuickAdd({ onDone, initialTitle = '' }: { onDone: () => void; in
   const [busy, setBusy] = useState(false);
   const [offline, setOffline] = useState(false);
   const [dupes, setDupes] = useState<DuplicateMatch[] | null>(null);
+  /** §3.1: a pasted link — the ID-based hit (shown first), or a manual / hint outcome. */
+  const [link, setLink] = useState<{ result: LinkResolveResult; preview: ImportPreview | null } | null>(null);
+  const [manualTitle, setManualTitle] = useState('');
   useEffect(() => setTitle(initialTitle), [initialTitle]);
+  const isLink = looksLikeUrl(title);
   const provider = (providers.data ?? []).find(
     (p) => p.kind === 'metadata' && p.supports.includes(type) && p.enabled && p.configured,
   );
 
+  const runSearch = async (query: string, forType: MediaType): Promise<SearchHitView[]> => {
+    const prov = (providers.data ?? []).find(
+      (p) => p.kind === 'metadata' && p.supports.includes(forType) && p.enabled && p.configured,
+    );
+    if (!prov) return [];
+    return call(getApi().providers.search({ providerId: prov.id, type: forType, query, year: null }));
+  };
+
+  /** §3.1: the pasted URL is never fetched; main parses it and looks the id up through provider APIs. */
+  const resolveLink = async () => {
+    setStep(2);
+    setHits(null);
+    setError(null);
+    setOffline(false);
+    setLink(null);
+    setDupes(null);
+    setBusy(true);
+    try {
+      const r = await call(getApi().linkAdd.resolve({ text: title.trim(), typeHint: type }));
+      if (r.status === 'found') {
+        const p = await call(getApi().providers.preview(r.ref));
+        setType(r.ref.type);
+        setLink({ result: r, preview: p });
+        const more = await runSearch(p.meta.title, r.ref.type).catch(() => [] as SearchHitView[]);
+        setHits(more.filter((h) => !(h.providerId === r.ref.providerId && h.ref.id === r.ref.id)));
+      } else if (r.status === 'hint') {
+        setLink({ result: r, preview: null });
+        const t = r.type ?? type;
+        setType(t);
+        setHits(await runSearch(r.titleHint, t).catch(() => [] as SearchHitView[]));
+      } else {
+        setLink({ result: r, preview: null });
+        if (r.status === 'manual') {
+          setManualTitle(r.titleHint ?? '');
+          if (r.type) setType(r.type);
+        }
+        setHits([]);
+      }
+    } catch (err) {
+      setError(errorOf(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const search = async (e?: FormEvent) => {
     e?.preventDefault();
     if (!title.trim()) return;
+    if (isLink) {
+      await resolveLink();
+      return;
+    }
+    setLink(null);
     setStep(2);
     setHits(null);
     setError(null);
@@ -103,6 +160,68 @@ export function QuickAdd({ onDone, initialTitle = '' }: { onDone: () => void; in
     }
   };
 
+  const importLinkPreview = async (p: ImportPreview, allowDuplicate: boolean) => {
+    if (p.duplicates.length > 0 && !allowDuplicate) {
+      setDupes(p.duplicates);
+      return;
+    }
+    setBusy(true);
+    try {
+      const r = await call(
+        getApi().providers.importPreviewed({
+          previewToken: p.token,
+          status: 'planned',
+          tags: [],
+          allowDuplicate: true,
+        }),
+      );
+      if (r.kind === 'created') finish(`Added ${r.item.meta.title} as Planned.`, r.item.id);
+    } catch (err) {
+      setError(errorOf(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** Provider unavailable/unconfigured: add by hand, keeping the external id so a later refresh can link it. */
+  const addManualFromLink = async (allowDuplicate: boolean) => {
+    if (!link || link.result.status !== 'manual' || !manualTitle.trim()) return;
+    const ext = link.result.externalId ? [link.result.externalId as ExternalId] : [];
+    setBusy(true);
+    try {
+      if (ext.length > 0 && !allowDuplicate) {
+        const d = await call(
+          getApi().items.checkDuplicates({
+            type,
+            title: manualTitle.trim(),
+            releaseDate: null,
+            externalIds: ext,
+            excludeId: null,
+          }),
+        );
+        if (d.length > 0) {
+          setDupes(d);
+          return;
+        }
+      }
+      const r = await call(
+        getApi().items.create({
+          type,
+          meta: { ...emptyMeta(manualTitle.trim()), externalIds: ext },
+          personal: defaultPersonal(type, todayLocal()),
+          seasons: [],
+          milestones: [],
+          allowDuplicate: true,
+        }),
+      );
+      if (r.kind === 'created') finish(`Added ${r.item.meta.title} as Planned.`, r.item.id);
+    } catch (err) {
+      setError(errorOf(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const addPlain = async () => {
     setBusy(true);
     try {
@@ -149,8 +268,14 @@ export function QuickAdd({ onDone, initialTitle = '' }: { onDone: () => void; in
             // eslint-disable-next-line jsx-a11y/no-autofocus
             autoFocus
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Title"
+            placeholder="Title or link (IMDb, Steam, AniList, MyAnimeList, Kitsu, Open Library, TMDB)"
           />
+          {isLink && (
+            <p className="field-hint">
+              Looks like a link. Maybe Pile reads the id from it and looks that up; the page itself is never
+              opened.
+            </p>
+          )}
         </div>
         <fieldset className="field">
           <legend>Type</legend>
@@ -165,7 +290,7 @@ export function QuickAdd({ onDone, initialTitle = '' }: { onDone: () => void; in
         </fieldset>
         <div className="button-row">
           <button type="submit" className="button button-primary" disabled={!title.trim()}>
-            {provider ? 'Search' : 'Next'}
+            {isLink ? 'Look up link' : provider ? 'Search' : 'Next'}
           </button>
         </div>
       </form>
@@ -174,12 +299,72 @@ export function QuickAdd({ onDone, initialTitle = '' }: { onDone: () => void; in
   return (
     <div className="quick-add">
       <p>
-        Results for <strong>{title}</strong> ({typeLabel(type)}){' '}
+        {link ? 'Link ' : 'Results for '}
+        <strong>{link && link.result.status !== 'invalid' ? link.result.canonical : title}</strong>
+        {link ? '' : ` (${typeLabel(type)})`}{' '}
         <button type="button" className="button button-small" onClick={() => setStep(1)}>
           Change
         </button>
       </p>
-      {busy && !hits && <p role="status">Searching…</p>}
+      {busy && !hits && <p role="status">{isLink ? 'Looking up the link…' : 'Searching…'}</p>}
+      {link?.result.status === 'invalid' && (
+        <div className="notice notice-warning" role="alert">
+          <p className="notice-content">{link.result.message} Nothing was added.</p>
+        </div>
+      )}
+      {link?.result.status === 'hint' && (
+        <div className="notice notice-info" role="status">
+          <p className="notice-content">
+            <strong>Search hint:</strong> “{link.result.titleHint}”. {link.result.message}
+          </p>
+        </div>
+      )}
+      {link?.result.status === 'manual' && (
+        <div className="notice notice-info" role="status">
+          <div className="notice-content">
+            <p>{link.result.message}</p>
+            <div className="field">
+              <label htmlFor="quick-add-manual-title">Title</label>
+              <input
+                id="quick-add-manual-title"
+                className="input"
+                value={manualTitle}
+                maxLength={500}
+                onChange={(e) => setManualTitle(e.target.value)}
+              />
+            </div>
+            <button
+              type="button"
+              className="button button-primary"
+              disabled={busy || !manualTitle.trim()}
+              onClick={() => void addManualFromLink(!!dupes)}
+            >
+              {dupes ? 'Add anyway' : 'Add by hand'}
+              {link.result.externalId ? ` (keeps the ${link.result.externalId.kind} id)` : ''}
+            </button>
+          </div>
+        </div>
+      )}
+      {link?.result.status === 'found' && link.preview && (
+        <ul className="search-results" aria-label="Match from the link">
+          <li>
+            <button
+              type="button"
+              className="search-hit"
+              onClick={() => link.preview && void importLinkPreview(link.preview, !!dupes)}
+              disabled={busy}
+            >
+              <span className="badge">From the link</span>
+              <span>
+                <strong>{link.preview.meta.title}</strong>
+                {link.preview.meta.releaseDate ? ` (${link.preview.meta.releaseDate.slice(0, 4)})` : ''}
+                <span className="muted"> · {link.preview.providerName}</span>
+                {link.result.note && <span className="muted"> · {link.result.note}</span>}
+              </span>
+            </button>
+          </li>
+        </ul>
+      )}
       {error && !offline && <ErrorBox error={error} />}
       {offline && (
         <div className="notice notice-info" role="status">
@@ -196,7 +381,7 @@ export function QuickAdd({ onDone, initialTitle = '' }: { onDone: () => void; in
           </button>
         </div>
       )}
-      {!provider && (
+      {!provider && !link && (
         <p className="muted">
           Online search for {typeLabel(type)} is not set up (Settings → Data sources). You can still add it.
         </p>
@@ -242,12 +427,14 @@ export function QuickAdd({ onDone, initialTitle = '' }: { onDone: () => void; in
           ))}
         </ul>
       )}
-      {hits && hits.length === 0 && provider && <p className="muted">No results.</p>}
-      <div className="button-row">
-        <button type="button" className="button" onClick={() => void addPlain()} disabled={busy}>
-          Add without searching
-        </button>
-      </div>
+      {hits && hits.length === 0 && provider && !link && <p className="muted">No results.</p>}
+      {!link && (
+        <div className="button-row">
+          <button type="button" className="button" onClick={() => void addPlain()} disabled={busy}>
+            Add without searching
+          </button>
+        </div>
+      )}
     </div>
   );
 }
