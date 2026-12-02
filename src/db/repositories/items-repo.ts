@@ -846,6 +846,7 @@ export function loadDetail(db: Db, id: string, includeDeleted = false): ItemDeta
         [id],
       )
       .map((r) => r.label),
+    favorite: !!db.get<{ f: string | null }>('SELECT favorited_at AS f FROM items WHERE id = ?', [id])?.f,
   };
 }
 
@@ -853,7 +854,8 @@ export function loadDetail(db: Db, id: string, includeDeleted = false): ItemDeta
 
 const SUMMARY_SELECT = `
   SELECT i.id, i.type, i.title, i.release_year, i.status, i.rating, i.date_added, i.updated_at, i.release_date,
-         i.progress_pct, i.progress_label, i.date_completed,
+         i.progress_pct, i.progress_label, i.date_completed, i.favorited_at,
+         wf.kind AS waiting_kind, wf.new_content_at AS new_content_at, wf.new_content_summary AS new_content_summary,
          a.id AS art_id, a.source AS art_source, a.file_name AS art_file, a.thumb_name AS art_thumb, a.provider_id AS art_provider,
          (SELECT group_concat(t.name, '${SEP}') FROM item_tags it JOIN tags t ON t.id = it.tag_id WHERE it.item_id = i.id) AS tag_list,
          (SELECT group_concat(name, '${SEP}') FROM (SELECT c.name FROM item_creators ic JOIN creators c ON c.id = ic.creator_id
@@ -862,7 +864,8 @@ const SUMMARY_SELECT = `
          (SELECT count(*) FROM checklists cl JOIN checklist_items ci ON ci.checklist_id = cl.id WHERE cl.item_id = i.id) AS cl_total,
          (SELECT count(*) FROM checklists cl JOIN checklist_items ci ON ci.checklist_id = cl.id WHERE cl.item_id = i.id AND ci.checked_at IS NOT NULL) AS cl_done,
          (SELECT lq.state FROM lookup_queue lq WHERE lq.item_id = i.id) AS queue_state
-  FROM items i LEFT JOIN artwork a ON a.id = i.artwork_id LEFT JOIN item_next_steps ns ON ns.item_id = i.id`;
+  FROM items i LEFT JOIN artwork a ON a.id = i.artwork_id LEFT JOIN item_next_steps ns ON ns.item_id = i.id
+       LEFT JOIN waiting_flags wf ON wf.item_id = i.id`;
 
 interface SummaryRow {
   id: string;
@@ -877,6 +880,10 @@ interface SummaryRow {
   progress_pct: number | null;
   progress_label: string;
   date_completed: string | null;
+  favorited_at?: string | null;
+  waiting_kind?: string | null;
+  new_content_at?: string | null;
+  new_content_summary?: string | null;
   art_id: string | null;
   art_source: ArtworkView['source'] | null;
   art_file: string | null;
@@ -921,6 +928,9 @@ export function toSummary(r: SummaryRow): ItemSummary {
     nextStepSpoiler: r.next_step_spoiler === 1,
     checklist: r.cl_total ? { done: r.cl_done ?? 0, total: r.cl_total } : null,
     waitingForDetails: r.queue_state === 'waiting' || r.queue_state === 'failed' || r.queue_state === 'found',
+    favorite: !!r.favorited_at,
+    waitingFor: (r.waiting_kind as ItemSummary['waitingFor']) ?? null,
+    newContent: r.new_content_at ? (r.new_content_summary ?? 'New content') : null,
   };
 }
 
@@ -945,6 +955,7 @@ const SORT_SQL: Record<LibraryQuery['sort'], { expr: string; nullsLast: boolean 
   status: { expr: STATUS_ORDER_SQL, nullsLast: false },
   releaseDate: { expr: 'i.release_date', nullsLast: true },
   progress: { expr: 'i.progress_pct', nullsLast: true },
+  favorite: { expr: 'i.favorited_at', nullsLast: true },
 };
 
 /** Date context for the Pile Health library filter. */
@@ -975,6 +986,16 @@ export function buildLibraryWhere(
     params.push(q.listId);
   }
   if (q.upNextOnly) clauses.push('EXISTS (SELECT 1 FROM up_next u WHERE u.item_id = i.id)');
+  if (q.favoritesOnly) clauses.push('i.favorited_at IS NOT NULL');
+  if (q.waiting === 'any') clauses.push('EXISTS (SELECT 1 FROM waiting_flags w WHERE w.item_id = i.id)');
+  if (q.waiting === 'new')
+    clauses.push(
+      'EXISTS (SELECT 1 FROM waiting_flags w WHERE w.item_id = i.id AND w.new_content_at IS NOT NULL)',
+    );
+  if (q.dropReasonId) {
+    clauses.push('EXISTS (SELECT 1 FROM item_drop_reasons r WHERE r.item_id = i.id AND r.reason_id = ?)');
+    params.push(q.dropReasonId);
+  }
   if (q.health === 'snoozed' && health) {
     clauses.push(
       "EXISTS (SELECT 1 FROM item_snoozes z WHERE z.item_id = i.id AND z.reason <> 'keep' AND z.until >= ?)",

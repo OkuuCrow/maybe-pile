@@ -54,6 +54,7 @@ import { defaultPersonal, emptyMeta } from '../../domain/metadata';
 import { localDate } from '../../domain/dates';
 import { timestampForFile } from '../services/db-manager';
 import { buildHandlers21, type Deps21 } from './handlers-21';
+import { buildHandlers23, type Deps23 } from './handlers-23';
 
 export interface FileFilter {
   name: string;
@@ -71,7 +72,7 @@ export interface Platform {
   capturePng?(rect: { x: number; y: number; width: number; height: number }): Promise<Uint8Array | null>;
 }
 
-export interface HandlerDeps extends Deps21 {
+export interface HandlerDeps extends Deps21, Omit<Deps23, 'platform' | 'pack21' | 'getExportDir'> {
   ctx: ServiceContext;
   library: LibraryService;
   progress: ProgressService;
@@ -480,7 +481,12 @@ export function buildHandlers(d: HandlerDeps): Handlers {
 
     'radar:upcoming': () => d.radar.upcoming(),
     'radar:refreshPreview': () => d.radar.refreshPreview(),
-    'radar:refreshApply': ({ token, choices }) => d.radar.refreshApply(token, choices),
+    'radar:refreshApply': ({ token, choices }) => {
+      const r = d.radar.refreshApply(token, choices);
+      // 2.3 §3.7: a user-initiated Release Radar update can reveal new content for "waiting" items.
+      d.pack23.polish.checkWaiting();
+      return r;
+    },
     'radar:exportIcs': async () => {
       const ics = d.radar.ics();
       const r = await saveVia(
@@ -587,7 +593,11 @@ export function buildHandlers(d: HandlerDeps): Handlers {
     'providers:preview': (ref) => d.providers.preview(ref),
     'providers:import': (p) => d.providers.importPreviewed(p),
     'providers:refreshPreview': ({ itemId }) => d.providers.refreshPreview(itemId),
-    'providers:refreshApply': (p) => d.providers.refreshApply(p),
+    'providers:refreshApply': (p) => {
+      const r = d.providers.refreshApply(p);
+      d.pack23.polish.checkWaiting([r.id]);
+      return r;
+    },
     'providers:setKey': ({ providerId, field, value }) => {
       const p = getProvider(providerId) ?? getArtSource(providerId);
       if (!p || !(p.keyFields as readonly string[]).includes(field))
@@ -716,5 +726,6 @@ export function buildHandlers(d: HandlerDeps): Handlers {
       return d.backup.previewRestore(p);
     },
     ...buildHandlers21(d),
+    ...buildHandlers23(d),
   };
 }

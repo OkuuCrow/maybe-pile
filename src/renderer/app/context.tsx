@@ -25,7 +25,10 @@ export type Route =
   | { name: 'changes' }
   | { name: 'wall' }
   | { name: 'triage' }
-  | { name: 'people' };
+  | { name: 'people' }
+  /* 2.3 */
+  | { name: 'weekend' }
+  | { name: 'whats-new' };
 
 export const IMPORT_TABS = ['sources', 'trackers', 'history'] as const;
 export type ImportTab = (typeof IMPORT_TABS)[number];
@@ -48,7 +51,21 @@ export type SettingsTab = (typeof SETTINGS_TABS)[number];
 export function parseHash(hash: string): Route {
   const h = hash.replace(/^#\/?/, '');
   const [a, b] = h.split('/');
-  if (a === 'library') return { name: 'library' };
+  if (a === 'library') {
+    // 2.3: #/library/favorites and #/library/waiting open the library with that filter.
+    if (b === 'favorites' || b === 'waiting')
+      try {
+        sessionStorage.setItem(
+          'mp-library-hint',
+          JSON.stringify(b === 'favorites' ? { favoritesOnly: true } : { waiting: 'any' }),
+        );
+      } catch {
+        /* ignore */
+      }
+    return { name: 'library' };
+  }
+  if (a === 'weekend') return { name: 'weekend' };
+  if (a === 'whats-new') return { name: 'whats-new' };
   if (a === 'pick') return { name: 'pick' };
   if (a === 'lists') return { name: 'lists' };
   if (a === 'list' && b && /^[0-9a-f-]{36}$/i.test(b)) return { name: 'list', id: b };

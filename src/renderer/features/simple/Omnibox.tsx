@@ -10,11 +10,16 @@ import type { ItemSummary } from '../../../shared/types';
 import { call, getApi } from '../../app/api';
 import { switchToFull, useApp } from '../../app/context';
 import { typeLabel } from '../../app/strings';
+import { looksLikeUrl } from '../../../domain/paste-link';
+import { clearRecent, recordSearch, useRecentSearches } from '../polish/recent';
 
 type Option =
   | { kind: 'item'; item: ItemSummary }
   | { kind: 'add'; title: string }
-  | { kind: 'feature'; id: string; label: string; route: string; hidden: boolean };
+  | { kind: 'feature'; id: string; label: string; route: string; hidden: boolean }
+  | { kind: 'link'; url: string }
+  | { kind: 'recent'; q: string }
+  | { kind: 'clearRecent' };
 
 export function Omnibox({
   autoFocus = false,
@@ -33,9 +38,12 @@ export function Omnibox({
   const [items, setItems] = useState<ItemSummary[]>([]);
   const [active, setActive] = useState(0);
   const seq = useRef(0);
+  const recentOn = app.settings?.polish.recentSearches ?? true;
+  const recent = useRecentSearches();
+  const isLink = looksLikeUrl(text);
   useEffect(() => {
     const t = text.trim();
-    if (!t) {
+    if (!t || looksLikeUrl(t)) {
       setItems([]);
       return;
     }
@@ -49,7 +57,12 @@ export function Omnibox({
   }, [text, app.dataVersion]);
   const options = useMemo<Option[]>(() => {
     const t = text.trim();
-    if (!t) return [];
+    if (!t)
+      return recentOn && recent.length > 0
+        ? [...recent.map((q) => ({ kind: 'recent' as const, q })), { kind: 'clearRecent' as const }]
+        : [];
+    // §3.1: a pasted link goes straight to the Add flow, which looks up its id (never the page).
+    if (isLink) return [{ kind: 'link' as const, url: t }];
     const feats = searchFeatures(t, app.level).map((f) => ({
       kind: 'feature' as const,
       id: f.entry.id,
@@ -62,12 +75,22 @@ export function Omnibox({
       { kind: 'add' as const, title: t },
       ...feats,
     ];
-  }, [items, text, app.level]);
+  }, [items, text, app.level, recent, recentOn, isLink]);
   useEffect(() => setActive(0), [options.length]);
 
   const choose = (o: Option | undefined) => {
     if (!o) return;
-    if (o.kind === 'item') app.navigate({ name: 'item', id: o.item.id });
+    if (o.kind === 'recent') {
+      setText(o.q);
+      return;
+    }
+    if (o.kind === 'clearRecent') {
+      clearRecent();
+      return;
+    }
+    if (o.kind !== 'link') recordSearch(text, recentOn);
+    if (o.kind === 'link') app.openAdd(o.url);
+    else if (o.kind === 'item') app.navigate({ name: 'item', id: o.item.id });
     else if (o.kind === 'add') app.openAdd(o.title);
     else if (o.hidden) void switchToFull(app).then(() => (window.location.hash = o.route));
     else window.location.hash = o.route;
@@ -114,7 +137,15 @@ export function Omnibox({
       <div id={listId} role="listbox" aria-label="Results" className={`omnibox-list ${open ? '' : 'hidden'}`}>
         {options.map((o, i) => (
           <div
-            key={o.kind === 'item' ? o.item.id : o.kind === 'add' ? 'add' : o.id}
+            key={
+              o.kind === 'item'
+                ? o.item.id
+                : o.kind === 'feature'
+                  ? o.id
+                  : o.kind === 'recent'
+                    ? `recent-${o.q}`
+                    : o.kind
+            }
             id={optId(i)}
             role="option"
             aria-selected={i === active}
@@ -134,6 +165,19 @@ export function Omnibox({
                 <strong>Add “{o.title}”</strong> to Maybe Pile
               </span>
             )}
+            {o.kind === 'link' && (
+              <span>
+                <strong>Look up this link</strong>{' '}
+                <span className="muted">— adds the title it points to</span>
+              </span>
+            )}
+            {o.kind === 'recent' && (
+              <span>
+                <span className="muted">Recent search: </span>
+                {o.q}
+              </span>
+            )}
+            {o.kind === 'clearRecent' && <span className="muted">Clear recent searches</span>}
             {o.kind === 'feature' && (
               <span>
                 Go to {o.label}

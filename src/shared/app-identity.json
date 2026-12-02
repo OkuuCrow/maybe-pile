@@ -1,0 +1,12 @@
+{
+  "$comment": "Single source of truth for Maybe Pile's platform identity. Read by electron-builder.config.cjs, src/main (via app-identity.ts), scripts/verify-linux-integration.mjs and tests. See docs/linux-integration.md.",
+  "id": "maybe-pile",
+  "productName": "Maybe Pile",
+  "appId": "app.maybepile.desktop",
+  "genericName": "Media backlog",
+  "comment": "Someday, maybe. Now organized.",
+  "categories": ["Utility"],
+  "keywords": ["backlog", "movies", "tv", "games", "books", "tracker"],
+  "mimeTypes": ["application/x-maybepile-backup", "x-scheme-handler/maybepile"],
+  "iconSizes": [16, 24, 32, 48, 64, 96, 128, 256, 512]
+}

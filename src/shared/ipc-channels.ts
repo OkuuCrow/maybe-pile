@@ -9,6 +9,7 @@
  * This file has no runtime dependencies so the sandboxed preload stays tiny.
  */
 import { API_SHAPE_21, EVENT_CHANNELS_21 } from './ipc-channels-21';
+import { API_SHAPE_23 } from './ipc-channels-23';
 
 export const API_SHAPE = {
   app: {
@@ -290,6 +291,7 @@ export const API_SHAPE = {
     restoreInternalPreview: 'data:restoreInternalPreview',
   },
   ...API_SHAPE_21,
+  ...API_SHAPE_23,
 } as const;
 
 /** Main → renderer push events (fixed names; renderer may only subscribe). */

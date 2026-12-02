@@ -324,7 +324,7 @@ describe('themes', () => {
     expect(contrastRatio('#00000080', '#FFFFFF')).toBeLessThan(5);
   });
   const file = (tokens: unknown, extra: Record<string, unknown> = {}) =>
-    JSON.stringify({ format: 'maybepile-theme', schemaVersion: 1, name: 'T', tokens, ...extra });
+    JSON.stringify({ format: 'maybepile-theme', schemaVersion: 2, name: 'T', tokens, ...extra });
   it('accepts valid themes and the example file', () => {
     expect(parseThemeFile(file(PILE_LIGHT)).ok).toBe(true);
     expect(parseThemeFile(readFileSync('examples/ocean.mptheme.json', 'utf8')).ok).toBe(true);
@@ -352,12 +352,12 @@ describe('themes', () => {
     if (!r.ok) expect(r.issues.some((i) => i.path.includes(path))).toBe(true);
   });
   it('rejects newer versions, bad JSON and oversized files', () => {
-    const v2 = parseThemeFile(file(PILE_LIGHT, { schemaVersion: 2 }));
-    expect(!v2.ok && v2.issues[0]?.message).toMatch(/version 2/);
+    const v3 = parseThemeFile(file(PILE_LIGHT, { schemaVersion: 3 }));
+    expect(!v3.ok && v3.issues[0]?.message).toMatch(/version 3/);
     expect(parseThemeFile('{').ok).toBe(false);
     expect(parseThemeFile(' '.repeat(THEME_MAX_BYTES + 1)).ok).toBe(false);
-    const enumErr = parseThemeFile(file({ ...PILE_LIGHT, density: 'huge' }));
-    expect(!enumErr.ok && enumErr.issues[0]?.message).toMatch(/Allowed: "compact", "comfortable"/);
+    const enumErr = parseThemeFile(file({ ...PILE_LIGHT, preferred: { density: 'huge' } }));
+    expect(!enumErr.ok && enumErr.issues[0]?.message).toMatch(/Allowed: "normal", "compact"/);
   });
   it('maps tokens to a fixed set of CSS variables', () => {
     const vars = themeToCssVars(PILE_LIGHT);

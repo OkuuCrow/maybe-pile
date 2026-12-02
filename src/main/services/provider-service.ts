@@ -149,6 +149,20 @@ export class ProviderService {
     return readSettings(this.ctx.db()).settings.providerEnabled[id] ?? true;
   }
 
+  /** 2.3 paste-a-link: can this provider be used right now? */
+  usable(id: string): 'ok' | 'off' | 'unconfigured' | 'unknown' {
+    const p = getProvider(id);
+    if (!p) return 'unknown';
+    if (!this.enabled(p)) return 'off';
+    return p.isConfigured(this.secrets.keysFor(p.id)) ? 'ok' : 'unconfigured';
+  }
+
+  /** 2.3 paste-a-link: request context (shared rate limiter) for an ID lookup on a provider's API. */
+  contextFor(id: string): ProviderContext | null {
+    const p = getProvider(id);
+    return p ? this.context(p) : null;
+  }
+
   private enabled(p: MetadataProvider): boolean {
     const { settings } = readSettings(this.ctx.db());
     return settings.providerEnabled[p.id] ?? p.enabledByDefault ?? true;

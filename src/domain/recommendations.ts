@@ -4,6 +4,7 @@
  * items; each gets points from concrete, nameable signals, and every
  * recommendation lists the reasons that produced its score.
  */
+import { dropPenalty } from './polish';
 import type { MediaType } from '../shared/enums';
 
 export interface RecItem {
@@ -22,7 +23,7 @@ export interface RecItem {
 }
 
 export interface RecReason {
-  kind: 'genre' | 'creator' | 'franchise' | 'mood' | 'next' | 'short' | 'old';
+  kind: 'genre' | 'creator' | 'franchise' | 'mood' | 'next' | 'short' | 'old' | 'dropped';
   text: string;
   points: number;
 }
@@ -39,7 +40,13 @@ const LIKED = 8; // rating ≥ 4 stars (8 half-stars)
 
 export function recommend(
   all: RecItem[],
-  opts: { excluded: Set<string>; limit: number; today: string },
+  opts: {
+    excluded: Set<string>;
+    limit: number;
+    today: string;
+    /** 2.3 §3.6: dropped items with reasons — a weak, capped negative signal (dropPenalty). */
+    dropped?: { features: string[]; reasonKeys: string[] }[];
+  },
 ): Recommendation[] {
   const liked = all.filter((i) => i.status === 'completed' && (i.rating ?? 0) >= LIKED);
   const genreSrc = new Map<string, RecItem>();
@@ -92,9 +99,25 @@ export function recommend(
       reasons.push({ kind: 'short', text: 'Can be finished in about two hours', points: 1 });
     const ageDays = (Date.parse(opts.today) - Date.parse(i.dateAdded.slice(0, 10))) / 86_400_000;
     if (ageDays > 365) reasons.push({ kind: 'old', text: 'On your pile for over a year', points: 1 });
-    const score = reasons.reduce((n, r) => n + r.points, 0);
+    let score = reasons.reduce((n, r) => n + r.points, 0);
     // Require at least one taste signal: "short" or "old" alone isn't a recommendation.
     if (!reasons.some((r) => r.kind !== 'short' && r.kind !== 'old')) continue;
+    if (opts.dropped?.length) {
+      const feats = [
+        ...i.genres.map((g) => `g:${g.toLowerCase()}`),
+        ...i.creators.map((c) => `c:${c.toLowerCase()}`),
+      ];
+      const pen = dropPenalty(feats, opts.dropped);
+      if (pen > 0) {
+        const lost = Math.round(score * pen * 100) / 100;
+        score = Math.round((score - lost) * 100) / 100;
+        reasons.push({
+          kind: 'dropped',
+          text: 'Similar to things you dropped, so ranked a little lower',
+          points: -lost,
+        });
+      }
+    }
     out.push({
       itemId: i.id,
       title: i.title,

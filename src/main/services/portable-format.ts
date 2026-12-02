@@ -12,11 +12,15 @@
  *   4 — 2.1 (Notifications Pack + Simple Mode): optional `pack21` section
  *       (src/main/services/pack21-portable.ts) and Recently-deleted items
  *       included in `items`. Version 1–3 files import unchanged.
+ *   5 — 2.3 (Polish Pack): optional `pack23` section (src/main/services/pack23-portable.ts):
+ *       favorites, drop reasons, "waiting for more" flags, the `polish` setting. Themes may
+ *       carry schema-v1 tokens (converted on import). Version 1–4 files import unchanged.
  * The schema here is the single source of truth for what an export contains;
  * imports are validated against it before anything is written.
  */
 import { Pack2SectionSchema } from './pack2-portable';
 import { Pack21SectionSchema } from './pack21-portable';
+import { Pack23SectionSchema } from './pack23-portable';
 import { z } from 'zod';
 import {
   CUSTOM_FIELD_TYPES,
@@ -32,12 +36,12 @@ import {
   PartialDateSchema,
   PersonalFieldsSchema,
 } from '../../shared/schemas';
-import { ThemeTokensSchema } from '../../domain/themes';
+import { ThemeTokensAnySchema } from '../../domain/themes';
 import { LIST_COLORS, LIST_ICONS } from '../../shared/schemas';
 import { LayoutFileSchema } from '../../domain/layouts';
 
 export const EXPORT_FORMAT = 'maybepile-export';
-export const EXPORT_FORMAT_VERSION = 4;
+export const EXPORT_FORMAT_VERSION = 5;
 export const MAX_IMPORT_BYTES = 200 * 1024 * 1024;
 export const MAX_IMPORT_ITEMS = 100_000;
 
@@ -189,7 +193,9 @@ export const ExportEnvelopeSchema = z.object({
       )
       .max(5_000),
     themes: z
-      .array(z.object({ id: z.string().max(80), name: z.string().min(1).max(60), tokens: ThemeTokensSchema }))
+      .array(
+        z.object({ id: z.string().max(80), name: z.string().min(1).max(60), tokens: ThemeTokensAnySchema }),
+      )
       .max(200),
     layouts: LayoutFileSchema.nullable(),
     settings: z.record(z.string(), z.unknown()),
@@ -306,6 +312,8 @@ export const ExportEnvelopeSchema = z.object({
     pack2: Pack2SectionSchema.optional(),
     /* ---- formatVersion 4 ---- */
     pack21: Pack21SectionSchema.optional(),
+    /* ---- formatVersion 5 ---- */
+    pack23: Pack23SectionSchema.optional(),
   }),
 });
 export type ExportEnvelope = z.infer<typeof ExportEnvelopeSchema>;
@@ -347,5 +355,6 @@ export const CSV_COLUMNS = [
   'notes',
   'lists',
   'up_next_position',
+  'favorite',
 ] as const;
 export type CsvColumn = (typeof CSV_COLUMNS)[number];

@@ -153,3 +153,18 @@ Settings keys added (validated, forward-compatible merge over defaults): `notifi
 `item_id`, `kind`, `planned_for`, `claimed_at`, `delivered_at`, `outcome`, `reason`, `attempts`,
 `next_retry_at`, `delivery_mode`, `adapter`, `clicked_at`, `action`), `snoozes`, `mutes`, `helper_lease`,
 `meta` (last check per library), `state_migrations`.
+
+## Schema v8 (2.3 — Polish Pack)
+
+| Table / column | Purpose |
+| --- | --- |
+| `items.favorited_at` | favorite timestamp (NULL = not a favorite), partial index |
+| `drop_reasons` | editable reasons (`key` for the five defaults, archived instead of deleted) |
+| `item_drop_reasons` | item ↔ reason |
+| `item_drop_notes` | one-line note (≤ 140) |
+| `waiting_flags` | kind, expected date, `baseline` content snapshot (JSON, ≤ 400 chars — a documented JSON exception), `new_content_at`, `new_content_summary` |
+
+Settings: `interface.density` (compact/normal/spacious), `interface.cornerStyle`,
+`interface.appearanceNoteDismissed`, and the `polish` key (number keys, recent searches switch, On this
+day, in-progress limits, drop prompt, finish-by window, What's new state). Recent searches themselves are
+not in the database.

@@ -12,11 +12,9 @@ import {
   ALL_COLOR_TOKENS,
   colorOf,
   type AnyColorToken,
-  DENSITY_OPTIONS,
   FONT_FAMILY_OPTIONS,
   FONT_SCALE_MAX,
   FONT_SCALE_MIN,
-  RADIUS_OPTIONS,
   contrastWarnings,
   type ThemeTokens,
 } from '../../../domain/themes';
@@ -38,6 +36,7 @@ import { SteamSetupForm } from '../import/SteamSetup';
 import { REGIONS } from './regions';
 import { isShown, labelFor } from '../../../shared/feature-registry';
 import { AppearanceExtras } from './AppearanceExtras';
+import { LinuxIntegrationSection, MarkdownExportSection, PolishSettingsSection } from '../polish/settings';
 import { InterfaceTab } from './InterfaceTab';
 import { AdvancedTab } from './AdvancedTab';
 import { BackupDestination, CheckupPanel } from './BackupExtras';
@@ -98,7 +97,13 @@ export function Settings({ tab: requested }: { tab: SettingsTab }) {
           <h2 id="settings-heading">{label(tab)}</h2>
           {tab === 'appearance' && (level === 'simple' ? <SimpleAppearance /> : <AppearanceTab />)}
           {tab === 'appearance' && <AppearanceExtras />}
-          {tab === 'interface' && <InterfaceTab />}
+          {tab === 'interface' && (
+            <>
+              <InterfaceTab />
+              <PolishSettingsSection />
+              <LinuxIntegrationSection />
+            </>
+          )}
           {tab === 'notifications' && (level === 'simple' ? <SimpleReminders /> : <NotificationsSettings />)}
           {tab === 'layout' && <LayoutTab />}
           {tab === 'providers' && <ProvidersTab />}
@@ -116,9 +121,19 @@ export function Settings({ tab: requested }: { tab: SettingsTab }) {
               <CheckupPanel />
             </>
           )}
-          {tab === 'data' && <DataTab />}
+          {tab === 'data' && (
+            <>
+              <DataTab />
+              <MarkdownExportSection />
+            </>
+          )}
           {tab === 'advanced' && <AdvancedTab />}
-          {tab === 'about' && <AboutTab />}
+          {tab === 'about' && (
+            <>
+              <AboutTab />
+              <LinuxIntegrationSection />
+            </>
+          )}
         </section>
       </div>
     </div>
@@ -418,17 +433,32 @@ function ThemeEditor({
             { value: 'dark', label: 'Dark' },
           ]}
         />
-        <SelectField
-          label="Corner radius"
-          value={tokens.radius}
-          onChange={(v) => setTokens((t) => ({ ...t, radius: v }))}
-          options={RADIUS_OPTIONS.map((r) => ({ value: r, label: r }))}
+        <NumberField
+          label="Corner roundness (0–2, multiplies Corner style)"
+          hint="Corner style and Density are set in Appearance; a theme can only fine-tune them."
+          value={tokens.tuning?.radiusScale ?? 1}
+          min={0}
+          max={2}
+          step={0.25}
+          onChange={(v) =>
+            v !== null &&
+            v >= 0 &&
+            v <= 2 &&
+            setTokens((t) => ({ ...t, tuning: { ...t.tuning, radiusScale: v } }))
+          }
         />
-        <SelectField
-          label="Density"
-          value={tokens.density}
-          onChange={(v) => setTokens((t) => ({ ...t, density: v }))}
-          options={DENSITY_OPTIONS.map((r) => ({ value: r, label: r }))}
+        <NumberField
+          label="Spacing (0.75–1.25)"
+          value={tokens.tuning?.spaceScale ?? 1}
+          min={0.75}
+          max={1.25}
+          step={0.05}
+          onChange={(v) =>
+            v !== null &&
+            v >= 0.75 &&
+            v <= 1.25 &&
+            setTokens((t) => ({ ...t, tuning: { ...t.tuning, spaceScale: v } }))
+          }
         />
         <SelectField
           label="Font"
@@ -1279,6 +1309,9 @@ function AboutTab() {
   return (
     <div>
       <p className="tagline">{i.tagline}</p>
+      <p>
+        <a href="#/whats-new">What’s new in this version</a>
+      </p>
       <dl className="details-list">
         <div>
           <dt>Version</dt>

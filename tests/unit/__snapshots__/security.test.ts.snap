@@ -85,6 +85,14 @@ exports[`preload API surface > matches the documented snapshot (namespaces → m
     "importPreview": "data:importPreview",
     "restoreInternalPreview": "data:restoreInternalPreview",
   },
+  "drops": {
+    "archiveReason": "drops:archiveReason",
+    "forItem": "drops:forItem",
+    "reasons": "drops:reasons",
+    "saveReason": "drops:saveReason",
+    "setForItems": "drops:setForItems",
+    "stats": "drops:stats",
+  },
   "extras": {
     "checklist": "extras:checklist",
     "deleteJournal": "extras:deleteJournal",
@@ -106,6 +114,10 @@ exports[`preload API surface > matches the documented snapshot (namespaces → m
     "setRecommender": "extras:setRecommender",
     "skipEpisodes": "extras:skipEpisodes",
   },
+  "favorites": {
+    "list": "favorites:list",
+    "set": "favorites:set",
+  },
   "franchises": {
     "create": "franchises:create",
     "get": "franchises:get",
@@ -125,6 +137,11 @@ exports[`preload API surface > matches the documented snapshot (namespaces → m
     "overview": "health:overview",
     "snooze": "health:snooze",
     "unsnooze": "health:unsnooze",
+  },
+  "insights": {
+    "finishBy": "insights:finishBy",
+    "onThisDay": "insights:onThisDay",
+    "weekend": "insights:weekend",
   },
   "itemExtras": {
     "addRelation": "itemExtras:addRelation",
@@ -175,6 +192,20 @@ exports[`preload API surface > matches the documented snapshot (namespaces → m
     "rename": "libraries:rename",
     "switchTo": "libraries:switch",
   },
+  "limits": {
+    "checkStart": "limits:checkStart",
+    "inProgress": "limits:inProgress",
+    "status": "limits:status",
+  },
+  "linkAdd": {
+    "resolve": "linkAdd:resolve",
+  },
+  "linux": {
+    "integrationApply": "linux:integrationApply",
+    "integrationPreview": "linux:integrationPreview",
+    "integrationRemove": "linux:integrationRemove",
+    "integrationStatus": "linux:integrationStatus",
+  },
   "lists": {
     "get": "lists:get",
     "list": "lists:list",
@@ -183,6 +214,11 @@ exports[`preload API surface > matches the documented snapshot (namespaces → m
     "remove": "lists:delete",
     "save": "lists:save",
     "setMembership": "lists:setMembership",
+  },
+  "mdExport": {
+    "chooseFolder": "mdExport:chooseFolder",
+    "preview": "mdExport:preview",
+    "write": "mdExport:write",
   },
   "merge": {
     "apply": "merge:apply",
@@ -415,6 +451,13 @@ exports[`preload API surface > matches the documented snapshot (namespaces → m
     "remove": "views:delete",
     "save": "views:save",
     "starters": "views:starters",
+  },
+  "waiting": {
+    "acknowledge": "waiting:acknowledge",
+    "clear": "waiting:clear",
+    "get": "waiting:get",
+    "list": "waiting:list",
+    "set": "waiting:set",
   },
   "wall": {
     "items": "wall:items",

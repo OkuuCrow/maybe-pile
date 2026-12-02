@@ -33,9 +33,11 @@ import { createRecordingNotifier } from '../../src/notifications/adapters/linux'
 import { fakeLinuxInstaller } from '../helpers/notify';
 import type { PlannedNotification } from '../../src/notifications/engine/types';
 import { createPack21Services, type Pack21Services } from '../../src/main/services/pack21-services';
+import { createPack23Services, type Pack23Services } from '../../src/main/services/pack23-services';
 
 export interface UiEnv {
   pack21: Pack21Services;
+  pack23: Pack23Services;
   notifications: NotificationService;
   shown: PlannedNotification[];
   installerFs: Map<string, string>;
@@ -119,9 +121,28 @@ export function installBridge(opts: { level?: 'simple' | 'full'; firstRun?: bool
     activeLibraryId: 'default',
     relaunch: () => undefined,
   });
+  const pack23 = createPack23Services(ctx, {
+    providers,
+    pileTime: features.pileTime,
+    artwork,
+    linux: {
+      platform: 'win32',
+      appImagePath: null,
+      paths: { dataHome: '/nonexistent', iconSourceDir: '/nonexistent' },
+      exec: async () => ({ code: 0, stdout: '', stderr: '' }),
+      fs: {
+        exists: () => false,
+        readText: () => '',
+        writeText: () => undefined,
+        copy: () => undefined,
+        remove: () => undefined,
+      },
+    },
+  });
   const handlers = buildHandlers({
     notifications,
     pack21,
+    pack23,
     ctx,
     library,
     progress,
@@ -171,6 +192,7 @@ export function installBridge(opts: { level?: 'simple' | 'full'; firstRun?: bool
   window.maybePile = api as unknown as MaybePileApi;
   return {
     pack21,
+    pack23,
     notifications,
     shown: rec.shown,
     installerFs: fake.fs.files,

@@ -23,6 +23,7 @@ export function useAppearanceAttributes(): void {
     const d = document.documentElement.dataset;
     d['textSize'] = ui.textSize;
     d['density'] = ui.density;
+    d['corners'] = ui.cornerStyle;
     d['font'] = ui.font;
     d['lineSpacing'] = ui.lineSpacing;
     d['letterSpacing'] = ui.letterSpacing;

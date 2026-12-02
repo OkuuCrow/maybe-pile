@@ -11,7 +11,7 @@
 import { AppSettingsSchema, DEFAULT_LIBRARY_QUERY, type AppSettings } from '../../shared/schemas';
 import { b2i, i2b, type Db } from '../connection';
 import { DEFAULT_LAYOUTS, repairLayout, type LayoutEntry, type LayoutSurface } from '../../domain/layouts';
-import { SYSTEM_THEME_ID, ThemeTokensSchema, type ThemeTokens } from '../../domain/themes';
+import { SYSTEM_THEME_ID, normalizeTokens, type ThemeTokens } from '../../domain/themes';
 import { DEFAULT_NOTIFICATION_SETTINGS } from '../../shared/notification-settings';
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -64,7 +64,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
     level: 'simple',
     hiddenTypes: [],
     textSize: 'normal',
-    density: 'comfortable',
+    density: 'normal',
+    cornerStyle: 'slight',
+    // New installs never see the "flatter look" note; migration v8 sets false for upgraders.
+    appearanceNoteDismissed: true,
     firstRunDone: false,
     simpleOfferDismissed: false,
     dontAsk: [],
@@ -94,6 +97,15 @@ export const DEFAULT_SETTINGS: AppSettings = {
   },
   place: { hash: null, scrollY: 0 },
   nextStep: { clearOnComplete: false },
+  polish: {
+    numberKeyRating: true,
+    recentSearches: true,
+    onThisDay: true,
+    inProgressLimits: { movie: null, tv: null, anime: null, game: null, book: null },
+    dropReasonPrompt: true,
+    finishByWindowDays: 30,
+    whatsNew: { lastSeenVersion: null, dontShow: false },
+  },
   window: null,
 };
 
@@ -174,8 +186,7 @@ export function listThemes(db: Db): StoredTheme[] {
 
 function parseTokens(json: string): ThemeTokens | null {
   try {
-    const r = ThemeTokensSchema.safeParse(JSON.parse(json));
-    return r.success ? r.data : null;
+    return normalizeTokens(JSON.parse(json));
   } catch {
     return null;
   }
@@ -187,8 +198,8 @@ export function getTheme(db: Db, id: string): StoredTheme | undefined {
 
 export function upsertTheme(db: Db, id: string, name: string, tokens: ThemeTokens, nowIso: string): void {
   db.run(
-    `INSERT INTO themes (id, name, schema_version, tokens, created_at, updated_at) VALUES (?, ?, 1, ?, ?, ?)
-     ON CONFLICT(id) DO UPDATE SET name = excluded.name, tokens = excluded.tokens, updated_at = excluded.updated_at`,
+    `INSERT INTO themes (id, name, schema_version, tokens, created_at, updated_at) VALUES (?, ?, 2, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET name = excluded.name, schema_version = 2, tokens = excluded.tokens, updated_at = excluded.updated_at`,
     [id, name, JSON.stringify(tokens), nowIso, nowIso],
   );
 }

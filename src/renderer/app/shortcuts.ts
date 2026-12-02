@@ -19,7 +19,17 @@ export const SHORTCUTS: ShortcutDef[] = [
   { keys: 'Ctrl/⌘ + ,', alt: 'G then S', description: 'Go to Settings' },
   { keys: 'Ctrl/⌘ + S', description: 'Save the form you are editing' },
   { keys: 'Esc', description: 'Cancel / close the current dialog' },
-  { keys: 'X or Space', description: 'Select / deselect the focused library item' },
+  { keys: 'X', alt: 'Space (Simple Mode)', description: 'Select / deselect the focused library item' },
+  {
+    keys: 'Space',
+    description: 'Quick look at the focused library item (Full mode); ←/→ next, Enter open, Esc close',
+  },
+  {
+    keys: '1 – 5',
+    alt: 'Shift + 1 – 5',
+    description: 'Rate the focused item 1–5 stars (Shift: half star less); 0 clears',
+  },
+  { keys: 'F', description: 'Add / remove the focused item from Favorites' },
   { keys: 'Arrow keys', description: 'Move between library items' },
   { keys: 'Enter', description: 'Open the focused library item' },
   {

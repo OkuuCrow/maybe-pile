@@ -83,6 +83,21 @@ See [docs/packaging.md](docs/packaging.md) for prerequisites, signing and notari
 
 Press `?` at any time for keyboard shortcuts.
 
+## What's new in 2.3
+
+A flatter look with **Density** (Compact / Normal / Spacious) and **Corner style** (Square / Slight /
+Round; Round is the old look) in Settings → Appearance, the Linux launcher icon fix, and small helpers:
+paste a link to add, favorites, number-key rating, quick look, soft in-progress limits, drop reasons,
+“waiting for more”, finish-by estimates, On this day, Markdown export and Plan my weekend.
+
+| Normal · Slight | Compact · Slight | Compact · Square · Dark |
+| --- | --- | --- |
+| ![Library list, Normal density](docs/screenshots/2.3-library-normal-slight-light.png) | ![Library list, Compact density](docs/screenshots/2.3-library-compact-slight-light.png) | ![Library list, Compact, Square corners, dark](docs/screenshots/2.3-library-compact-square-dark.png) |
+
+**Linux:** installed packages now show the icon in your application menu. Using the AppImage? Settings →
+Interface → *Add to application menu*. Using the tar.gz? Run `./install-desktop-entry.sh`. Icon still
+missing? See [docs/linux-integration.md](docs/linux-integration.md).
+
 ## Documentation
 
 | Doc | Contents |
@@ -98,6 +113,7 @@ Press `?` at any time for keyboard shortcuts.
 | [accessibility.md](docs/accessibility.md) | Keyboard map, tested behaviours, known gaps |
 | [troubleshooting.md](docs/troubleshooting.md) | Installation, network, database, import and recovery problems |
 | [packaging.md](docs/packaging.md) | Builds, installers, signing, CI |
+| [linux-integration.md](docs/linux-integration.md) | Linux launcher icon, menu entries (deb/rpm/AppImage/tar.gz), troubleshooting |
 | [verification-log.md](docs/verification-log.md) | Exactly what was run for this build, and the results |
 | [steam-import.md](docs/steam-import.md) | Steam key setup, privacy settings, review/import/re-sync/undo, troubleshooting |
 | [anime.md](docs/anime.md) | Anime fields, sources, episode edge cases, MAL XML import |

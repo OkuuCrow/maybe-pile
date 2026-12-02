@@ -67,6 +67,13 @@ export default tseslint.config(
           message: 'Never inject HTML; render text.',
         },
         { selector: "MemberExpression[property.name='innerHTML']", message: 'Never use innerHTML.' },
+        // 2.3: shape and control sizing come from design tokens (styles/tokens.css), never inline styles.
+        {
+          selector:
+            "JSXAttribute[name.name='style'] Property[key.name=/^(borderRadius|boxShadow|padding|paddingTop|paddingBottom|paddingLeft|paddingRight|minHeight)$/]",
+          message:
+            'Use a CSS class with design tokens (styles/tokens.css) instead of inline radius/shadow/padding.',
+        },
       ],
     },
   },
@@ -90,5 +97,11 @@ export default tseslint.config(
     files: ['tests/**/*.{ts,tsx}'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
     rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
+  },
+  {
+    // electron-builder reads a CommonJS config file.
+    files: ['**/*.cjs'],
+    languageOptions: { sourceType: 'commonjs', globals: { ...globals.node } },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
 );

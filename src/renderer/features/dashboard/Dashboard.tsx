@@ -1,3 +1,4 @@
+import { FavoritesWidget, FinishByInline, LimitsLine, OnThisDayWidget, WaitingWidget } from '../polish/home';
 import type { ReactNode } from 'react';
 import { MEDIA_TYPES, STATUSES } from '../../../shared/enums';
 import type { DashboardData, ItemSummary } from '../../../shared/types';
@@ -91,10 +92,17 @@ function renderWidget(id: string, d: DashboardData): ReactNode {
           </ul>
         </>
       );
+    case 'favorites':
+      return <FavoritesWidget />;
+    case 'waiting':
+      return <WaitingWidget />;
+    case 'onThisDay':
+      return <OnThisDayWidget />;
     case 'continue':
       return (
         <>
           <h2 id="dash-continue">{S.dashboard.continue}</h2>
+          <LimitsLine />
           {d.continueItems.length === 0 ? (
             <p className="muted">{S.dashboard.continueEmpty}</p>
           ) : (
@@ -107,6 +115,7 @@ function renderWidget(id: string, d: DashboardData): ReactNode {
                       <span className="continue-title">{i.title}</span>
                       <span className="muted">{i.nextAction ?? i.progressLabel}</span>
                       <ProgressBar percent={i.progressPercent} label={i.progressLabel} />
+                      <FinishByInline itemId={i.id} />
                     </span>
                   </a>
                 </li>

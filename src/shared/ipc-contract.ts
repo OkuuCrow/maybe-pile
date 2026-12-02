@@ -54,6 +54,7 @@ import type * as T from './types';
 import type { API_SHAPE, Channel, MenuCommand } from './ipc-channels';
 import type { Result } from './result';
 import { REQUEST_SCHEMAS_21, type ResponseTypes21 } from './ipc-contract-21';
+import { REQUEST_SCHEMAS_23, type ResponseTypes23 } from './ipc-contract-23';
 import type {
   BatchImportResultView,
   CommandTarget,
@@ -426,6 +427,7 @@ export const REQUEST_SCHEMAS = {
   'sync:conflicts': none,
   'sync:resolve': z.strictObject({ id: IdSchema, choice: z.enum(['mine', 'theirs']) }),
   ...REQUEST_SCHEMAS_21,
+  ...REQUEST_SCHEMAS_23,
 } as const satisfies Record<Channel, z.ZodType>;
 
 export interface ThemeDetailView {
@@ -434,6 +436,7 @@ export interface ThemeDetailView {
   builtIn: boolean;
   tokens: ThemeTokens;
   warnings: ContrastWarning[];
+  importNotes?: string[];
 }
 
 export interface ActiveThemeView {
@@ -447,7 +450,7 @@ export interface ActiveThemeView {
 export type CreateResultView =
   { kind: 'created'; item: ItemDetail } | { kind: 'duplicates'; matches: DuplicateMatch[] };
 
-export interface ResponseTypes extends ResponseTypes21 {
+export interface ResponseTypes extends ResponseTypes21, ResponseTypes23 {
   'app:info': AppInfo;
   'app:openDataFolder': null;
   'app:openExternal': null;

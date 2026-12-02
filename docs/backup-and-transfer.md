@@ -138,3 +138,11 @@ Sync state (device ID, baselines, conflicts) isn't part of the JSON export. A `.
   than one exists). Back up each library separately (switch, then back up). A deleted library leaves a database
   copy `backups/deleted-library-<id>-<time>.sqlite` in the main data folder.
 - The backup folder check warns about same-drive, cloud-sync and removable destinations.
+
+## 2.3 (JSON `formatVersion` 5)
+
+Optional `pack23` section: favorites, drop reasons (merged by label), item drop reasons and notes,
+waiting flags, and the `polish` setting (applied only if the target never stored one). Theme entries may
+carry v1 tokens (converted). CSV gains a `favorite` column (export only). Full backups include all new
+tables (they are a database snapshot). Not exported anywhere: recent searches (window-local storage).
+Markdown export is export-only.

@@ -82,3 +82,13 @@ These are measured in jsdom with fake data (the real Electron flow is exercised 
 | Error recovery | Undo for one-tap actions, bulk edits, rules and triage; Recently deleted for 30 days; offline adds never lose input. |
 | Minimal memory load | Omnibox finds features and items; “More details” keeps advanced data one click away rather than gone. |
 | Known gaps | The dyslexia-friendly option uses OpenDyslexic only if installed on the computer (bundling the font needs a new dependency — not added, see the report). Screen-reader testing with NVDA/Orca was not done; checks are axe-core + keyboard tests. |
+
+## 2.3
+
+- Density (Compact/Normal/Spacious) and Corner style are independent of Simple/Full and of text size;
+  Simple Mode keeps ≥ 36px buttons except in Compact.
+- New core features visible in Simple Mode: Paste a link (Add), Favorites (star + F), Number-key rating,
+  What's new, Recent searches, and the Linux AppImage “Add to application menu”. Everything else from
+  2.3 is Full mode and findable from the omnibox with the “Turn on Full mode” hint.
+- The Add label is unchanged (“What do you want to add?”), so the click/keystroke budgets are unchanged
+  (tests pass).

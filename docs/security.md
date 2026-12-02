@@ -74,8 +74,8 @@ The preload exposes `window.maybePile` with these namespaces: `app`, `settings`,
 | `app:chooseBackupFolder` | `app.chooseBackupFolder` | Choose default export/backup folder | — | `Result<…>` | folder dialog → main-owned setting |
 | `app:acknowledgeNotices` | `app.acknowledgeNotices` | Dismiss upgrade/recovery notices | — | `Result<…>` | in-memory |
 | `settings:get` | `settings.get` | Read settings | — | `Result<…>` | none |
-| `settings:update` | `settings.update` | Update non-secret settings (strict schema) | { activeThemeId, region, autoApplySuggestions, libraryView, libraryQuery, providerEnabled, csvBom, lastSeenSchemaVersion, upNextMax, pick, pileHealth, releaseRadar, quickCapture, stats, importUndoRetentionDays, anime, artwork, spoilers, value, sessions, availability, recommendations, interface, backdrops, artworkSources, trash, changeLog, ratingPrompt, autoRules, themeSchedule, place, nextStep } | `Result<…>` | DB write |
-| `items:query` | `items.query` | Search/filter/sort library page | { text, types, statuses, tags, tagMode, ratingMin, ratingMax, addedFrom, addedTo, sort, direction, offset, limit, listId, upNextOnly, health } | `Result<…>` | none |
+| `settings:update` | `settings.update` | Update non-secret settings (strict schema) | { activeThemeId, region, autoApplySuggestions, libraryView, libraryQuery, providerEnabled, csvBom, lastSeenSchemaVersion, upNextMax, pick, pileHealth, releaseRadar, quickCapture, stats, importUndoRetentionDays, anime, artwork, spoilers, value, sessions, availability, recommendations, interface, backdrops, artworkSources, trash, changeLog, ratingPrompt, autoRules, themeSchedule, place, nextStep, polish } | `Result<…>` | DB write |
+| `items:query` | `items.query` | Search/filter/sort library page | { text, types, statuses, tags, tagMode, ratingMin, ratingMax, addedFrom, addedTo, sort, direction, offset, limit, listId, upNextOnly, health, favoritesOnly, waiting, dropReasonId } | `Result<…>` | none |
 | `items:get` | `items.get` | Item detail | { id } | `Result<…>` | none |
 | `items:create` | `items.create` | Create item (duplicate check) | { type, meta, personal, seasons, milestones, allowDuplicate } | `Result<…>` | DB write |
 | `items:update` | `items.update` | Edit metadata/personal fields (provenance → user) | { id, meta, personal } | `Result<…>` | DB write |
@@ -384,6 +384,33 @@ The preload exposes `window.maybePile` with these namespaces: `app`, `settings`,
 | `libraries:duplicate` | `libraries.duplicate` | Copy a library (DB snapshot + artwork) | { id } | `Result<…>` | file copy |
 | `libraries:delete` | `libraries.remove` | Delete a non-active library after a snapshot | { id } | `Result<…>` | file delete |
 | `libraries:switch` | `libraries.switchTo` | Switch library (restarts the app) | { id } | `Result<…>` | registry write; relaunch |
+| `linux:integrationStatus` | `linux.integrationStatus` | AppImage menu entry state (none/ok/moved/foreign) | — | `Result<…>` | reads ~/.local/share/applications |
+| `linux:integrationPreview` | `linux.integrationPreview` | Exact files "Add to application menu" would write | — | `Result<…>` | none |
+| `linux:integrationApply` | `linux.integrationApply` | Write/repair the per-user .desktop entry + icons (AppImage only, user-initiated) | — | `Result<…>` | file write under ~/.local/share; update-desktop-database/gtk-update-icon-cache |
+| `linux:integrationRemove` | `linux.integrationRemove` | Remove exactly the files the menu integration wrote | — | `Result<…>` | file delete; cache refresh |
+| `favorites:set` | `favorites.set` | Mark/unmark favorites | { ids, favorite } | `Result<…>` | DB write |
+| `favorites:list` | `favorites.list` | Favorite items | — | `Result<…>` | none |
+| `drops:reasons` | `drops.reasons` | Drop reason list | { includeArchived } | `Result<…>` | none |
+| `drops:saveReason` | `drops.saveReason` | Create/rename a drop reason | { id, label } | `Result<…>` | DB write |
+| `drops:archiveReason` | `drops.archiveReason` | Archive/restore a drop reason (items keep it) | { id, archived } | `Result<…>` | DB write |
+| `drops:forItem` | `drops.forItem` | An item's drop reasons + note | { itemId } | `Result<…>` | none |
+| `drops:setForItems` | `drops.setForItems` | Set drop reasons for items | { ids, reasonIds, note } | `Result<…>` | DB write |
+| `drops:stats` | `drops.stats` | Dropped items per reason | — | `Result<…>` | none |
+| `waiting:get` | `waiting.get` | "Waiting for more" flag | { itemId } | `Result<…>` | none |
+| `waiting:set` | `waiting.set` | Set the flag (status unchanged) | { itemId, kind, expectedDate } | `Result<…>` | DB write |
+| `waiting:clear` | `waiting.clear` | Clear the flag | { itemId } | `Result<…>` | DB write |
+| `waiting:acknowledge` | `waiting.acknowledge` | Accept new content as the new baseline | { itemId } | `Result<…>` | DB write |
+| `waiting:list` | `waiting.list` | Flagged items | — | `Result<…>` | none |
+| `insights:finishBy` | `insights.finishBy` | Finish-by range from recent pace | { itemId } | `Result<…>` | none |
+| `insights:onThisDay` | `insights.onThisDay` | Started/finished on this date in earlier years | — | `Result<…>` | none |
+| `insights:weekend` | `insights.weekend` | Plan my weekend (seeded, local) | { blocks, types, moodId, manual, seed } | `Result<…>` | none |
+| `limits:status` | `limits.status` | In-progress counts vs. soft limits | — | `Result<…>` | none |
+| `limits:checkStart` | `limits.checkStart` | Would starting this item pass the soft limit? | { itemId } | `Result<…>` | none |
+| `limits:inProgress` | `limits.inProgress` | In-progress items of a type ("Put another on hold…") | { type, excludeId } | `Result<…>` | none |
+| `mdExport:chooseFolder` | `mdExport.chooseFolder` | Choose the Markdown export folder (token) | — | `Result<…>` | folder dialog |
+| `mdExport:preview` | `mdExport.preview` | Files, size and name conflicts (nothing written) | { token, ids, layout, includeNotes, includeJournal, includeSpoilers, includePrivate, copyArtwork } | `Result<…>` | reads folder listing |
+| `mdExport:write` | `mdExport.write` | Write Markdown files (never overwrites: O_EXCL) | { token, ids, layout, includeNotes, includeJournal, includeSpoilers, includePrivate, copyArtwork } | `Result<…>` | file write |
+| `linkAdd:resolve` | `linkAdd.resolve` | Parse a pasted link and look up its id (the pasted URL is never fetched) | { text, typeHint } | `Result<…>` | provider API request (TMDB/Wikidata/Open Library) when needed |
 <!-- IPC-TABLE:END -->
 
 
@@ -430,3 +457,21 @@ wildcards, redirection or control characters; Linux: absolute, no quotes, backsl
 pixel caps, metadata stripped on re-encode. Unofficial image services are not used at all.
 **Notification text** is built only from validated DB values, plain text, control/bidi characters stripped,
 then escaped per channel (toast XML, GVariant strings, body markup when the daemon advertises it).
+
+## 2.3 additions
+
+- **Paste a link:** the pasted URL is parsed, never requested. Exact host allowlist (imdb.com,
+  store.steampowered.com, anilist.co, myanimelist.net, kitsu.app/io, openlibrary.org, themoviedb.org,
+  goodreads.com); https only; no credentials, ports or other schemes; ≤ 2048 characters; ids validated by
+  strict patterns (ISBN check digits). Lookups go only to existing provider API hosts already on the
+  outbound allowlist (TMDB, Wikidata, Open Library). Tested: no request ever targets the pasted host.
+- **Markdown export:** folder chosen in main, referenced by token; exclusive-create writes; cross-platform
+  filename sanitization; YAML scalars always double-quoted with escapes; Markdown structure characters
+  in notes are escaped; spoiler and private fields opt-in.
+- **Linux menu integration:** only for AppImage runs, only on explicit confirmation after a preview of the
+  exact files; writes only under `$XDG_DATA_HOME`/`~/.local/share`; `Exec` escaped per the Desktop Entry
+  spec, control characters refused; never touches a `.desktop` file it didn't create; commands run with
+  argument arrays (no shell). deb/rpm maintainer scripts never touch per-user files.
+- **Themes v2:** tuning values are validated numbers, clamped again when applied (24px / 12px floors),
+  and applied with `setProperty` from a fixed name table — still no CSS text from files.
+- New IPC channels are listed in the table above (regenerated by `scripts/gen-ipc-docs.ts`).

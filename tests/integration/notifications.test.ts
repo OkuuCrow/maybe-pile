@@ -60,7 +60,7 @@ describe('migration v7', () => {
       );
       db.run("INSERT INTO item_prefs (item_id, spoiler_mode) VALUES (?, 'shield')", [UUIDS[0]]);
       const r = migrate(db);
-      expect(r).toMatchObject({ from: 6, to: LATEST_SCHEMA_VERSION, applied: [7] });
+      expect(r).toMatchObject({ from: 6, to: LATEST_SCHEMA_VERSION, applied: [7, 8] });
       for (const tbl of [
         'reminders',
         'loans',

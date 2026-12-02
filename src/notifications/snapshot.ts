@@ -337,6 +337,20 @@ export function buildSnapshot(db: Db, opts: SnapshotOptions): LibrarySnapshot {
       [startOfLocalDay(now, tz).toISOString()],
     )?.n ?? 0;
 
+  /* 2.3 §3.7 new content (detected by an in-app refresh; read-only here). Older schemas: none. */
+  let newContent: LibrarySnapshot['newContent'] = [];
+  try {
+    newContent = db
+      .all<BaseRow & { summary: string | null; found: string }>(
+        `SELECT ${BASE_COLS}, w.new_content_summary AS summary, w.new_content_at AS found
+           FROM waiting_flags w JOIN items i ON i.id = w.item_id ${BASE_JOINS}
+          WHERE i.deleted_at IS NULL AND w.new_content_at IS NOT NULL LIMIT 200`,
+      )
+      .map((r) => ({ ...base(r), summary: r.summary ?? 'New content', foundAt: r.found }));
+  } catch {
+    newContent = [];
+  }
+
   return {
     libraryLabel: opts.libraryLabel ?? null,
     inProgress,
@@ -356,5 +370,6 @@ export function buildSnapshot(db: Db, opts: SnapshotOptions): LibrarySnapshot {
     reminders,
     offlineQueue: { finishedAt: queue?.at ?? null, count: Number(queue?.value ?? 0) || 0 },
     autoRuleChanges,
+    newContent,
   };
 }

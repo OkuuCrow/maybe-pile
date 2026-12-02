@@ -657,6 +657,39 @@ function autoRules(g: GenContext): Candidate[] {
   ];
 }
 
+/* ------------------------------------------------------------------ 16. new content (2.3 §3.7) */
+
+/** One notification per detection (key = item + detection instant), exactly once via claims. */
+function newContent(g: GenContext): Candidate[] {
+  const p = privacyFor(g.settings, 'newContent');
+  return g.snapshot.newContent.flatMap((n) => {
+    if (g.state.isMuted('item', n.id)) return [];
+    const at = new Date(n.foundAt);
+    if (!Number.isFinite(at.getTime())) return [];
+    const name = itemName(n, p);
+    // Spoiler Shield: never repeat episode/season details for shielded items.
+    const detail = n.shielded ? 'new content is available' : n.summary;
+    const body =
+      p === 'count'
+        ? 'Something you were waiting for has new content.'
+        : name
+          ? `${name}: ${detail}`
+          : `A ${typeNoun(n.type)} you were waiting for has new content.`;
+    return [
+      mk(
+        g,
+        'newContent',
+        `newContent:${n.id}:${n.foundAt}`,
+        at,
+        new Date(at.getTime() + 7 * DAY),
+        n.id,
+        { scope: 'item', id: n.id },
+        { title: 'New content', body, line: name ? `${name}: new content` : 'New content' },
+      ),
+    ];
+  });
+}
+
 export const GENERATORS: Record<NotificationCategory, (g: GenContext) => Candidate[]> = {
   custom,
   sessionRunning,
@@ -673,4 +706,5 @@ export const GENERATORS: Record<NotificationCategory, (g: GenContext) => Candida
   checkup,
   offlineQueue,
   autoRules,
+  newContent,
 };

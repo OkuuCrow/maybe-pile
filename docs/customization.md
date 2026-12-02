@@ -7,27 +7,27 @@ Both are customised in Settings (Appearance, Layout), stored in the library data
 ```json
 {
   "format": "maybepile-theme",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "name": "Ocean",
   "tokens": {
     "colorScheme": "light",
     "colors": { "bg": "#F2F7F9", "surface": "#FFFFFF", "...": "..." },
-    "radius": "large",
-    "density": "comfortable",
     "fontScale": 1.05,
-    "fontFamily": "humanist"
+    "fontFamily": "humanist",
+    "tuning": { "radiusScale": 1.25, "spaceScale": 1.05 },
+    "preferred": { "cornerStyle": "slight", "density": "normal" }
   }
 }
 ```
 
-A complete, valid example is [`examples/ocean.mptheme.json`](../examples/ocean.mptheme.json). The test suite validates it.
+Complete, valid examples: [`examples/ocean.mptheme.json`](../examples/ocean.mptheme.json) and [`examples/compact-slate.mptheme.json`](../examples/compact-slate.mptheme.json). The test suite validates both.
 
 ### Field reference
 
 | Field | Type / allowed values | CSS custom property |
 | --- | --- | --- |
 | `format` | `"maybepile-theme"` | — |
-| `schemaVersion` | `1` | — |
+| `schemaVersion` | `2` (version-1 files are converted on import, with a note) | — |
 | `name` | 1–60 characters | — |
 | `tokens.colorScheme` | `"light"` \| `"dark"` | `color-scheme` |
 | `tokens.colors.bg` | hex colour | `--mp-bg` (page background) |
@@ -45,8 +45,11 @@ A complete, valid example is [`examples/ocean.mptheme.json`](../examples/ocean.m
 | `tokens.colors.focus` | hex | `--mp-focus` (focus ring) |
 | `tokens.colors.planned` / `inProgress` / `completed` / `onHold` / `dropped` | hex | `--mp-status-*` |
 | `tokens.colors.success` / `warning` / `danger` | hex | `--mp-success`, `--mp-warning`, `--mp-danger` |
-| `tokens.radius` | `"none"` (0) \| `"small"` (4px) \| `"medium"` (8px) \| `"large"` (14px) | `--mp-radius` |
-| `tokens.density` | `"compact"` (6px) \| `"comfortable"` (8px) | `--mp-space` |
+| `tokens.tuning.radiusScale` *(optional)* | number 0–2; multiplies the Corner style radii, each capped at 16px | `--mp-radius-scale` |
+| `tokens.tuning.spaceScale` *(optional)* | number 0.75–1.25 | `--mp-space-scale` |
+| `tokens.tuning.controlHeight` / `compactControlHeight` *(optional)* | integer 22–48 px (applied with floors of 28 px Normal / 24 px Compact) | `--mp-tune-control-h*` |
+| `tokens.tuning.baseFontSize` / `compactBaseFontSize` *(optional)* | number 12–20 px | `--mp-tune-font*` |
+| `tokens.preferred.cornerStyle` / `density` *(optional)* | `square`/`slight`/`round`, `normal`/`compact` — a suggestion only | — |
 | `tokens.fontScale` | number 0.85–1.5 | `--mp-font-scale` (root font size) |
 | `tokens.fontFamily` | `"system"` \| `"humanist"` \| `"serif"` \| `"mono"` (fixed lists of locally installed fonts, no URLs) | `--mp-font-family` |
 
@@ -66,9 +69,9 @@ Hex colours must be `#RRGGBB` or `#RRGGBBAA`. Named colours, `rgb()`, `url()` an
 ```
 $.tokens.colors.bg: Colors must be hex values like #1A2B3C or #1A2B3CFF.
 $.tokens: Unknown key(s): script. Remove them.
-$.tokens.density: Invalid value. Allowed: "compact", "comfortable".
+$.tokens.preferred.density: Invalid value. Allowed: "normal", "compact".
 $.tokens.fontScale: Too big: expected number to be <=1.5
-$.schemaVersion: This theme uses format version 2, but this app supports up to 1. Update Maybe Pile to import it.
+$.schemaVersion: This theme uses format version 3, but this app supports up to 2. Update Maybe Pile to import it.
 $: File is not valid JSON.
 ```
 
@@ -127,3 +130,49 @@ dashboard layout is used — unchanged — whenever you are in Full mode. Themes
 tokens: backdrops use `--mp-bg` as the scrim color and `--mp-text` for the contrast solve, so any theme that
 passes the existing AA checks keeps backdrop text readable; no new theme tokens were added (the scrim bounds
 are fixed in code: minimum 35 % opacity, raised as needed for 4.5:1).
+
+## 2.3: design tokens, Density and Corner style
+
+Shape and density are no longer part of a theme. They are two **Appearance settings** that apply
+everywhere (dialogs, menus, toasts, tables, forms, Settings, Quick Capture, notification settings):
+
+- **Density:** Compact / Normal (default) / Spacious, set as `<html data-density>`.
+- **Corner style:** Square / Slight (default) / Round, set as `<html data-corners>`. Round is the
+  pre-2.3 look.
+
+All values live in [`src/renderer/styles/tokens.css`](../src/renderer/styles/tokens.css). That is the
+only stylesheet allowed to use px radii, heights or elevation; `npm run lint:css` (stylelint plugin
+`maybe-pile/use-tokens`) enforces this.
+
+| Token | Square | Slight | Round |
+| --- | --- | --- | --- |
+| `--radius-xs` (badges, chips, tags) | 0 | 2px | 12px |
+| `--radius-sm` (buttons, inputs, selects) | 1px | 3px | 8px |
+| `--radius-md` (cards, covers, panels) | 2px | 4px | 12px |
+| `--radius-lg` (dialogs, popovers, toasts) | 2px | 6px | 16px |
+| `--radius-round` | 9999px, only for toggles, radio buttons and circular avatars/spinners | | |
+
+| Token | Normal | Compact | Spacious |
+| --- | --- | --- | --- |
+| Base font (`--font-base`) | 87.5% of the default (14px) | 78.125% (12.5px) | 93.75% (15px) |
+| Line height | 1.4 | 1.3 | 1.5 |
+| `--control-h` | 32px | 24px | 44px |
+| `--control-px` | 11px | 7px | 14px |
+| `--gap` / `--card-pad` | 8 / 12px | 4 / 8px | 10 / 16px |
+| `--row-h` (library list) | 34px (36px row incl. border) | 26px (28px) | 48px |
+| `--icon-size` | 16px | 14px | 18px |
+| `--header-h` | 44px | 32px | 52px |
+| `--sidebar-w` (Settings navigation) | 208px | 156px | 220px |
+| `--cover-min` (grid column) | 140px | 92px | 160px |
+| `--thumb-w` × `--thumb-h` (list covers) | 24×34 | 18×26 | 30×44 |
+| `--dialog-pad` / `--toast-pad` | 20 / 12px | 12 / 7px | 24 / 14px |
+| Spacing scale | `--space-0_5` … `--space-6` on a 4px grid, with 2px half steps | | |
+
+Surfaces use `--border-subtle` (1px) instead of soft shadows. There is a single elevation,
+`--elevation-overlay`, used only for overlays. Floors that no theme or setting can break: interactive
+targets ≥ 24px, text ≥ 12px, focus ring 3px with a 2px offset.
+
+**Theme schema v2:** themes keep their colours and fonts. They may *tune* the scale within ranges
+(`tuning`) and *suggest* presets (`preferred`). Version-1 files are converted when imported:
+`radius` none→square, small/medium→slight, large→round; `density` comfortable→normal. The import shows
+a note. Saved v1 themes are converted by migration v8.

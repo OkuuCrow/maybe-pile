@@ -93,6 +93,7 @@ export const SORT_FIELDS = [
   'status',
   'releaseDate',
   'progress',
+  'favorite',
 ] as const;
 export type SortField = (typeof SORT_FIELDS)[number];
 

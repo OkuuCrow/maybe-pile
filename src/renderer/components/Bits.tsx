@@ -80,7 +80,7 @@ export function Cover({
   url: string | null;
   title: string;
   type: MediaType;
-  size?: 'small' | 'medium' | 'large';
+  size?: 'thumb' | 'small' | 'medium' | 'large';
 }) {
   const [failed, setFailed] = useState(false);
   const [lastUrl, setLastUrl] = useState(url);
@@ -95,7 +95,7 @@ export function Cover({
         role="img"
         aria-label={failed ? `Cover for ${title} unavailable` : `No cover for ${title}`}
       >
-        <TypeIcon type={type} size={size === 'small' ? 20 : 36} />
+        <TypeIcon type={type} size={size === 'thumb' ? 12 : size === 'small' ? 20 : 36} />
       </div>
     );
   }

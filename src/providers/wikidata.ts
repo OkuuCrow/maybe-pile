@@ -82,7 +82,7 @@ const EntitySchema = z.object({
   claims: z.record(z.string(), z.array(Snak)).optional(),
   missing: z.string().optional(),
 });
-type Entity = z.infer<typeof EntitySchema>;
+export type Entity = z.infer<typeof EntitySchema>;
 
 const EntitiesSchema = z.object({ entities: z.record(z.string(), EntitySchema) });
 
@@ -131,7 +131,7 @@ export function wikidataDate(e: Entity, prop: string): string | null {
   return out.filter(Boolean).sort()[0] ?? null;
 }
 
-function matchesType(e: Entity, type: MediaType): boolean {
+export function matchesType(e: Entity, type: MediaType): boolean {
   const cls = TYPE_CLASSES[type];
   if (itemIds(e, 'P31').some((id) => cls.ids.has(id))) return true;
   const d = description(e);
@@ -140,7 +140,7 @@ function matchesType(e: Entity, type: MediaType): boolean {
   );
 }
 
-async function getEntities(
+export async function getEntities(
   ctx: ProviderContext,
   ids: string[],
   props: string,

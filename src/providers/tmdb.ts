@@ -128,7 +128,7 @@ const WatchSchema = z.object({
   ),
 });
 
-function auth(keys: ProviderKeys, url: string): { url: string; headers: Record<string, string> } {
+export function auth(keys: ProviderKeys, url: string): { url: string; headers: Record<string, string> } {
   const key = keys.apiKey ?? '';
   if (key.startsWith('eyJ')) return { url, headers: { Authorization: `Bearer ${key}` } };
   const sep = url.includes('?') ? '&' : '?';

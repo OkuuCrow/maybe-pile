@@ -13,7 +13,13 @@ import { z } from 'zod';
 import { contrastRatio, HEX_COLOR_RE } from './contrast';
 
 export const THEME_FORMAT = 'maybepile-theme';
-export const THEME_SCHEMA_VERSION = 1;
+/**
+ * v2 (2.3): corner shape and density are no longer theme presets (they are the user's
+ * Appearance settings: Corner style + Density). A theme may instead *tune* the token
+ * scale within validated ranges (`tuning`) and *suggest* presets (`preferred`), which
+ * the user can choose to apply when importing. v1 files are converted with warnings.
+ */
+export const THEME_SCHEMA_VERSION = 2;
 export const THEME_MAX_BYTES = 64 * 1024;
 
 export const COLOR_TOKENS = [
@@ -53,8 +59,76 @@ export const STATE_DEFAULTS: Record<'light' | 'dark', Record<StateToken, string>
   dark: { snoozed: '#C4B5FD', ignored: '#ABA79F', inPile: '#7BD389', newItem: '#7DB9F0' },
 };
 
-export const RADIUS_OPTIONS = ['none', 'small', 'medium', 'large'] as const;
-export const DENSITY_OPTIONS = ['compact', 'comfortable'] as const;
+/** v1 only (converted on import / by migration v8). */
+export const V1_RADIUS_OPTIONS = ['none', 'small', 'medium', 'large'] as const;
+export const V1_DENSITY_OPTIONS = ['compact', 'comfortable'] as const;
+
+/** 2.3 appearance presets (Settings -> Appearance). */
+export const CORNER_STYLES = ['square', 'slight', 'round'] as const;
+export type CornerStyle = (typeof CORNER_STYLES)[number];
+export const DENSITIES = ['compact', 'normal', 'spacious'] as const;
+export type Density = (typeof DENSITIES)[number];
+
+/**
+ * Shape tokens per corner style, in CSS px: [xs badges/chips, sm controls, md cards, lg overlays].
+ * `round` is the pre-2.3 look. --radius-round (9999px) is separate and reserved for
+ * toggles, radio buttons and circular avatars/spinners.
+ */
+export const CORNER_RADII: Record<CornerStyle, readonly [number, number, number, number]> = {
+  square: [0, 1, 2, 2],
+  slight: [2, 3, 4, 6],
+  round: [12, 8, 12, 16],
+};
+
+/** Density metrics in CSS px at 100% text size (docs/customization.md). Mirrored in styles/tokens.css. */
+export const DENSITY_METRICS = {
+  normal: {
+    font: 14,
+    line: 1.4,
+    control: 32,
+    row: 34,
+    icon: 16,
+    header: 44,
+    sidebar: 208,
+    coverMin: 140,
+    gap: 8,
+    cardPad: 12,
+    dialogPad: 20,
+    toastPad: 12,
+  },
+  compact: {
+    font: 12.5,
+    line: 1.3,
+    control: 24,
+    row: 26,
+    icon: 14,
+    header: 32,
+    sidebar: 156,
+    coverMin: 92,
+    gap: 4,
+    cardPad: 8,
+    dialogPad: 12,
+    toastPad: 7,
+  },
+  spacious: {
+    font: 15,
+    line: 1.5,
+    control: 44,
+    row: 48,
+    icon: 18,
+    header: 52,
+    sidebar: 220,
+    coverMin: 160,
+    gap: 10,
+    cardPad: 16,
+    dialogPad: 24,
+    toastPad: 14,
+  },
+} as const satisfies Record<Density, Record<string, number>>;
+
+/** Accessibility floors (hard): 24px targets (WCAG 2.2 2.5.8), 12px text. */
+export const MIN_TARGET_PX = 24;
+export const MIN_FONT_PX = 12;
 export const FONT_FAMILY_OPTIONS = ['system', 'humanist', 'serif', 'mono'] as const;
 export const FONT_SCALE_MIN = 0.85;
 export const FONT_SCALE_MAX = 1.5;
@@ -67,13 +141,6 @@ export const FONT_STACKS: Record<(typeof FONT_FAMILY_OPTIONS)[number], string> =
   mono: 'ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, "DejaVu Sans Mono", monospace',
 };
 
-const RADIUS_PX: Record<(typeof RADIUS_OPTIONS)[number], string> = {
-  none: '0px',
-  small: '4px',
-  medium: '8px',
-  large: '14px',
-};
-
 const hexColor = z.string().regex(HEX_COLOR_RE, 'Colors must be hex values like #1A2B3C or #1A2B3CFF.');
 
 const colorsShape = {
@@ -84,15 +151,74 @@ const colorsShape = {
   >),
 };
 
+/** Optional token tuning (strict ranges; accessibility floors are enforced again when applied). */
+export const ThemeTuningSchema = z.strictObject({
+  /** Multiplies the corner-style radii; each radius is clamped to 0-16 px. */
+  radiusScale: z.number().min(0).max(2).optional(),
+  /** Multiplies spacing (gaps, padding). */
+  spaceScale: z.number().min(0.75).max(1.25).optional(),
+  /** Control height (px) in Normal / Compact density. */
+  controlHeight: z.number().int().min(22).max(48).optional(),
+  compactControlHeight: z.number().int().min(22).max(48).optional(),
+  /** Base font size (px) in Normal / Compact density. */
+  baseFontSize: z.number().min(12).max(20).optional(),
+  compactBaseFontSize: z.number().min(12).max(20).optional(),
+});
+export type ThemeTuning = z.infer<typeof ThemeTuningSchema>;
+
 export const ThemeTokensSchema = z.strictObject({
   colorScheme: z.enum(['light', 'dark']),
   colors: z.strictObject(colorsShape),
-  radius: z.enum(RADIUS_OPTIONS),
-  density: z.enum(DENSITY_OPTIONS),
+  fontScale: z.number().min(FONT_SCALE_MIN).max(FONT_SCALE_MAX),
+  fontFamily: z.enum(FONT_FAMILY_OPTIONS),
+  tuning: ThemeTuningSchema.optional(),
+  /** Presets the theme suggests; applied only if the user chooses to when importing. */
+  preferred: z
+    .strictObject({
+      cornerStyle: z.enum(CORNER_STYLES).optional(),
+      density: z.enum(['normal', 'compact']).optional(),
+    })
+    .optional(),
+});
+export type ThemeTokens = z.infer<typeof ThemeTokensSchema>;
+
+/** v1 token shape (radius + density presets), accepted on import and converted. */
+export const ThemeTokensV1Schema = z.strictObject({
+  colorScheme: z.enum(['light', 'dark']),
+  colors: z.strictObject(colorsShape),
+  radius: z.enum(V1_RADIUS_OPTIONS),
+  density: z.enum(V1_DENSITY_OPTIONS),
   fontScale: z.number().min(FONT_SCALE_MIN).max(FONT_SCALE_MAX),
   fontFamily: z.enum(FONT_FAMILY_OPTIONS),
 });
-export type ThemeTokens = z.infer<typeof ThemeTokensSchema>;
+export type ThemeTokensV1 = z.infer<typeof ThemeTokensV1Schema>;
+
+/** v1 -> v2: radius none->square, small/medium->slight, large->round; comfortable->normal. */
+export function convertV1Tokens(t: ThemeTokensV1): { tokens: ThemeTokens; warnings: string[] } {
+  const cornerStyle: CornerStyle = t.radius === 'none' ? 'square' : t.radius === 'large' ? 'round' : 'slight';
+  const density = t.density === 'compact' ? 'compact' : 'normal';
+  return {
+    tokens: {
+      colorScheme: t.colorScheme,
+      colors: t.colors,
+      fontScale: t.fontScale,
+      fontFamily: t.fontFamily,
+      preferred: { cornerStyle, density },
+    },
+    warnings: [
+      'This theme uses the older format (version 1) and was converted automatically.',
+      `Corner shape "${t.radius}" and density "${t.density}" are now Appearance settings; the theme suggests Corner style "${cornerStyle}" and Density "${density}".`,
+    ],
+  };
+}
+
+/** Accepts stored/imported tokens of either version (used for DB rows and JSON exports). */
+export function normalizeTokens(raw: unknown): ThemeTokens | null {
+  const v2 = ThemeTokensSchema.safeParse(raw);
+  if (v2.success) return v2.data;
+  const v1 = ThemeTokensV1Schema.safeParse(raw);
+  return v1.success ? convertV1Tokens(v1.data).tokens : null;
+}
 
 export const ThemeFileSchema = z.strictObject({
   format: z.literal(THEME_FORMAT),
@@ -103,6 +229,16 @@ export const ThemeFileSchema = z.strictObject({
     .min(1, 'Theme name is required.')
     .max(60, 'Theme name must be at most 60 characters.'),
   tokens: ThemeTokensSchema,
+});
+export const ThemeFileV1Schema = z.strictObject({
+  format: z.literal(THEME_FORMAT),
+  schemaVersion: z.literal(1),
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Theme name is required.')
+    .max(60, 'Theme name must be at most 60 characters.'),
+  tokens: ThemeTokensV1Schema,
 });
 export type ThemeFile = z.infer<typeof ThemeFileSchema>;
 
@@ -128,8 +264,6 @@ export const PILE_LIGHT: ThemeTokens = {
     danger: '#B42318',
     ...STATE_DEFAULTS.light,
   },
-  radius: 'medium',
-  density: 'comfortable',
   fontScale: 1,
   fontFamily: 'system',
 };
@@ -156,8 +290,6 @@ export const PILE_DARK: ThemeTokens = {
     danger: '#FF8A80',
     ...STATE_DEFAULTS.dark,
   },
-  radius: 'medium',
-  density: 'comfortable',
   fontScale: 1,
   fontFamily: 'system',
 };
@@ -205,16 +337,41 @@ export function colorOf(t: ThemeTokens, k: AnyColorToken): string {
   return STATE_DEFAULTS[t.colorScheme][k as StateToken];
 }
 
-/** Converts validated tokens to [property, value] pairs. Inputs must already be validated. */
+/**
+ * Converts validated tokens to [property, value] pairs. Inputs must already be validated.
+ * Shape and density come from the user's Appearance settings (data attributes on <html>);
+ * a theme only contributes clamped tuning variables that the CSS multiplies in.
+ */
 export function themeToCssVars(t: ThemeTokens): [string, string][] {
   const vars: [string, string][] = COLOR_TOKENS.map((k) => [TOKEN_VARS[k], t.colors[k]]);
   for (const k of STATE_TOKENS) vars.push([STATE_TOKEN_VARS[k], colorOf(t, k)]);
-  vars.push(['--mp-radius', RADIUS_PX[t.radius]]);
-  vars.push(['--mp-space', t.density === 'compact' ? '6px' : '8px']);
   vars.push(['--mp-font-scale', String(t.fontScale)]);
   vars.push(['--mp-font-family', FONT_STACKS[t.fontFamily]]);
   vars.push(['color-scheme', t.colorScheme]);
+  const u = t.tuning ?? {};
+  const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+  vars.push(['--mp-radius-scale', String(clamp(u.radiusScale ?? 1, 0, 2))]);
+  vars.push(['--mp-space-scale', String(clamp(u.spaceScale ?? 1, 0.75, 1.25))]);
+  // Accessibility floors: never below a 24px target or 12px text, whatever a theme says.
+  vars.push(['--mp-tune-control-h', u.controlHeight ? `${clamp(u.controlHeight, 28, 48)}px` : 'initial']);
+  vars.push([
+    '--mp-tune-control-h-compact',
+    u.compactControlHeight ? `${clamp(u.compactControlHeight, MIN_TARGET_PX, 48)}px` : 'initial',
+  ]);
+  vars.push(['--mp-tune-font', u.baseFontSize ? `${clamp(u.baseFontSize, MIN_FONT_PX, 20)}px` : 'initial']);
+  vars.push([
+    '--mp-tune-font-compact',
+    u.compactBaseFontSize ? `${clamp(u.compactBaseFontSize, MIN_FONT_PX, 20)}px` : 'initial',
+  ]);
   return vars;
+}
+
+/** Resolved radii (px) for a corner style and theme radius scale; each clamped to 0-16. */
+export function resolvedRadii(style: CornerStyle, radiusScale = 1): [number, number, number, number] {
+  const k = Math.min(2, Math.max(0, radiusScale));
+  const [a, b, c, d] = CORNER_RADII[style];
+  const f = (v: number) => Math.min(16, Math.max(0, Math.round(v * k * 100) / 100));
+  return [f(a), f(b), f(c), f(d)];
 }
 
 export interface ContrastWarning {
@@ -280,8 +437,14 @@ export function formatZodIssues(error: z.ZodError): FormatIssue[] {
 
 export type ParseOutcome<T> = { ok: true; value: T } | { ok: false; issues: FormatIssue[] };
 
+export interface ParsedTheme {
+  file: ThemeFile;
+  /** Non-fatal notes (e.g. "converted from version 1"). */
+  warnings: string[];
+}
+
 /** Parses untrusted JSON text into a validated theme file. Never evaluates anything. */
-export function parseThemeFile(textContent: string): ParseOutcome<ThemeFile> {
+export function parseThemeFile(textContent: string): ParseOutcome<ParsedTheme> {
   if (new TextEncoder().encode(textContent).byteLength > THEME_MAX_BYTES) {
     return {
       ok: false,
@@ -307,7 +470,36 @@ export function parseThemeFile(textContent: string): ParseOutcome<ThemeFile> {
         ],
       };
     }
+    if (v === 1) {
+      const old = ThemeFileV1Schema.safeParse(json);
+      if (!old.success) return { ok: false, issues: formatZodIssues(old.error) };
+      const c = convertV1Tokens(old.data.tokens);
+      return {
+        ok: true,
+        value: {
+          file: {
+            format: THEME_FORMAT,
+            schemaVersion: THEME_SCHEMA_VERSION,
+            name: old.data.name,
+            tokens: c.tokens,
+          },
+          warnings: c.warnings,
+        },
+      };
+    }
   }
   const r = ThemeFileSchema.safeParse(json);
-  return r.success ? { ok: true, value: r.data } : { ok: false, issues: formatZodIssues(r.error) };
+  return r.success
+    ? { ok: true, value: { file: r.data, warnings: [] } }
+    : { ok: false, issues: formatZodIssues(r.error) };
 }
+
+/** Either token version; v1 is converted (used by JSON export envelopes, formatVersion ≤ 4 files). */
+export const ThemeTokensAnySchema = z.unknown().transform((v, ctx) => {
+  const t = normalizeTokens(v);
+  if (!t) {
+    ctx.addIssue({ code: 'custom', message: 'Invalid theme tokens.' });
+    return z.NEVER;
+  }
+  return t;
+});

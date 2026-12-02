@@ -3,6 +3,7 @@
  * has a text summary, a data table, CSV export and PNG export. Missing data is
  * stated plainly instead of guessed.
  */
+import { DropStatsCard } from '../polish/home';
 import { HeatmapCard, ShareCardButton } from './Heatmap';
 import { useState } from 'react';
 import { MEDIA_TYPES, TYPE_LABELS_PLURAL } from '../../../shared/enums';
@@ -78,6 +79,7 @@ export function StatsPage() {
         <>
           <HeatmapCard year={reviewYear} />
           <StatsCharts s={q.data} />
+          <DropStatsCard />
         </>
       )}
       {tab === 'review' && (

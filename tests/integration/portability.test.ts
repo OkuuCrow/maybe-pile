@@ -239,6 +239,9 @@ function await_default() {
     listId: null,
     upNextOnly: false,
     health: null,
+    favoritesOnly: false,
+    waiting: null,
+    dropReasonId: null,
   };
 }
 

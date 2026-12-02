@@ -1,0 +1,43 @@
+{
+  "format": "maybepile-theme",
+  "schemaVersion": 2,
+  "name": "Compact Slate",
+  "tokens": {
+    "colorScheme": "dark",
+    "colors": {
+      "bg": "#121417",
+      "surface": "#1A1D21",
+      "surfaceAlt": "#24282D",
+      "text": "#E8E6E3",
+      "textMuted": "#A8A49C",
+      "accent": "#8FB8F2",
+      "onAccent": "#0D1520",
+      "border": "#7C828A",
+      "focus": "#9CC3FF",
+      "planned": "#B6BDC9",
+      "inProgress": "#86C1F2",
+      "completed": "#86D493",
+      "onHold": "#F0C46C",
+      "dropped": "#FF9289",
+      "success": "#86D493",
+      "warning": "#F0C46C",
+      "danger": "#FF9289",
+      "snoozed": "#C9B8FF",
+      "ignored": "#A8A49C",
+      "inPile": "#86D493",
+      "newItem": "#86C1F2"
+    },
+    "fontScale": 1,
+    "fontFamily": "system",
+    "tuning": {
+      "radiusScale": 0.5,
+      "spaceScale": 0.9,
+      "compactControlHeight": 24,
+      "compactBaseFontSize": 12.5
+    },
+    "preferred": {
+      "cornerStyle": "square",
+      "density": "compact"
+    }
+  }
+}

@@ -46,6 +46,8 @@ export interface ThemeDetail {
   builtIn: boolean;
   tokens: ThemeTokens;
   warnings: ContrastWarning[];
+  /** Import only: conversion notes (e.g. a version-1 file converted to version 2). */
+  importNotes?: string[];
 }
 
 export class CustomizationService {
@@ -188,9 +190,11 @@ export class CustomizationService {
       });
     }
     const taken = new Set(this.listThemes().map((t) => t.name.toLowerCase()));
-    let name = r.value.name;
-    for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${r.value.name} (${n})`;
-    return this.saveTheme({ id: null, name: name.slice(0, 60), tokens: r.value.tokens });
+    const file = r.value.file;
+    let name = file.name;
+    for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${file.name} (${n})`;
+    const saved = this.saveTheme({ id: null, name: name.slice(0, 60), tokens: file.tokens });
+    return r.value.warnings.length ? { ...saved, importNotes: r.value.warnings } : saved;
   }
 
   exportTheme(id: string): { fileName: string; text: string } {
