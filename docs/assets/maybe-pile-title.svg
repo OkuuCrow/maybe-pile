@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="96" viewBox="0 0 560 96" role="img" aria-label="Maybe Pile">
+  <title>Maybe Pile</title>
+  <style>
+    /* The name cycles through six type styles (CSS only — works where SVG is shown as an image).
+       Fonts come from the viewer's system; each line falls back to a generic family. */
+    text {
+      fill: #3d5fd6;
+      font-size: 64px;
+      text-anchor: middle;
+      dominant-baseline: central;
+      opacity: 0;
+      animation: show 15s infinite;
+    }
+    .f1 { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-weight: 800; animation-delay: 0s; }
+    .f2 { font-family: Georgia, 'Times New Roman', 'Noto Serif', serif; font-style: italic; font-weight: 700; animation-delay: 2.5s; }
+    .f3 { font-family: 'Courier New', Consolas, 'DejaVu Sans Mono', monospace; font-weight: 700; animation-delay: 5s; }
+    .f4 { font-family: 'Brush Script MT', 'Segoe Script', 'Comic Sans MS', cursive; animation-delay: 7.5s; }
+    .f5 { font-family: Impact, 'Arial Black', 'Haettenschweiler', fantasy, sans-serif; letter-spacing: 2px; animation-delay: 10s; }
+    .f6 { font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', 'URW Palladio L', serif; font-variant: small-caps; animation-delay: 12.5s; }
+    @keyframes show {
+      0% { opacity: 0; }
+      3% { opacity: 1; }
+      15% { opacity: 1; }
+      18% { opacity: 0; }
+      100% { opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      text { animation: none; }
+      .f1 { opacity: 1; }
+    }
+  </style>
+  <text class="f1" x="280" y="48">Maybe Pile</text>
+  <text class="f2" x="280" y="48">Maybe Pile</text>
+  <text class="f3" x="280" y="48">Maybe Pile</text>
+  <text class="f4" x="280" y="48">Maybe Pile</text>
+  <text class="f5" x="280" y="48">Maybe Pile</text>
+  <text class="f6" x="280" y="48">Maybe Pile</text>
+</svg>
