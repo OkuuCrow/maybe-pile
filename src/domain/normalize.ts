@@ -54,18 +54,28 @@ export function sortTitle(title: string): string {
 /** Strips HTML tags/entities from provider text (e.g. TVmaze summaries) into plain text. */
 export function htmlToPlainText(input: string): string {
   const withBreaks = input.replace(/<\s*(br|\/p|\/div|\/li)\s*\/?>/gi, '\n');
-  const stripped = withBreaks.replace(/<[^>]*>/g, '');
-  const decoded = stripped
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&#(\d{1,6});/g, (_, n: string) => {
-      const code = Number(n);
+  // Strip tags repeatedly so nested/overlapping fragments (e.g. "<scr<b>ipt>") cannot survive.
+  let stripped = withBreaks;
+  for (let prev = ''; prev !== stripped;) {
+    prev = stripped;
+    stripped = stripped.replace(/<[^>]*>/g, '');
+  }
+  // Decode entities in a single pass so "&amp;lt;" becomes "&lt;", not "<".
+  const named: Record<string, string> = {
+    nbsp: ' ',
+    amp: '&',
+    lt: '<',
+    gt: '>',
+    quot: '"',
+    apos: "'",
+  };
+  const decoded = stripped.replace(/&(?:#(\d{1,6})|([a-z]+));/gi, (m, num?: string, name?: string) => {
+    if (num !== undefined) {
+      const code = Number(num);
       return code > 0 && code < 0x110000 ? String.fromCodePoint(code) : '';
-    });
+    }
+    return named[(name ?? '').toLowerCase()] ?? m;
+  });
   return decoded
     .replace(/[ \t]+/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
