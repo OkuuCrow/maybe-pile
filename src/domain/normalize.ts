@@ -69,13 +69,16 @@ export function htmlToPlainText(input: string): string {
     quot: '"',
     apos: "'",
   };
-  const decoded = stripped.replace(/&(?:#(\d{1,6})|([a-z]+));/gi, (m, num?: string, name?: string) => {
-    if (num !== undefined) {
-      const code = Number(num);
-      return code > 0 && code < 0x110000 ? String.fromCodePoint(code) : '';
-    }
-    return named[(name ?? '').toLowerCase()] ?? m;
-  });
+  const decoded = stripped.replace(
+    /&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|([a-z]+));/gi,
+    (m, dec?: string, hex?: string, name?: string) => {
+      if (dec !== undefined || hex !== undefined) {
+        const code = dec !== undefined ? Number(dec) : parseInt(hex ?? '', 16);
+        return code > 0 && code < 0x110000 ? String.fromCodePoint(code) : '';
+      }
+      return named[(name ?? '').toLowerCase()] ?? m;
+    },
+  );
   return decoded
     .replace(/[ \t]+/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
@@ -84,7 +87,11 @@ export function htmlToPlainText(input: string): string {
 
 export function truncate(s: string, max: number): string {
   if (s.length <= max) return s;
-  return `${s.slice(0, Math.max(0, max - 1)).trimEnd()}…`;
+  let end = Math.max(0, max - 1);
+  // Don't split a surrogate pair (emoji etc.): a lone high surrogate renders as a broken glyph.
+  const last = s.charCodeAt(end - 1);
+  if (end > 0 && last >= 0xd800 && last <= 0xdbff) end -= 1;
+  return `${s.slice(0, end).trimEnd()}…`;
 }
 
 /** Normalizes an ISBN by removing hyphens/spaces; returns null if invalid. */

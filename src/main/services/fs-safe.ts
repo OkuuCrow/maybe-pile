@@ -16,7 +16,14 @@ import { basename, dirname, join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { appError, AppError } from '../../shared/result';
 
-export function atomicWrite(dest: string, data: Uint8Array | string, opts: { overwrite: boolean }): void {
+export function atomicWrite(
+  dest: string,
+  data: Uint8Array | string,
+  opts: {
+    overwrite: boolean;
+    /** File mode for the new file (POSIX only), e.g. 0o600 for secrets. */ mode?: number;
+  },
+): void {
   if (!opts.overwrite && existsSync(dest)) {
     throw appError('CONFLICT', `A file named "${basename(dest)}" already exists.`, {
       recovery: 'Choose a different name or location.',
@@ -28,7 +35,7 @@ export function atomicWrite(dest: string, data: Uint8Array | string, opts: { ove
   ensureFreeSpace(dir, buf.byteLength);
   let fd: number | null = null;
   try {
-    fd = openSync(tmp, 'wx');
+    fd = openSync(tmp, 'wx', opts.mode ?? 0o666);
     let off = 0;
     while (off < buf.byteLength) off += writeSync(fd, buf, off, buf.byteLength - off);
     fsyncSync(fd);

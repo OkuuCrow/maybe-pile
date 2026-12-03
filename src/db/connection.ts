@@ -33,6 +33,9 @@ export class Db {
       this.raw.exec('PRAGMA synchronous = NORMAL');
       this.raw.exec('PRAGMA foreign_keys = ON');
       this.raw.exec('PRAGMA busy_timeout = 5000');
+      // Library and backup files can come from elsewhere (shared folders, restores): don't let
+      // functions in a file's own schema (triggers, views, CHECKs) run with elevated trust.
+      this.raw.exec('PRAGMA trusted_schema = OFF');
     } catch (e) {
       // Not a database / unreadable: release the file handle (Windows keeps it locked otherwise).
       this.raw.close();

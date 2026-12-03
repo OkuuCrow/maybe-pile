@@ -80,6 +80,8 @@ export class SecretsService {
   private persist(): void {
     atomicWrite(this.file, JSON.stringify({ version: 1, entries: this.entries }, null, 2), {
       overwrite: true,
+      // Owner-only: when OS encryption is unavailable the values are merely base64-encoded.
+      mode: 0o600,
     });
   }
 

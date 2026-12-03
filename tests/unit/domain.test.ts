@@ -15,6 +15,7 @@ import {
   sortTitle,
   tagKey,
   titleKey,
+  truncate,
   uniqueTags,
 } from '../../src/domain/normalize';
 import { ratingLabel, starsToRating } from '../../src/domain/rating';
@@ -73,6 +74,15 @@ describe('normalization', () => {
   });
   it('strips HTML safely', () => {
     expect(htmlToPlainText('<p>a<br>b</p><script>x</script>&lt;i&gt;')).toBe('a\nb\nx<i>');
+    // Nested tags can't reassemble; entities decode once (no double unescaping); hex entities decode.
+    expect(htmlToPlainText('<scr<script>ipt>x')).toBe('ipt>x');
+    expect(htmlToPlainText('&amp;lt;b&amp;gt;')).toBe('&lt;b&gt;');
+    expect(htmlToPlainText('&#x41;&#66;&bogus;')).toBe('AB&bogus;');
+  });
+  it('truncates without splitting surrogate pairs', () => {
+    expect(truncate('ab😀😀😀', 4)).toBe('ab…');
+    expect(truncate('ab😀😀😀', 5)).toBe('ab😀…');
+    expect(truncate('short', 10)).toBe('short');
   });
   it('validates ISBN-10 checksums', () => {
     expect(isbn10Valid('0306406152')).toBe(true);
@@ -243,6 +253,9 @@ describe('CSV', () => {
     }
     expect(neutralizeFormula('Normal')).toBe('Normal');
     expect(escapeCell('a,"b"\nc')).toBe('"a,""b""\nc"');
+    // Numbers are never formula-neutralized: only text can carry a formula.
+    expect(escapeCell(-5)).toBe('-5');
+    expect(escapeCell('-5')).toBe("'-5");
     const csv = toCsv(
       ['a', 'b'],
       [

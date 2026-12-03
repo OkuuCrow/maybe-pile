@@ -23,7 +23,8 @@ export function restoreFormula(value: string): string {
 
 export function escapeCell(value: string | number | boolean | null | undefined): string {
   if (value === null || value === undefined) return '';
-  const s = neutralizeFormula(typeof value === 'string' ? value : String(value));
+  // Only text can carry a formula; numbers like -5 must stay numbers.
+  const s = typeof value === 'string' ? neutralizeFormula(value) : String(value);
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
