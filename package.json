@@ -82,6 +82,8 @@
   },
   "homepage": "https://github.com/OkuuCrow/maybe-pile",
   "overrides": {
+    "tar": "^8.1.0",
+    "cross-spawn": "^7.1.2",
     "app-builder-lib": {
       "minimatch": "^11.0.9",
       "@electron/universal": {
