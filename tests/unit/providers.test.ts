@@ -455,7 +455,7 @@ describe('IGDB', () => {
       year: 2015,
       creators: ['CD Projekt Red'],
     });
-    const searchCall = http.calls.find((c) => c.url.includes('api.igdb.com'));
+    const searchCall = http.calls.find((c) => new URL(c.url).hostname === 'api.igdb.com');
     expect(searchCall?.body).toBe(
       'search "witcher fields *"; fields name,summary,first_release_date,cover.image_id,involved_companies.company.name,involved_companies.developer; limit 20;',
     );

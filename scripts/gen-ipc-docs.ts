@@ -431,7 +431,7 @@ const rows = Object.entries(API_SHAPE).flatMap(([ns, methods]) =>
   Object.entries(methods).map(([m, ch]) => {
     const c = ch as Channel;
     const [purpose, fx] = INFO[c];
-    return `| \`${c}\` | \`${ns}.${m}\` | ${purpose} | ${schemaSummary(c).replace(/\|/g, '\\|')} | \`Result<${'…'}>\` | ${fx} |`;
+    return `| \`${c}\` | \`${ns}.${m}\` | ${purpose} | ${schemaSummary(c).replace(/\\/g, '\\\\').replace(/\|/g, '\\|')} | \`Result<${'…'}>\` | ${fx} |`;
   }),
 );
 const table = [

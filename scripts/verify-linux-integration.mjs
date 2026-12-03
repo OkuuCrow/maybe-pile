@@ -21,9 +21,11 @@ import {
   mkdirSync,
   chmodSync,
   copyFileSync,
+  accessSync,
+  constants,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { delimiter, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const args = process.argv.slice(2);
@@ -45,7 +47,19 @@ const record = (artifact, check, status, detail = '') => {
   const mark = status === 'PASS' ? 'PASS' : status === 'FAIL' ? 'FAIL' : 'SKIP';
   console.log(`[${mark}] ${artifact}: ${check}${detail ? ` — ${detail}` : ''}`);
 };
-const has = (tool) => spawnSync('sh', ['-c', `command -v ${tool}`], { encoding: 'utf8' }).status === 0;
+// Looks the tool up on PATH directly instead of spawning a shell with an interpolated command.
+const has = (tool) =>
+  (process.env.PATH ?? '')
+    .split(delimiter)
+    .filter(Boolean)
+    .some((dir) => {
+      try {
+        accessSync(join(dir, tool), constants.X_OK);
+        return statSync(join(dir, tool)).isFile();
+      } catch {
+        return false;
+      }
+    });
 const run = (cmd, a, o = {}) => spawnSync(cmd, a, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, ...o });
 
 /* ------------------------------------------------------------------ helpers */

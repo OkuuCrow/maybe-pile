@@ -173,7 +173,7 @@ export class ImportService {
         for (const iss of formatZodIssues(r.error).slice(0, 3)) {
           messages.push({
             severity: 'error',
-            path: iss.path.replace('$', `$.data.items[${i}]`),
+            path: `$.data.items[${i}]${iss.path.replace(/^\$/, '')}`,
             message: iss.message,
           });
         }

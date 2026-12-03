@@ -125,7 +125,7 @@ describe('provider search → preview → import', () => {
       dateCompleted: '2025-03-10',
       tags: ['classic'],
     });
-    expect(http.calls.some((c) => c.url.includes('image.tmdb.org'))).toBe(false); // not downloaded (remote-only)
+    expect(http.calls.some((c) => new URL(c.url).hostname === 'image.tmdb.org')).toBe(false); // not downloaded (remote-only)
     // importing the same title again is flagged as a duplicate
     const again = await svc.preview(hits[0]?.ref ?? (undefined as never));
     expect(again.duplicates[0]?.reason).toBe('provider-id');
