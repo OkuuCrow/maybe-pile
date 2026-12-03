@@ -22,7 +22,7 @@ import {
 import { itemUrl, muteUrl, OPEN_URL, snoozeUrl } from '../protocol';
 import { GENERATORS, type GenContext } from './categories';
 import { cleanText, finish, MAX_BODY, plural } from './render';
-import { quietUntil, startOfLocalDay } from './time';
+import { localDateString, quietUntil, startOfLocalDay } from './time';
 import type {
   Candidate,
   EngineInput,
@@ -204,7 +204,8 @@ export function plan(input: EngineInput): EnginePlan {
 
   const label = input.snapshot.libraryLabel;
   const today = startOfLocalDay(now, tz);
-  const dateKey = today.toISOString().slice(0, 10);
+  // The local calendar date (local midnight is the previous UTC date east of UTC).
+  const dateKey = localDateString(now, tz);
   const sent = state.deliveredSince(today);
 
   // 7a: per-category daily caps over the fresh set.
