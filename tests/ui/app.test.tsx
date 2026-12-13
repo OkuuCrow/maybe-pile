@@ -94,6 +94,12 @@ describe('add dialog', () => {
         favoritesOnly: false,
         waiting: null,
         dropReasonId: null,
+        aspectId: null,
+        aspectMin: null,
+        platformId: null,
+        formatId: null,
+        seenInCinema: false,
+        hasGaps: false,
       }).total,
     ).toBe(1);
   });

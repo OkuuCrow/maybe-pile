@@ -322,3 +322,61 @@ version 6 → **7**. The `.mpbackup` container stays at 1.
 ### Format versions
 Schema 7 → **8**. JSON export `formatVersion` 4 → **5**. Theme `schemaVersion` 1 → **2** (v1 converted).
 `.mpbackup` stays at 1.
+
+## 2.4 — Expansion Pack 3
+
+### Repository differences from the prompt
+- Runs exist (since v5) and every item has at least one, so `run_id` is always set; it stays nullable
+  in the schema for the documented cross-platform shape.
+- Tag uniqueness already ignored case **and accents** (`tagKey`, since 1.0). The prompt asks for
+  case-insensitive uniqueness; the stricter existing rule is kept so no library changes meaning.
+- There is no batch-undo snapshot system for tag operations, so tag undo keeps an in-memory snapshot
+  for the session (last 20 operations, each usable once) instead of a database snapshot.
+- Import previews show counts, not editable tags, so tag autocomplete has nothing to attach to there.
+- Ownership is not linked to experience options (kept as plain options).
+- Highlights have no Quick Capture integration (Quick Capture only adds items).
+
+### Sub-ratings
+- Same 1–10 storage scale as the overall rating (shown as 0.5–5 stars). Rating-scale changes don't
+  apply: there is a single scale.
+- The overall rating is never computed. The "use as overall" suggestion needs at least two values
+  and is rounded to the nearest half star.
+- At most 6 active aspects per type. Hiding (archive) keeps values. Delete removes them after a
+  confirmation that states the count.
+- CSV aspect columns are export-only.
+
+### Highlights
+- 2,000-character cap on text and note. The spoiler flag defaults to on unless the item is Completed.
+- Highlights are not written to the change log, logs, notifications or share outputs. Spoiler
+  highlights are excluded from the random card, copies and exports unless the user opts in.
+- Markdown export includes highlights only when *Include highlights* is ticked.
+
+### Movie resume point
+- Stored as `progress_events` of kind `position` per run, so the history, editing and run handling
+  come for free. NULL means "Start over".
+- Cleared by a later viewing, Completed status, or Start over. Setting one on a Planned movie only
+  suggests In Progress.
+- A plain number means minutes. Cap: 24 h.
+
+### Gaps
+- Dismissals apply to the current run; series dismissals use run NULL (all runs).
+- A missing season is one row (its episodes aren't listed separately).
+
+### Airing
+- The cache is excluded from export and backups (regenerable). A failed refresh keeps the old rows.
+- Sources are ordered by the user; the first wins, and others are noted as "differ".
+- AniList stays off by default (see providers.md, terms pages returned 403 on 2026-12-13).
+- Times are stored in UTC and shown in the computer's time zone; date-only entries say "time TBD".
+
+### Keyboard shortcuts
+- Scopes: app (overlaps all page scopes), library, item, dialog (app shortcuts are suspended while a
+  dialog is open). Conflicts are checked across overlapping scopes, including two-step prefixes.
+- Single-key shortcuts are skipped in text fields and can be turned off. Number keys 0–5 stay
+  reserved for rating outside item/dialog scopes.
+- Matching uses the produced Latin character when there is one, else the physical key code.
+- Menu accelerators come from the bindings (only Mod chords become accelerators).
+- `.mpkeys.json` import is preview-then-apply: main parses and validates; the renderer saves through
+  `settings:update` after the user confirms.
+
+### Format versions
+- Schema v9; JSON `formatVersion` 6 (`pack24`); `.mpkeys.json` version 1.

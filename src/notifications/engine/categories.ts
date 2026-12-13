@@ -690,6 +690,44 @@ function newContent(g: GenContext): Candidate[] {
   });
 }
 
+/* ------------------------------------------------------------------ 17. episode aired (2.4 §6) */
+
+/**
+ * One notification per aired episode (key = item + season + episode), exactly once via claims.
+ * Timed entries are due at the air time; date-only entries at the category time on that local date.
+ * Spoiler Shield: shielded items never show the episode number.
+ */
+function episodeAired(g: GenContext): Candidate[] {
+  const c = g.settings.categories.episodeAired;
+  const p = privacyFor(g.settings, 'episodeAired');
+  return (g.snapshot.episodeAired ?? []).flatMap((a) => {
+    if (g.state.isMuted('item', a.id)) return [];
+    const dueAt = a.precision === 'date' ? zonedToUtc(a.airedAt.slice(0, 10), c.time, g.tz) : new Date(a.airedAt);
+    if (!Number.isFinite(dueAt.getTime())) return [];
+    const name = itemName(a, p);
+    const ep = a.season === 0 ? `special ${a.episode}` : `S${a.season}E${a.episode}`;
+    const showEp = g.settings.showNextEpisode && !a.shielded;
+    const body =
+      p === 'count'
+        ? 'A new episode of something you follow has aired.'
+        : name
+          ? `${name}${showEp ? ` ${ep}` : ': a new episode'} has aired`
+          : `A new episode of a ${typeNoun(a.type)} you follow has aired.`;
+    return [
+      mk(
+        g,
+        'episodeAired',
+        `episodeAired:${a.id}:${a.season}:${a.episode}`,
+        dueAt,
+        new Date(dueAt.getTime() + 2 * DAY),
+        a.id,
+        { scope: 'item', id: a.id },
+        { title: 'Episode aired', body, line: name ? `${name}: new episode` : 'A new episode' },
+      ),
+    ];
+  });
+}
+
 export const GENERATORS: Record<NotificationCategory, (g: GenContext) => Candidate[]> = {
   custom,
   sessionRunning,
@@ -707,4 +745,5 @@ export const GENERATORS: Record<NotificationCategory, (g: GenContext) => Candida
   offlineQueue,
   autoRules,
   newContent,
+  episodeAired,
 };

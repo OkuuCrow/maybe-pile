@@ -233,6 +233,7 @@ export function MarkdownExportSection() {
     layout: 'per-item' as 'per-item' | 'combined',
     includeNotes: true,
     includeJournal: false,
+    includeHighlights: false,
     includeSpoilers: false,
     includePrivate: false,
     copyArtwork: false,
@@ -306,6 +307,7 @@ export function MarkdownExportSection() {
       </fieldset>
       {opt('includeNotes', 'Include notes')}
       {opt('includeJournal', 'Include journal entries')}
+      {app.level === 'full' && opt('includeHighlights', 'Include highlights')}
       {opt('includeSpoilers', 'Include text marked as a spoiler')}
       {opt('includePrivate', 'Include private details (loans, prices paid, who recommended it)')}
       {opt('copyArtwork', 'Copy covers you chose yourself', 'Downloaded provider artwork is never copied.')}

@@ -34,6 +34,8 @@ export function buildCommands(ctx: {
   toggleComponent: (id: string, label: string) => Promise<void>;
   themes: { id: string; name: string }[];
   dashboardComponents: { id: string; label: string; visible: boolean }[];
+  /** 2.4: Full-mode-only destinations are offered when true. */
+  full?: boolean;
 }): Command[] {
   const go = (label: string, route: Route, keywords?: string): Command => ({
     id: `go:${label}`,
@@ -105,6 +107,15 @@ export function buildCommands(ctx: {
     go('Upcoming releases', { name: 'upcoming' }, 'release radar'),
     go('Import', { name: 'import', tab: 'sources' }, 'steam goodreads letterboxd csv'),
     go('Settings', { name: 'settings', tab: 'appearance' }, 'preferences'),
+    ...(ctx.full
+      ? [
+          go('Airing this week', { name: 'airing' }, 'schedule episodes calendar'),
+          go('Highlights', { name: 'highlights' }, 'quotes passages'),
+          go('Review gaps', { name: 'gaps' }, 'missed episodes holes'),
+          go('Tag manager', { name: 'tags' }, 'rename merge tags'),
+          go('Keyboard shortcuts settings', { name: 'settings', tab: 'keyboard' }, 'remap keys hotkeys'),
+        ]
+      : []),
     ...ctx.themes.map<Command>((t) => ({
       id: `theme:${t.id}`,
       label: `Switch theme: ${t.name}`,

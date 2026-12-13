@@ -89,7 +89,7 @@ See [docs/packaging.md](docs/packaging.md) for prerequisites, signing and notari
 
 11. **Reminders:** Settings → Reminders (Simple) or Notifications (Full). Turn them on, choose how often, quiet hours, and whether they should work when the app is closed. See [docs/notifications.md](docs/notifications.md).
 
-Press `?` at any time for keyboard shortcuts.
+Press `?` at any time for keyboard shortcuts; change them in Settings → **Keyboard** (Full mode).
 
 ## Screenshots
 
@@ -104,6 +104,16 @@ Press `?` at any time for keyboard shortcuts.
 <sub>Show posters and data come from TVmaze through the app's normal keyless lookup; movie posters
 (Wikipedia) and game covers (Steam) were added with “Use my own image”. All cover art © its
 respective owners, shown only to illustrate the app.</sub>
+
+## What's new in 2.4
+
+Richer tracking: **sub-ratings** (rate story, visuals… alongside the overall rating), **highlights**
+(favourite lines and moments, searchable), **How I experienced it** (platform, format, "seen in a
+cinema"), a **movie resume point** ("Paused at 1:12:30 — 58%", also in Simple Mode), the **gaps finder**
+(missed episodes, skipped seasons, unread series entries) and **Airing this week** (a weekly schedule
+from TVmaze, optional AniList/TMDB, with `.ics` export and an optional "Episode aired" reminder). Plus a
+**Tag manager** (rename, merge, delete, clean up — all undoable), **tag autocomplete** everywhere, and
+**custom keyboard shortcuts** in Settings → Keyboard.
 
 ## What's new in 2.3
 
@@ -137,7 +147,7 @@ missing? See [docs/linux-integration.md](docs/linux-integration.md).
 | [anime.md](docs/anime.md) | Anime fields, sources, episode edge cases, MAL XML import |
 | [artwork.md](docs/artwork.md) | Artwork Picker, slots, automatic picks, storage and image safety |
 | [sync.md](docs/sync.md) | Sync folder: what syncs, how conflicts work, safety |
-| [features/](docs/features/) | One page each: Pick for Me, Up Next, Pile Health, Lists, Stats, Release Radar, Tracker Imports, Quick Capture & palette, Goals, Pile Time, Moods, Runs, Series, Spoiler Shield, Pile Value, Sessions, Ownership, Recommendations, Share card, Heatmap, Duplicate merge; 2.1: time goals, cover wall, quick rating, saved views, templates, paste list, backup check, share page, checklists, loans, trash & changes, check-up, triage, bulk edit, next step, offline queue, auto rules, skipped episodes, recommended by, journal, backdrops, QoL |
+| [features/](docs/features/) | One page each: Pick for Me, Up Next, Pile Health, Lists, Stats, Release Radar, Tracker Imports, Quick Capture & palette, Goals, Pile Time, Moods, Runs, Series, Spoiler Shield, Pile Value, Sessions, Ownership, Recommendations, Share card, Heatmap, Duplicate merge; 2.1: time goals, cover wall, quick rating, saved views, templates, paste list, backup check, share page, checklists, loans, trash & changes, check-up, triage, bulk edit, next step, offline queue, auto rules, skipped episodes, recommended by, journal, backdrops, QoL; 2.3: favorites, drop reasons, waiting, finish-by and more; 2.4: sub-ratings, highlights, how I experienced it, resume point, gaps finder, airing this week, tag manager, keyboard shortcuts |
 | [notifications.md](docs/notifications.md) | Reminder modes, categories, quiet hours, privacy, helper, per-OS behavior, what was verified |
 | [notifications-troubleshooting.md](docs/notifications-troubleshooting.md) | “I don't get notifications”, manual checks, full removal |
 | [simple-mode.md](docs/simple-mode.md) | Core vs advanced, interaction rules, click budgets, self-review |

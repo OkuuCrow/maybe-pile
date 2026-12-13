@@ -3,6 +3,7 @@
  * the same Zod schemas as main (client-side for fast feedback; main validates
  * again). On server errors the form keeps all unsaved input so nothing is lost.
  */
+import { suggestTags } from '../tracking/tagSuggest';
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   AIRING_STATUSES,
@@ -631,8 +632,9 @@ export function ItemForm({
           values={v.personal.tags}
           onChange={(x) => personal('tags', x)}
           placeholder="e.g. cozy, with friends"
-          hint="Press Enter or Add. Tags are matched without regard to case."
+          hint="Start typing for suggestions from your existing tags. Tags are matched without regard to case."
           max={100}
+          suggest={suggestTags}
         />
         <TextArea
           label="Notes"

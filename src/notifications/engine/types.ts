@@ -124,6 +124,16 @@ export interface LibrarySnapshot {
   autoRuleChanges: number;
   /** 2.3 §3.7: "waiting for more" items whose last in-app refresh found new content. */
   newContent: (SnapshotItem & { summary: string; foundAt: string })[];
+  /** 2.4 §6: episodes that aired recently (from the cached schedule) and are not watched yet. */
+  episodeAired?: EpisodeAiredSnap[];
+}
+
+export interface EpisodeAiredSnap extends SnapshotItem {
+  season: number;
+  episode: number;
+  /** ISO instant (datetime precision) or YYYY-MM-DD (date precision). */
+  airedAt: string;
+  precision: 'datetime' | 'date';
 }
 
 export type SnoozeScope = 'item' | 'category' | 'reminder' | 'global';

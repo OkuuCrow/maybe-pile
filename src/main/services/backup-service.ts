@@ -110,6 +110,8 @@ export class BackupService {
       // 2.1: Recently deleted items stay in backups (their deleted_at gives the purge date).
       const s = new Db(snap);
       try {
+        // 2.4: the airing schedule is a regenerable cache — never part of a backup.
+        s.exec('DELETE FROM airing_episodes');
         s.exec('PRAGMA journal_mode = DELETE');
       } finally {
         s.close();
@@ -337,6 +339,8 @@ export class BackupService {
           for (const t of ['sync_state', 'sync_cursors', 'sync_baseline', 'sync_conflicts'])
             staged.run(`DELETE FROM ${t}`);
           staged.run("DELETE FROM settings WHERE key = 'sync'");
+          // 2.4: drop any cached airing schedule (regenerable; refreshed on demand).
+          staged.run('DELETE FROM airing_episodes');
         });
         staged.checkpoint();
       } finally {

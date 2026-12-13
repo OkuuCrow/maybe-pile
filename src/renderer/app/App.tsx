@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getApi, call } from './api';
-import { AppProvider, useApp } from './context';
+import { AppProvider, switchToFull, useApp } from './context';
 import { S } from './strings';
 import { ToastProvider, useToast } from './toast';
-import { SHORTCUTS, isTypingTarget } from './shortcuts';
+import { useCommandKeys } from './keymap';
+import { ShortcutsOverlay } from './ShortcutsOverlay';
 import { Dialog } from '../components/Dialog';
 import { Notice } from '../components/Bits';
 import { IconGear, IconGrid, IconHome, IconList, IconPlus, IconSearch, IconStack } from '../components/Icons';
@@ -47,6 +48,10 @@ import { PeoplePage } from '../features/people/PeoplePage';
 import { AppearanceUpgradeNote } from '../features/polish/appearance';
 import { DropReasonHost, LimitNoticeHost, WhatsNewHost, WhatsNewPage } from '../features/polish/shell';
 import { WeekendPage } from '../features/polish/WeekendPage';
+import { HighlightsPage } from '../features/tracking/HighlightsPage';
+import { AiringPage } from '../features/tracking/AiringPage';
+import { GapsReviewPage } from '../features/tracking/GapsReviewPage';
+import { TagManagerPage } from '../features/tracking/TagManager';
 
 export function App() {
   return (
@@ -62,7 +67,6 @@ function Shell() {
   const app = useApp();
   const toast = useToast();
   const mainRef = useRef<HTMLElement>(null);
-  const pendingG = useRef<number | null>(null);
   const [omniOpen, setOmniOpen] = useState(false);
   useAppearanceAttributes();
   useThemeSchedule();
@@ -120,6 +124,20 @@ function Shell() {
       case 'pick-for-me':
         app.navigate({ name: 'pick' });
         break;
+      case 'go-airing':
+      case 'go-highlights': {
+        const fid = c === 'go-airing' ? 'nav.airing' : 'nav.highlights';
+        if (!isShown(fid, app.level)) {
+          toast.show({
+            kind: 'info',
+            message: `${labelFor(fid, 'full')} is part of Full mode.`,
+            action: { label: 'Turn on Full mode', run: () => void switchToFull(app) },
+          });
+          break;
+        }
+        app.navigate({ name: c === 'go-airing' ? 'airing' : 'highlights' });
+        break;
+      }
     }
   };
   const runRef = useRef(runCommand);
@@ -151,58 +169,21 @@ function Shell() {
     };
   }, [toast]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return;
-      // Modifier shortcuts also come from the native menu; handling them here keeps them working
-      // when the menu is hidden and in tests. Opening twice is harmless.
-      if ((e.ctrlKey || e.metaKey) && !e.altKey) {
-        const key = e.key.toLowerCase();
-        if (key === 'k' && !e.shiftKey) {
-          e.preventDefault();
-          runRef.current('command-palette');
-        } else if (key === 'n' && e.shiftKey) {
-          e.preventDefault();
-          runRef.current('quick-capture');
-        } else if (key === 'p' && e.shiftKey) {
-          e.preventDefault();
-          runRef.current('pick-for-me');
-        }
-        return;
-      }
-      if (e.altKey) return;
-      if (isTypingTarget(e.target)) return;
-      if (document.querySelector('[aria-modal="true"]')) return;
-      const k = e.key;
-      if (pendingG.current !== null) {
-        window.clearTimeout(pendingG.current);
-        pendingG.current = null;
-        const map: Record<string, MenuCommand> = { d: 'go-dashboard', l: 'go-library', s: 'go-settings' };
-        const cmd = map[k.toLowerCase()];
-        if (cmd) {
-          e.preventDefault();
-          runRef.current(cmd);
-        }
-        return;
-      }
-      if (k === 'g' || k === 'G') {
-        pendingG.current = window.setTimeout(() => (pendingG.current = null), 1200);
-        return;
-      }
-      if (k === '?') {
-        e.preventDefault();
-        runRef.current('show-shortcuts');
-      } else if (k === '/') {
-        e.preventDefault();
-        runRef.current('focus-search');
-      } else if (k === 'n' || k === 'N') {
-        e.preventDefault();
-        runRef.current('new-item');
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  // 2.4 §8: app-wide shortcuts come from the user's bindings (Settings → Keyboard).
+  // Modifier shortcuts also arrive from the native menu; opening twice is harmless.
+  useCommandKeys('app', {
+    'new-item': () => runRef.current('new-item'),
+    'command-palette': () => runRef.current('command-palette'),
+    'quick-capture': () => runRef.current('quick-capture'),
+    'pick-for-me': () => runRef.current('pick-for-me'),
+    'focus-search': () => runRef.current('focus-search'),
+    'go-dashboard': () => runRef.current('go-dashboard'),
+    'go-library': () => runRef.current('go-library'),
+    'go-settings': () => runRef.current('go-settings'),
+    'go-airing': () => runRef.current('go-airing'),
+    'go-highlights': () => runRef.current('go-highlights'),
+    'show-shortcuts': () => runRef.current('show-shortcuts'),
+  });
 
   useEffect(() => {
     const goOffline = () => toast.show({ kind: 'info', message: S.errors.offline });
@@ -289,6 +270,10 @@ function Shell() {
                     {(
                       [
                         ['nav.upcoming', '#/upcoming'],
+                        ['nav.airing', '#/airing'],
+                        ['nav.highlights', '#/highlights'],
+                        ['nav.gaps', '#/gaps'],
+                        ['nav.tags', '#/tags'],
                         ['nav.pick', '#/pick'],
                         ['feature.weekendPlan', '#/weekend'],
                         ['nav.goals', '#/goals'],
@@ -379,6 +364,10 @@ function Shell() {
         {app.route.name === 'upcoming' && <UpcomingPage />}
         {app.route.name === 'pile' && <PilePage />}
         {app.route.name === 'import' && <ImportPage tab={app.route.tab} />}
+        {app.route.name === 'highlights' && <HighlightsPage />}
+        {app.route.name === 'airing' && <AiringPage />}
+        {app.route.name === 'gaps' && <GapsReviewPage />}
+        {app.route.name === 'tags' && <TagManagerPage />}
       </main>
       {app.addOpen && <AddDialog onClose={app.closeAdd} />}
       {omniOpen && (
@@ -389,32 +378,7 @@ function Shell() {
       <FirstRun />
       {app.paletteOpen && <PaletteHost />}
       {app.captureOpen && !info?.readOnly && <QuickCapture onClose={() => app.setCaptureOpen(false)} />}
-      {app.shortcutsOpen && (
-        <Dialog title="Keyboard shortcuts" onClose={() => app.setShortcutsOpen(false)} size="medium">
-          <table className="table">
-            <caption className="visually-hidden">Keyboard shortcuts</caption>
-            <thead>
-              <tr>
-                <th scope="col">Shortcut</th>
-                <th scope="col">Alternative</th>
-                <th scope="col">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {SHORTCUTS.map((s) => (
-                <tr key={s.description}>
-                  <td>
-                    <kbd>{s.keys}</kbd>
-                  </td>
-                  <td>{s.alt ? <kbd>{s.alt}</kbd> : '—'}</td>
-                  <td>{s.description}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="muted">Single-key shortcuts are ignored while you are typing in a text field.</p>
-        </Dialog>
-      )}
+      {app.shortcutsOpen && <ShortcutsOverlay onClose={() => app.setShortcutsOpen(false)} />}
     </>
   );
 }
@@ -464,6 +428,7 @@ function PaletteHost() {
           label: COMPONENT_LABELS[e.id as DashboardComponentId] ?? e.id,
           visible: e.visible,
         })),
+        full: app.level === 'full',
       }),
     [app, themes, layout, toast],
   );

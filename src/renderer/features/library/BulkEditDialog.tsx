@@ -8,7 +8,8 @@ import { statusLabel } from '../../app/strings';
 import { useToast } from '../../app/toast';
 import { batchAction } from '../../app/undo';
 import { Dialog } from '../../components/Dialog';
-import { SelectField, TextField } from '../../components/Fields';
+import { ListInput, SelectField, TextField } from '../../components/Fields';
+import { suggestTags } from '../tracking/tagSuggest';
 
 export function BulkEditDialog({ ids, onClose }: { ids: string[]; onClose: () => void }) {
   const app = useApp();
@@ -17,7 +18,7 @@ export function BulkEditDialog({ ids, onClose }: { ids: string[]; onClose: () =>
   const [status, setStatus] = useState<Status | ''>('');
   const [rating, setRating] = useState<string>('');
   const [tagMode, setTagMode] = useState<'' | 'add' | 'remove' | 'replace'>('');
-  const [tags, setTags] = useState('');
+  const [tags, setTags] = useState<string[]>([]);
   const [listMode, setListMode] = useState<'' | 'add' | 'remove'>('');
   const [listId, setListId] = useState('');
   const [platform, setPlatform] = useState('');
@@ -29,10 +30,7 @@ export function BulkEditDialog({ ids, onClose }: { ids: string[]; onClose: () =>
     tags: tagMode
       ? {
           mode: tagMode,
-          values: tags
-            .split(',')
-            .map((t) => t.trim())
-            .filter(Boolean),
+          values: tags,
         }
       : null,
     moods: null,
@@ -129,7 +127,7 @@ export function BulkEditDialog({ ids, onClose }: { ids: string[]; onClose: () =>
             { value: 'replace', label: 'Replace all tags' },
           ]}
         />
-        {tagMode && <TextField label="Tags (comma separated)" value={tags} onChange={setTags} />}
+        {tagMode && <ListInput label="Tags" values={tags} onChange={setTags} max={100} suggest={suggestTags} />}
       </div>
       <div className="field-row">
         <SelectField

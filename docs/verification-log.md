@@ -277,3 +277,21 @@ sync preview (no changes)                             40.3 ms
 | Same verifier on published 2.1.1 packages | Debian 12 container | 21 failed (reproduces the icon bug) |
 | GTK icon lookup after installing each .deb | Debian 12 container | 2.1.1: not found at any size; 2.3.0: found 16–256 px |
 | Real launchers (GNOME, KDE, XFCE, Cinnamon/MATE, rofi) | — | **not verified** (no desktop session) |
+
+## 2.4.0 (2026-12-13)
+
+| Check | Where | Result |
+| --- | --- | --- |
+| `npm run lint` (ESLint + stylelint) | Windows 11, Node 27 | pass, 0 warnings |
+| `npm run typecheck` (node, web, ui-tests configs) | Windows 11 | pass |
+| `npx vitest run` (unit, integration, UI incl. axe) | Windows 11 | 35 files passed, 1 skipped; **1134 tests passed**, 2 skipped |
+| `npm run build` | Windows 11 | pass |
+| `npm run test:e2e` (Playwright for Electron: smoke, Simple Mode, Pack 2, layout + axe) | Debian 12 container + xvfb (`mp-linux-build` image) | first run 3 passed / 1 failed (layout axe: label-content-name-mismatch on the resume ±minutes buttons); after the fix **4 passed** |
+| `npm run dist:win` | Windows 11 | built `release/Maybe-Pile-Setup-2.4.0.exe` (121.9 MB) and `release/Maybe-Pile-Portable-2.4.0.exe` (111.0 MB), **unsigned**, not launched (App Control blocks unsigned Electron executables on this machine) |
+| Provider terms pages | web fetch, 2026-12-13 | TVmaze API page HTTP 200; TMDB terms HTTP 200 (last updated 2023-10-20); AniList terms and rate-limit pages HTTP 403 |
+
+**No live schedule calls** were made (TVmaze, AniList and TMDB airing data is tested with fixtures
+only). **Not done here:** a hands-on pass in a running window on Windows (Electron is blocked by
+Device Guard on this machine; the e2e suite ran in the Linux container instead), macOS and Linux
+packages for 2.4.0, a screen-reader pass, and the closed-app "Episode aired" reminder on a real OS
+scheduler (covered by the engine tests with an injected clock).

@@ -2,7 +2,7 @@
   "name": "maybe-pile",
   "productName": "Maybe Pile",
   "desktopName": "maybe-pile.desktop",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Someday, maybe. Now organized. A local-first desktop media backlog.",
   "private": true,
   "license": "PolyForm-Noncommercial-1.0.0",

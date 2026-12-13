@@ -1,0 +1,276 @@
+/* 2.4 — Expansion Pack 3 (tracking): uses only the existing theme tokens. */
+
+/* ---------- shared ---------- */
+.row .grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.manage-list,
+.order-list,
+.gap-list,
+.highlight-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.manage-list > li,
+.gap-list > li,
+.highlight-list > li {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--mp-border);
+}
+
+.order-list > li {
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+}
+
+.badge-gaps {
+  color: var(--mp-warning);
+  text-decoration: none;
+}
+
+.badge-resume,
+.badge-airing {
+  color: var(--mp-text-muted);
+}
+
+/* ---------- sub-ratings ---------- */
+.aspect-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.aspect-table th,
+.aspect-table td {
+  padding: var(--space-1) var(--space-2);
+  text-align: left;
+}
+
+.mini-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mini-bar-track {
+  display: inline-block;
+  width: 80px;
+  height: 6px;
+  overflow: hidden;
+  border: 1px solid var(--mp-border);
+  border-radius: var(--radius-round);
+  background: var(--mp-surface-alt);
+}
+
+.mini-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--mp-accent);
+}
+
+/* ---------- highlights ---------- */
+.highlight-text {
+  display: block;
+  font-style: italic;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.highlight-meta {
+  margin: var(--space-1) 0 0;
+}
+
+.highlight-note {
+  margin: var(--space-1) 0 0;
+  color: var(--mp-text-muted);
+  white-space: pre-wrap;
+}
+
+.highlight-quote {
+  margin: 0 0 var(--space-2);
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--mp-accent);
+}
+
+.highlight-quote p {
+  margin: 0;
+  font-style: italic;
+  white-space: pre-wrap;
+}
+
+.highlight-quote footer {
+  margin-top: var(--space-1);
+  color: var(--mp-text-muted);
+}
+
+.random-highlight {
+  margin-bottom: var(--gap);
+}
+
+/* ---------- resume point / gaps ---------- */
+.resume-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.gap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.gap-label {
+  flex: 1 1 14rem;
+}
+
+.gaps-review-item {
+  margin-top: var(--space-3);
+}
+
+.gaps-review-item h2:focus {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+/* ---------- airing this week ---------- */
+.airing-grid-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.airing-day {
+  min-height: 8rem;
+  padding: var(--space-2);
+  border: 1px solid var(--mp-border);
+  border-radius: var(--radius-md);
+  background: var(--mp-surface);
+}
+
+.airing-day:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.airing-today {
+  border-color: var(--mp-accent);
+  border-width: 2px;
+}
+
+.airing-day-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.airing-entry {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  border-top: 1px solid var(--mp-border);
+}
+
+.airing-entry-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.airing-status {
+  font-size: max(12px, 0.85rem);
+}
+
+.airing-sources {
+  margin-top: var(--space-4);
+}
+
+.next-airing {
+  display: block;
+}
+
+@media (max-width: 900px) {
+  .airing-grid-row {
+    grid-template-columns: 1fr;
+  }
+
+  .airing-day {
+    min-height: 0;
+  }
+}
+
+/* ---------- tag manager / autocomplete ---------- */
+.tag-table {
+  width: 100%;
+}
+
+.tag-cleanup-list {
+  max-height: 14rem;
+  overflow: auto;
+}
+
+.combobox-row {
+  align-items: flex-start;
+}
+
+.combobox {
+  position: relative;
+  flex: 1 1 auto;
+}
+
+.combobox-list {
+  position: absolute;
+  z-index: 20;
+  top: 100%;
+  right: 0;
+  left: 0;
+  max-height: 14rem;
+  margin: 2px 0 0;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--mp-border);
+  border-radius: var(--radius-sm);
+  background: var(--mp-surface);
+  box-shadow: var(--elevation-overlay);
+  list-style: none;
+}
+
+.combobox-option {
+  padding: var(--space-1) var(--space-2);
+  cursor: pointer;
+}
+
+.combobox-option:hover,
+.combobox-active {
+  background: var(--mp-surface-alt);
+  outline: 2px solid var(--mp-accent);
+  outline-offset: -2px;
+}
+
+/* ---------- keyboard settings / shortcuts overlay ---------- */
+.keys-table,
+.shortcuts-table {
+  width: 100%;
+}
+
+.key-binding {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-right: var(--space-2);
+}
+
+.recording {
+  color: var(--mp-accent);
+  font-weight: 600;
+}

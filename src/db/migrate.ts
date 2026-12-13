@@ -22,6 +22,7 @@ import { migration0005 } from './migrations/0005_expansion_two';
 import { migration0006 } from './migrations/0006_sync';
 import { migration0007 } from './migrations/0007_notifications_pack';
 import { migration0008 } from './migrations/0008_polish_pack';
+import { migration0009 } from './migrations/0009_tracking_pack';
 
 export interface Migration {
   version: number;
@@ -46,6 +47,7 @@ export const MIGRATIONS: readonly Migration[] = [
   migration0006,
   migration0007,
   migration0008,
+  migration0009,
 ];
 export const LATEST_SCHEMA_VERSION = MIGRATIONS.length;
 

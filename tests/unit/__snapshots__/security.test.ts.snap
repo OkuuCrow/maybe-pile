@@ -2,6 +2,12 @@
 
 exports[`preload API surface > matches the documented snapshot (namespaces → methods → channels) 1`] = `
 {
+  "airing": {
+    "exportIcs": "airing:exportIcs",
+    "markWatched": "airing:markWatched",
+    "refresh": "airing:refresh",
+    "week": "airing:week",
+  },
   "anime": {
     "searchAll": "anime:searchAll",
   },
@@ -24,6 +30,17 @@ exports[`preload API surface > matches the documented snapshot (namespaces → m
     "retry": "artwork:retry",
     "revert": "artwork:revert",
     "slots": "artwork:slots",
+  },
+  "aspects": {
+    "archive": "aspects:archive",
+    "forItem": "aspects:forItem",
+    "list": "aspects:list",
+    "remove": "aspects:delete",
+    "reorder": "aspects:reorder",
+    "save": "aspects:save",
+    "setForItem": "aspects:setForItem",
+    "stats": "aspects:stats",
+    "usage": "aspects:usage",
   },
   "availability": {
     "add": "availability:add",
@@ -93,6 +110,15 @@ exports[`preload API surface > matches the documented snapshot (namespaces → m
     "setForItems": "drops:setForItems",
     "stats": "drops:stats",
   },
+  "experience": {
+    "archiveOption": "experience:archiveOption",
+    "forItem": "experience:forItem",
+    "options": "experience:options",
+    "reorderOptions": "experience:reorderOptions",
+    "saveOption": "experience:saveOption",
+    "setForItem": "experience:setForItem",
+    "stats": "experience:stats",
+  },
   "extras": {
     "checklist": "extras:checklist",
     "deleteJournal": "extras:deleteJournal",
@@ -126,6 +152,12 @@ exports[`preload API surface > matches the documented snapshot (namespaces → m
     "setEntries": "franchises:setEntries",
     "update": "franchises:update",
   },
+  "gaps": {
+    "dismiss": "gaps:dismiss",
+    "forItem": "gaps:forItem",
+    "resolve": "gaps:resolve",
+    "review": "gaps:review",
+  },
   "goals": {
     "archive": "goals:archive",
     "list": "goals:list",
@@ -137,6 +169,18 @@ exports[`preload API surface > matches the documented snapshot (namespaces → m
     "overview": "health:overview",
     "snooze": "health:snooze",
     "unsnooze": "health:unsnooze",
+  },
+  "highlights": {
+    "copyText": "highlights:copyText",
+    "exportFile": "highlights:exportFile",
+    "forItem": "highlights:forItem",
+    "move": "highlights:move",
+    "random": "highlights:random",
+    "remove": "highlights:delete",
+    "restore": "highlights:restore",
+    "save": "highlights:save",
+    "search": "highlights:search",
+    "setFavorite": "highlights:setFavorite",
   },
   "insights": {
     "finishBy": "insights:finishBy",
@@ -330,6 +374,11 @@ exports[`preload API surface > matches the documented snapshot (namespaces → m
     "save": "reminders:save",
     "setEnabled": "reminders:setEnabled",
   },
+  "resume": {
+    "clear": "resume:clear",
+    "get": "resume:get",
+    "set": "resume:set",
+  },
   "rules": {
     "preview": "rules:preview",
     "run": "rules:run",
@@ -355,6 +404,10 @@ exports[`preload API surface > matches the documented snapshot (namespaces → m
   "sharePage": {
     "preview": "sharePage:preview",
     "save": "sharePage:save",
+  },
+  "shortcuts": {
+    "exportFile": "shortcuts:exportFile",
+    "importFile": "shortcuts:importFile",
   },
   "sources": {
     "applyPlaytime": "sources:applyPlaytime",
@@ -389,6 +442,19 @@ exports[`preload API surface > matches the documented snapshot (namespaces → m
     "resolve": "sync:resolve",
     "setDeviceName": "sync:setDeviceName",
     "status": "sync:status",
+  },
+  "tags": {
+    "bulk": "tags:bulk",
+    "cleanupUnused": "tags:cleanupUnused",
+    "list": "tags:list",
+    "merge": "tags:merge",
+    "mergePreview": "tags:mergePreview",
+    "planRename": "tags:planRename",
+    "remove": "tags:delete",
+    "rename": "tags:rename",
+    "suggest": "tags:suggest",
+    "undo": "tags:undo",
+    "unused": "tags:unused",
   },
   "templates": {
     "duplicate": "templates:duplicate",

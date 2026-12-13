@@ -28,7 +28,12 @@ export type Route =
   | { name: 'people' }
   /* 2.3 */
   | { name: 'weekend' }
-  | { name: 'whats-new' };
+  | { name: 'whats-new' }
+  /* 2.4 */
+  | { name: 'highlights' }
+  | { name: 'airing' }
+  | { name: 'gaps' }
+  | { name: 'tags' };
 
 export const IMPORT_TABS = ['sources', 'trackers', 'history'] as const;
 export type ImportTab = (typeof IMPORT_TABS)[number];
@@ -41,6 +46,7 @@ export const SETTINGS_TABS = [
   'providers',
   'library',
   'features',
+  'keyboard',
   'backup',
   'data',
   'advanced',
@@ -65,6 +71,10 @@ export function parseHash(hash: string): Route {
     return { name: 'library' };
   }
   if (a === 'weekend') return { name: 'weekend' };
+  if (a === 'highlights') return { name: 'highlights' };
+  if (a === 'airing') return { name: 'airing' };
+  if (a === 'gaps') return { name: 'gaps' };
+  if (a === 'tags') return { name: 'tags' };
   if (a === 'whats-new') return { name: 'whats-new' };
   if (a === 'pick') return { name: 'pick' };
   if (a === 'lists') return { name: 'lists' };

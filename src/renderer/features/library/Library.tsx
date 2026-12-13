@@ -20,6 +20,7 @@ import {
 } from '../../../shared/enums';
 import { DEFAULT_LIBRARY_QUERY, LibraryQuerySchema, type LibraryQuery } from '../../../shared/schemas';
 import type { ItemSummary, TagCount } from '../../../shared/types';
+import type { AspectView, ExperienceOptionView } from '../../../shared/views-24';
 import { DEFAULT_LAYOUTS } from '../../../domain/layouts';
 import { ratingToStars } from '../../../domain/rating';
 import { call, errorOf, getApi, useAsync } from '../../app/api';
@@ -29,6 +30,11 @@ import { SnoozeDialog } from '../health/HealthPage';
 import { S, fmtPartialDate, statusLabel, typeLabel, typeLabelPlural } from '../../app/strings';
 import { useToast } from '../../app/toast';
 import { isTypingTarget } from '../../app/shortcuts';
+import { ariaKeys, eventMatches, useBindings } from '../../app/keymap';
+import { gapCountLabel } from '../../../domain/gaps';
+import { relativeLabel } from '../../../domain/airing';
+
+const LOCAL_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 import {
   Cover,
   EmptyState,
@@ -42,7 +48,8 @@ import {
   TypeBadge,
 } from '../../components/Bits';
 import { ConfirmDialog, Dialog } from '../../components/Dialog';
-import { TextField } from '../../components/Fields';
+import { ListInput, TextField } from '../../components/Fields';
+import { suggestTags } from '../tracking/tagSuggest';
 import { QuickActions } from '../simple/QuickActions';
 import { BulkEditDialog } from './BulkEditDialog';
 import { SharePageDialog } from './SharePageDialog';
@@ -60,6 +67,7 @@ const SORT_LABELS: Record<SortField, string> = {
   dateAdded: 'Date added',
   updatedAt: 'Last updated',
   rating: 'Rating',
+  aspect: 'Aspect rating',
   status: 'Status',
   releaseDate: 'Release date',
   progress: 'Progress',
@@ -84,8 +92,10 @@ function readHint(): Partial<LibraryQuery> | null {
       health?: unknown;
       favoritesOnly?: unknown;
       waiting?: unknown;
+      hasGaps?: unknown;
     };
     const out: Partial<LibraryQuery> = {};
+    if (h.hasGaps === true) out.hasGaps = true;
     if (h.upNextOnly === true) out.upNextOnly = true;
     if (h.favoritesOnly === true) out.favoritesOnly = true;
     if (h.waiting === 'any' || h.waiting === 'new') out.waiting = h.waiting;
@@ -191,7 +201,22 @@ export function Library() {
     (query.favoritesOnly ? 1 : 0) +
     (query.waiting ? 1 : 0) +
     (query.dropReasonId ? 1 : 0) +
+    (query.aspectId ? 1 : 0) +
+    (query.platformId ? 1 : 0) +
+    (query.formatId ? 1 : 0) +
+    (query.seenInCinema ? 1 : 0) +
+    (query.hasGaps ? 1 : 0) +
     (query.text ? 1 : 0);
+  const tracking = useAsync(
+    async (): Promise<TrackingFilterData> =>
+      app.level === 'full'
+        ? {
+            aspects: await call(getApi().aspects.list({ type: null, includeArchived: false })),
+            options: await call(getApi().experience.options({ type: null, includeArchived: false })),
+          }
+        : { aspects: [], options: [] },
+    [app.dataVersion, app.level],
+  );
   const dropReasons = useAsync(
     () =>
       app.level === 'full' ? call(getApi().drops.reasons({ includeArchived: true })) : Promise.resolve([]),
@@ -239,6 +264,7 @@ export function Library() {
         patch={patch}
         tags={tags.data ?? []}
         dropReasons={dropReasons.data ?? []}
+        tracking={tracking.data ?? EMPTY_TRACKING}
       />
     ),
     sort: (
@@ -329,6 +355,7 @@ export function Library() {
         <ActiveChips
           lists={lists.data ?? []}
           dropReasons={dropReasons.data ?? []}
+          tracking={tracking.data ?? EMPTY_TRACKING}
           query={query}
           patch={patch}
           clearText={() => setTextDraft('')}
@@ -421,19 +448,28 @@ function CheckGroup<T extends string>({
   );
 }
 
+interface TrackingFilterData {
+  aspects: AspectView[];
+  options: ExperienceOptionView[];
+}
+const EMPTY_TRACKING: TrackingFilterData = { aspects: [], options: [] };
+
 function FilterBar({
   lists,
   query,
   patch,
   tags,
   dropReasons,
+  tracking,
 }: {
   lists: { id: string; name: string }[];
   query: LibraryQuery;
   patch: (p: Partial<LibraryQuery>) => void;
   tags: TagCount[];
   dropReasons: DropReasonView[];
+  tracking: TrackingFilterData;
 }) {
+  const app = useApp();
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
@@ -464,6 +500,15 @@ function FilterBar({
         />
         <fieldset className="check-group">
           <legend>Tags</legend>
+          {tags.length > 60 && (
+            <ListInput
+              label="Find a tag"
+              values={query.tags}
+              onChange={(v) => patch({ tags: v.slice(0, 10) })}
+              max={10}
+              suggest={async (draft, exclude) => (await suggestTags(draft, exclude)).filter((x) => !x.create)}
+            />
+          )}
           {tags.length === 0 ? (
             <p className="muted">No tags yet.</p>
           ) : (
@@ -637,6 +682,75 @@ function FilterBar({
             )}
           </div>
         </fieldset>
+        {app.level === 'full' && (
+          <fieldset className="check-group">
+            <legend>Tracking</legend>
+            <div className="row wrap">
+              {tracking.aspects.length > 0 && (
+                <>
+                  <label htmlFor={`${id}-aspect`}>Aspect</label>
+                  <select
+                    id={`${id}-aspect`}
+                    className="input input-inline"
+                    value={query.aspectId ?? ''}
+                    onChange={(e) => patch({ aspectId: e.target.value || null, aspectMin: e.target.value ? query.aspectMin : null })}
+                  >
+                    <option value="">Any</option>
+                    {tracking.aspects.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name} ({typeLabel(a.type)})
+                      </option>
+                    ))}
+                  </select>
+                  <label htmlFor={`${id}-aspectmin`}>at least</label>
+                  <select
+                    id={`${id}-aspectmin`}
+                    className="input input-inline"
+                    value={query.aspectMin ?? ''}
+                    disabled={!query.aspectId}
+                    onChange={(e) => patch({ aspectMin: e.target.value ? Number(e.target.value) : null })}
+                  >
+                    {RATING_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.value === '' ? 'Any value' : o.label}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
+              {(['platform', 'format'] as const).map((kind) => {
+                const opts = tracking.options.filter((o) => o.kind === kind);
+                if (opts.length === 0) return null;
+                const key = kind === 'platform' ? 'platformId' : 'formatId';
+                return (
+                  <span key={kind} className="row">
+                    <label htmlFor={`${id}-${kind}`}>{kind === 'platform' ? 'Platform / service' : 'Format'}</label>
+                    <select
+                      id={`${id}-${kind}`}
+                      className="input input-inline"
+                      value={query[key] ?? ''}
+                      onChange={(e) => patch({ [key]: e.target.value || null })}
+                    >
+                      <option value="">Any</option>
+                      {opts.map((o) => (
+                        <option key={o.id} value={o.id}>
+                          {o.name} ({typeLabel(o.type)})
+                        </option>
+                      ))}
+                    </select>
+                  </span>
+                );
+              })}
+              <label className="check-inline">
+                <input type="checkbox" checked={query.seenInCinema} onChange={(e) => patch({ seenInCinema: e.target.checked })} />{' '}
+                Seen in cinema
+              </label>
+              <label className="check-inline">
+                <input type="checkbox" checked={query.hasGaps} onChange={(e) => patch({ hasGaps: e.target.checked })} /> Has gaps
+              </label>
+            </div>
+          </fieldset>
+        )}
       </div>
     </div>
   );
@@ -645,6 +759,7 @@ function FilterBar({
 function ActiveChips({
   lists,
   dropReasons,
+  tracking,
   query,
   patch,
   clearText,
@@ -652,6 +767,7 @@ function ActiveChips({
 }: {
   lists: { id: string; name: string }[];
   dropReasons: DropReasonView[];
+  tracking: TrackingFilterData;
   query: LibraryQuery;
   patch: (p: Partial<LibraryQuery>) => void;
   clearText: () => void;
@@ -734,6 +850,28 @@ function ActiveChips({
       label: `Dropped because: ${dropReasons.find((r) => r.id === query.dropReasonId)?.label ?? '…'}`,
       remove: () => patch({ dropReasonId: null }),
     });
+  if (query.aspectId) {
+    const a = tracking.aspects.find((x) => x.id === query.aspectId);
+    chips.push({
+      key: 'aspect',
+      label: `${a?.name ?? 'Aspect'}${query.aspectMin !== null ? ` ≥ ${ratingToStars(query.aspectMin)}★` : ' rated'}`,
+      remove: () => patch({ aspectId: null, aspectMin: null }),
+    });
+  }
+  if (query.platformId)
+    chips.push({
+      key: 'platform',
+      label: `Platform: ${tracking.options.find((o) => o.id === query.platformId)?.name ?? '…'}`,
+      remove: () => patch({ platformId: null }),
+    });
+  if (query.formatId)
+    chips.push({
+      key: 'format',
+      label: `Format: ${tracking.options.find((o) => o.id === query.formatId)?.name ?? '…'}`,
+      remove: () => patch({ formatId: null }),
+    });
+  if (query.seenInCinema) chips.push({ key: 'cinema', label: 'Seen in cinema', remove: () => patch({ seenInCinema: false }) });
+  if (query.hasGaps) chips.push({ key: 'gaps', label: 'Has gaps', remove: () => patch({ hasGaps: false }) });
   return (
     <div className="active-filters">
       <ul className="chip-list" aria-label="Active filters">
@@ -1122,6 +1260,7 @@ function Results({
   const pendingFocus = useRef<number | null>(null);
   const full = app.level === 'full';
   const numberKeys = app.settings?.polish.numberKeyRating ?? true;
+  const bindings = useBindings();
 
   useEffect(() => {
     if (lastRow >= rows - 2) onNeedMore();
@@ -1207,27 +1346,25 @@ function Results({
         e.preventDefault();
         moveTo(items.length - 1);
         return;
-      case ' ':
-        if (!onLink) return;
-        e.preventDefault();
-        // §3.3 Quick look (Full mode); Simple Mode keeps Space = select.
-        if (full) setPeek(index);
-        else toggleSelect(item.id);
-        return;
-      case 'x':
-      case 'X':
-        if (onLink) {
-          e.preventDefault();
-          toggleSelect(item.id);
-        }
-        return;
-      case 'f':
-      case 'F':
-        if (onLink && !e.ctrlKey && !e.metaKey && !e.altKey && !app.info?.readOnly) {
-          e.preventDefault();
-          void toggleFavorites([item.id], !item.favorite, toast, onChanged);
-        }
-        return;
+    }
+    // 2.4 §8: select / quick look / favorite follow Settings → Keyboard (defaults X, Space, F).
+    if (!onLink || e.repeat) return;
+    if (eventMatches(bindings, 'library.quickLook', e)) {
+      e.preventDefault();
+      // §3.3 Quick look (Full mode); Simple Mode keeps it as select.
+      if (full) setPeek(index);
+      else toggleSelect(item.id);
+      return;
+    }
+    if (eventMatches(bindings, 'library.select', e)) {
+      e.preventDefault();
+      toggleSelect(item.id);
+      return;
+    }
+    if (eventMatches(bindings, 'library.favorite', e) && !app.info?.readOnly) {
+      e.preventDefault();
+      void toggleFavorites([item.id], !item.favorite, toast, onChanged);
+      return;
     }
     if (onLink && numberKeys && !e.ctrlKey && !e.metaKey && !e.altKey && !app.info?.readOnly) {
       const r = ratingForKey(e.code, e.shiftKey);
@@ -1328,10 +1465,33 @@ function ItemCard({
   const cbId = useId();
   const app = useApp();
   const fav = !!item.favorite;
+  const bindings = useBindings();
+  const cardKeys = ['library.quickLook', 'library.favorite']
+    .map((c) => ariaKeys(bindings, c))
+    .filter(Boolean)
+    .concat('0 1 2 3 4 5')
+    .join(' ');
   const badges = (
     <>
       {item.newContent && <span className="badge badge-new">New content</span>}
       {item.waitingForDetails && <span className="badge">Waiting for details</span>}
+      {!!item.gapCount && (
+        <span className="badge badge-gaps">
+          <span aria-hidden="true">◌ </span>
+          {gapCountLabel(item.gapCount)}
+        </span>
+      )}
+      {item.resume && (
+        <span className="badge badge-resume">
+          <span aria-hidden="true">⏸ </span>
+          {item.resume.summary}
+        </span>
+      )}
+      {item.nextAiring && app.level === 'full' && (
+        <span className="badge badge-airing">
+          Next episode: {relativeLabel(item.nextAiring, new Date(), LOCAL_TZ).replace(/^Airs/, 'airs')}
+        </span>
+      )}
     </>
   );
   if (view === 'list')
@@ -1350,7 +1510,7 @@ function ItemCard({
           className="item-link"
           href={`#/item/${item.id}`}
           onKeyDown={onKeyDown}
-          aria-keyshortcuts={app.level === 'full' ? 'Space F 0 1 2 3 4 5' : 'F 0 1 2 3 4 5'}
+          aria-keyshortcuts={cardKeys}
           onClick={(e) => {
             e.preventDefault();
             open(item.id);

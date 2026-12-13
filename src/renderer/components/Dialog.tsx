@@ -195,3 +195,87 @@ function tabbableRadio(el: HTMLElement, root: HTMLElement): boolean {
   const checked = group.find((r) => r.checked);
   return checked ? checked === el : group[0] === el;
 }
+
+/** Asks for one line of text (Electron has no window.prompt). Errors from onSave stay in the dialog. */
+export function PromptDialog({
+  title,
+  label,
+  initial,
+  maxLength,
+  confirmLabel = 'Save',
+  hint,
+  onSave,
+  onClose,
+}: {
+  title: string;
+  label: string;
+  initial: string;
+  maxLength: number;
+  confirmLabel?: string;
+  hint?: string;
+  onSave: (value: string) => Promise<string | null | undefined>;
+  onClose: () => void;
+}) {
+  const inputId = useId();
+  const errId = useId();
+  const [value, setValue] = useState(initial);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
+    if (!value.trim() || busy) return;
+    setBusy(true);
+    try {
+      const err = await onSave(value);
+      if (err) setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog
+      title={title}
+      onClose={onClose}
+      size="small"
+      dismissible={!busy}
+      initialFocusId={inputId}
+      footer={
+        <>
+          <button type="button" className="button" onClick={onClose} disabled={busy}>
+            Cancel
+          </button>
+          <button type="button" className="button button-primary" onClick={() => void submit()} disabled={busy || !value.trim()}>
+            {busy ? 'Working…' : confirmLabel}
+          </button>
+        </>
+      }
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <div className={`field ${error ? 'field-invalid' : ''}`}>
+          <label htmlFor={inputId}>{label}</label>
+          <input
+            id={inputId}
+            className="input"
+            value={value}
+            maxLength={maxLength}
+            autoComplete="off"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errId : undefined}
+            onChange={(e) => (setValue(e.target.value), setError(null))}
+          />
+          {hint && <p className="field-hint">{hint}</p>}
+          {error && (
+            <p className="field-error" id={errId}>
+              <span aria-hidden="true">⚠ </span>
+              {error}
+            </p>
+          )}
+        </div>
+      </form>
+    </Dialog>
+  );
+}

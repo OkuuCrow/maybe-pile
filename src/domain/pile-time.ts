@@ -27,6 +27,8 @@ export interface PileTimeInput {
   progressPct: number | null;
   manualMinutes: number | null;
   providerMinutes: number | null;
+  /** 2.4 §4: movie resume point of the current run, in seconds (partly watched → less remains). */
+  resumeSeconds?: number | null;
 }
 
 export interface PileTimeEstimate {
@@ -56,6 +58,7 @@ export function estimatePileTime(i: PileTimeInput): PileTimeEstimate {
   const remainingOf = (total: number, label: string): number => {
     if (i.status === 'completed') return 0;
     if (i.type === 'game' && pos(i.hoursPlayed)) return Math.max(0, total - i.hoursPlayed * 60);
+    if (i.type === 'movie' && pos(i.resumeSeconds ?? null)) return Math.max(0, total - (i.resumeSeconds ?? 0) / 60);
     if ((i.type === 'tv' || i.type === 'anime') && i.episodesTotal > 0)
       return Math.max(0, total * (1 - i.episodesWatched / i.episodesTotal));
     void label;
@@ -84,14 +87,18 @@ export function estimatePileTime(i: PileTimeInput): PileTimeEstimate {
   }
   switch (i.type) {
     case 'movie':
-      if (pos(i.runtimeMinutes))
+      if (pos(i.runtimeMinutes)) {
+        const paused = i.status !== 'completed' && pos(i.resumeSeconds ?? null) ? (i.resumeSeconds ?? 0) / 60 : 0;
         return {
           totalMinutes: i.runtimeMinutes,
-          remainingMinutes: i.status === 'completed' ? 0 : i.runtimeMinutes,
+          remainingMinutes: i.status === 'completed' ? 0 : Math.max(0, i.runtimeMinutes - paused),
           source: 'runtime',
           confidence: 'high',
-          explanation: `Runtime ${fmt(i.runtimeMinutes)}.`,
+          explanation: paused > 0
+            ? `Runtime ${fmt(i.runtimeMinutes)}, paused after ${fmt(paused)}.`
+            : `Runtime ${fmt(i.runtimeMinutes)}.`,
         };
+      }
       break;
     case 'tv':
     case 'anime': {

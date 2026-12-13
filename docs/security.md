@@ -74,8 +74,8 @@ The preload exposes `window.maybePile` with these namespaces: `app`, `settings`,
 | `app:chooseBackupFolder` | `app.chooseBackupFolder` | Choose default export/backup folder | — | `Result<…>` | folder dialog → main-owned setting |
 | `app:acknowledgeNotices` | `app.acknowledgeNotices` | Dismiss upgrade/recovery notices | — | `Result<…>` | in-memory |
 | `settings:get` | `settings.get` | Read settings | — | `Result<…>` | none |
-| `settings:update` | `settings.update` | Update non-secret settings (strict schema) | { activeThemeId, region, autoApplySuggestions, libraryView, libraryQuery, providerEnabled, csvBom, lastSeenSchemaVersion, upNextMax, pick, pileHealth, releaseRadar, quickCapture, stats, importUndoRetentionDays, anime, artwork, spoilers, value, sessions, availability, recommendations, interface, backdrops, artworkSources, trash, changeLog, ratingPrompt, autoRules, themeSchedule, place, nextStep, polish } | `Result<…>` | DB write |
-| `items:query` | `items.query` | Search/filter/sort library page | { text, types, statuses, tags, tagMode, ratingMin, ratingMax, addedFrom, addedTo, sort, direction, offset, limit, listId, upNextOnly, health, favoritesOnly, waiting, dropReasonId } | `Result<…>` | none |
+| `settings:update` | `settings.update` | Update non-secret settings (strict schema) | { activeThemeId, region, autoApplySuggestions, libraryView, libraryQuery, providerEnabled, csvBom, lastSeenSchemaVersion, upNextMax, pick, pileHealth, releaseRadar, quickCapture, stats, importUndoRetentionDays, anime, artwork, spoilers, value, sessions, availability, recommendations, interface, backdrops, artworkSources, trash, changeLog, ratingPrompt, autoRules, themeSchedule, place, nextStep, polish, tracking, shortcuts } | `Result<…>` | DB write |
+| `items:query` | `items.query` | Search/filter/sort library page | { text, types, statuses, tags, tagMode, ratingMin, ratingMax, addedFrom, addedTo, sort, direction, offset, limit, listId, upNextOnly, health, favoritesOnly, waiting, dropReasonId, aspectId, aspectMin, platformId, formatId, seenInCinema, hasGaps } | `Result<…>` | none |
 | `items:get` | `items.get` | Item detail | { id } | `Result<…>` | none |
 | `items:create` | `items.create` | Create item (duplicate check) | { type, meta, personal, seasons, milestones, allowDuplicate } | `Result<…>` | DB write |
 | `items:update` | `items.update` | Edit metadata/personal fields (provenance → user) | { id, meta, personal } | `Result<…>` | DB write |
@@ -408,9 +408,59 @@ The preload exposes `window.maybePile` with these namespaces: `app`, `settings`,
 | `limits:checkStart` | `limits.checkStart` | Would starting this item pass the soft limit? | { itemId } | `Result<…>` | none |
 | `limits:inProgress` | `limits.inProgress` | In-progress items of a type ("Put another on hold…") | { type, excludeId } | `Result<…>` | none |
 | `mdExport:chooseFolder` | `mdExport.chooseFolder` | Choose the Markdown export folder (token) | — | `Result<…>` | folder dialog |
-| `mdExport:preview` | `mdExport.preview` | Files, size and name conflicts (nothing written) | { token, ids, layout, includeNotes, includeJournal, includeSpoilers, includePrivate, copyArtwork } | `Result<…>` | reads folder listing |
-| `mdExport:write` | `mdExport.write` | Write Markdown files (never overwrites: O_EXCL) | { token, ids, layout, includeNotes, includeJournal, includeSpoilers, includePrivate, copyArtwork } | `Result<…>` | file write |
+| `mdExport:preview` | `mdExport.preview` | Files, size and name conflicts (nothing written) | { token, ids, layout, includeNotes, includeJournal, includeHighlights, includeSpoilers, includePrivate, copyArtwork } | `Result<…>` | reads folder listing |
+| `mdExport:write` | `mdExport.write` | Write Markdown files (never overwrites: O_EXCL) | { token, ids, layout, includeNotes, includeJournal, includeHighlights, includeSpoilers, includePrivate, copyArtwork } | `Result<…>` | file write |
 | `linkAdd:resolve` | `linkAdd.resolve` | Parse a pasted link and look up its id (the pasted URL is never fetched) | { text, typeHint } | `Result<…>` | provider API request (TMDB/Wikidata/Open Library) when needed |
+| `aspects:list` | `aspects.list` | Sub-rating aspects per media type | { type, includeArchived } | `Result<…>` | none |
+| `aspects:save` | `aspects.save` | Add or rename an aspect (max 6 active per type) | { type, id, name } | `Result<…>` | DB write |
+| `aspects:reorder` | `aspects.reorder` | Reorder aspects | { type, ids } | `Result<…>` | DB write |
+| `aspects:archive` | `aspects.archive` | Archive/restore an aspect (values kept) | { id, archived } | `Result<…>` | DB write |
+| `aspects:usage` | `aspects.usage` | How many values an aspect has | { id } | `Result<…>` | none |
+| `aspects:delete` | `aspects.remove` | Delete an aspect and its values | { id } | `Result<…>` | DB write |
+| `aspects:forItem` | `aspects.forItem` | Aspect values for one run + suggestion | { itemId, runNumber } | `Result<…>` | none |
+| `aspects:setForItem` | `aspects.setForItem` | Set/clear one aspect value | { itemId, runNumber, aspectId, value } | `Result<…>` | DB write |
+| `aspects:stats` | `aspects.stats` | Aspect averages for Stats | — | `Result<…>` | none |
+| `highlights:forItem` | `highlights.forItem` | Highlights of one item | { itemId } | `Result<…>` | none |
+| `highlights:save` | `highlights.save` | Create/edit a highlight (text never logged) | { id, itemId, text, locationKind, locationValue, note, favorite, spoiler } | `Result<…>` | DB write |
+| `highlights:setFavorite` | `highlights.setFavorite` | Star/unstar a highlight | { id, favorite } | `Result<…>` | DB write |
+| `highlights:delete` | `highlights.remove` | Delete a highlight (returns it for Undo) | { id } | `Result<…>` | DB write |
+| `highlights:restore` | `highlights.restore` | Undo a highlight delete | { id, itemId, runNumber, text, locationKind, locationValue, note, favorite, spoiler, shielded, createdAt, updatedAt } | `Result<…>` | DB write |
+| `highlights:move` | `highlights.move` | Move highlights to another item | { ids, toItemId } | `Result<…>` | DB write |
+| `highlights:search` | `highlights.search` | Search all highlights (FTS) | { text, types, favoritesOnly, itemId, from, to, offset, limit } | `Result<…>` | none |
+| `highlights:random` | `highlights.random` | A random non-spoiler highlight for Home | { seed } | `Result<…>` | none |
+| `highlights:copyText` | `highlights.copyText` | Highlights as Markdown/plain text for the clipboard | { ids, format, includeSpoilers } | `Result<…>` | none |
+| `highlights:exportFile` | `highlights.exportFile` | Save highlights as Markdown/text | { ids, format, includeSpoilers } | `Result<…>` | save dialog → file write |
+| `experience:options` | `experience.options` | Platforms/formats per media type | { type, includeArchived } | `Result<…>` | none |
+| `experience:saveOption` | `experience.saveOption` | Add or rename a platform/format | { type, kind, id, name } | `Result<…>` | DB write |
+| `experience:archiveOption` | `experience.archiveOption` | Archive/restore a platform/format | { id, archived } | `Result<…>` | DB write |
+| `experience:reorderOptions` | `experience.reorderOptions` | Reorder platforms/formats | { type, kind, ids } | `Result<…>` | DB write |
+| `experience:forItem` | `experience.forItem` | How I experienced one run | { itemId, runNumber } | `Result<…>` | none |
+| `experience:setForItem` | `experience.setForItem` | Set platform/format/venue note for a run | { itemId, runNumber, platformId, formatId, venueNote } | `Result<…>` | DB write |
+| `experience:stats` | `experience.stats` | Platform/format counts for Stats | { year } | `Result<…>` | none |
+| `resume:get` | `resume.get` | Movie resume point | { itemId } | `Result<…>` | none |
+| `resume:set` | `resume.set` | Save a resume point (+ status suggestion) | { itemId, seconds } | `Result<…>` | DB write |
+| `resume:clear` | `resume.clear` | Start over (clears the resume point) | { itemId } | `Result<…>` | DB write |
+| `gaps:forItem` | `gaps.forItem` | Episode/season/series gaps of an item | { itemId } | `Result<…>` | none |
+| `gaps:dismiss` | `gaps.dismiss` | Dismiss or restore a gap | { itemId, key, dismissed } | `Result<…>` | DB write |
+| `gaps:resolve` | `gaps.resolve` | Mark a gap watched or skipped | { itemId, key, action } | `Result<…>` | DB write |
+| `gaps:review` | `gaps.review` | Items with open gaps | — | `Result<…>` | none |
+| `airing:week` | `airing.week` | Cached airing schedule for a date range | { from, to, timeZone, types, inProgressOnly } | `Result<…>` | none |
+| `airing:refresh` | `airing.refresh` | Refresh the airing cache | — | `Result<…>` | provider API requests (TVmaze; AniList/TMDB only if enabled) |
+| `airing:markWatched` | `airing.markWatched` | Mark an aired episode watched | { itemId, season, episode } | `Result<…>` | DB write |
+| `airing:exportIcs` | `airing.exportIcs` | Save the airing schedule as .ics | { from, to, timeZone } | `Result<…>` | save dialog → file write |
+| `tags:list` | `tags.list` | Tags with counts | { sort, query } | `Result<…>` | none |
+| `tags:suggest` | `tags.suggest` | Tag autocomplete | { query, exclude, limit } | `Result<…>` | none |
+| `tags:planRename` | `tags.planRename` | Check a rename (collision → merge offer) | { id, name } | `Result<…>` | none |
+| `tags:rename` | `tags.rename` | Rename a tag (undoable) | { id, name } | `Result<…>` | DB write |
+| `tags:mergePreview` | `tags.mergePreview` | Preview a tag merge | { ids, survivorId } | `Result<…>` | none |
+| `tags:merge` | `tags.merge` | Merge tags (undoable) | { ids, survivorId, newName } | `Result<…>` | DB write |
+| `tags:delete` | `tags.remove` | Delete a tag (undoable) | { id } | `Result<…>` | DB write |
+| `tags:unused` | `tags.unused` | Tags with no items | — | `Result<…>` | none |
+| `tags:cleanupUnused` | `tags.cleanupUnused` | Delete unused tags (undoable) | — | `Result<…>` | DB write |
+| `tags:bulk` | `tags.bulk` | Add/remove tags on many items (undoable) | { itemIds, add, remove } | `Result<…>` | DB write |
+| `tags:undo` | `tags.undo` | Undo a tag operation (this session) | { token } | `Result<…>` | DB write |
+| `shortcuts:exportFile` | `shortcuts.exportFile` | Save keyboard shortcuts (.mpkeys) | — | `Result<…>` | save dialog → file write |
+| `shortcuts:importFile` | `shortcuts.importFile` | Read and validate a shortcut profile for preview | — | `Result<…>` | open dialog → file read (64 KB cap) |
 <!-- IPC-TABLE:END -->
 
 
@@ -475,3 +525,25 @@ then escaped per channel (toast XML, GVariant strings, body markup when the daem
 - **Themes v2:** tuning values are validated numbers, clamped again when applied (24px / 12px floors),
   and applied with `setProperty` from a fixed name table — still no CSS text from files.
 - New IPC channels are listed in the table above (regenerated by `scripts/gen-ipc-docs.ts`).
+
+## 2.4 additions
+
+- **New IPC channels** (aspects, highlights, experience, resume, gaps, airing, tags, shortcuts) are in
+  the table above. Every request is validated with a strict Zod schema in main: id formats, integer
+  ranges (rating 1–10, resume 0–86400 s, tag ids), text caps, and enums for location kinds, option
+  kinds, sort orders and export formats.
+- **Files:** highlight Markdown/text export, `.ics` export and shortcut export use the native save
+  dialog run in main with atomic writes; the renderer never supplies a path. `.mpkeys.json` import:
+  native open dialog, size checked with `stat` before reading (64 KB, else `TOO_LARGE`), BOM
+  stripped, `JSON.parse` only (never evaluated), whitelisted command ids, `__proto__` and unknown keys
+  ignored, chord syntax validated, reserved keys refused. The result is returned for preview and
+  applied only through the validated `settings:update`.
+- **Airing sources:** only documented API hosts that were already on the outbound allowlist
+  (`api.tvmaze.com`, `graphql.anilist.co`, `api.themoviedb.org`); shared rate limiter; responses
+  validated and size-limited before they are cached; episode titles capped at 300 characters. The
+  cache holds only public schedule data and is never exported or backed up.
+- **Privacy:** highlight text, notes, venue notes and aspect names are not logged and are kept out of
+  notifications, share cards/pages and change-log text. The "Episode aired" notification follows the
+  privacy level ("A new episode of something you follow has aired." at the private level).
+- **Tag undo** snapshots stay in main-process memory for the session only (at most 20) and are
+  addressed by random UUID tokens.

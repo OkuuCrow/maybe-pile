@@ -164,7 +164,13 @@ export class ProgressService {
         fieldErrors: { value: 'Use 0–100.' },
       });
     }
-    const numeric = ['percent', 'hours', 'pages', 'audio'].includes(ev.kind);
+    if (ev.kind === 'position' && input.value !== null && input.value > 86_400) {
+      throw appError('VALIDATION', 'A resume point can be at most 24 hours.', {
+        fieldErrors: { value: 'Use at most 24:00:00.' },
+      });
+    }
+    // 2.4: 'position' (movie resume point, seconds) is editable like other numeric entries.
+    const numeric = ['percent', 'hours', 'pages', 'audio', 'position'].includes(ev.kind);
     return this.withSuggestions(ev.item_id, () => {
       prog.updateEvent(this.db, ev.id, {
         occurredAt: input.occurredAt,

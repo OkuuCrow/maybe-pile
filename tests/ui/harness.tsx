@@ -34,10 +34,12 @@ import { fakeLinuxInstaller } from '../helpers/notify';
 import type { PlannedNotification } from '../../src/notifications/engine/types';
 import { createPack21Services, type Pack21Services } from '../../src/main/services/pack21-services';
 import { createPack23Services, type Pack23Services } from '../../src/main/services/pack23-services';
+import { createPack24Services, type Pack24Services } from '../../src/main/services/pack24-services';
 
 export interface UiEnv {
   pack21: Pack21Services;
   pack23: Pack23Services;
+  pack24: Pack24Services;
   notifications: NotificationService;
   shown: PlannedNotification[];
   installerFs: Map<string, string>;
@@ -47,6 +49,7 @@ export interface UiEnv {
   http: FakeHttp;
   secrets: SecretsService;
   platform: Platform & { opened: string[] };
+  ctx: ServiceContext;
   cleanup: () => void;
 }
 
@@ -139,10 +142,12 @@ export function installBridge(opts: { level?: 'simple' | 'full'; firstRun?: bool
       },
     },
   });
+  const pack24 = createPack24Services(ctx, { library, progress, providers, pack21 });
   const handlers = buildHandlers({
     notifications,
     pack21,
     pack23,
+    pack24,
     ctx,
     library,
     progress,
@@ -193,6 +198,7 @@ export function installBridge(opts: { level?: 'simple' | 'full'; firstRun?: bool
   return {
     pack21,
     pack23,
+    pack24,
     notifications,
     shown: rec.shown,
     installerFs: fake.fs.files,
@@ -202,6 +208,7 @@ export function installBridge(opts: { level?: 'simple' | 'full'; firstRun?: bool
     http,
     secrets,
     platform,
+    ctx,
     cleanup: () => {
       notifications.close();
       dbm.close();

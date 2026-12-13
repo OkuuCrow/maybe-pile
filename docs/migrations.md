@@ -87,3 +87,13 @@ Compact; upgraders get `appearanceNoteDismissed = false`; theme rows with v1 tok
 (`radius`/`density` removed, `preferred` suggestion added, `schema_version = 2`). Tested with data and
 with an injected failure (exact rollback, then a clean re-run) in `tests/integration/polish.test.ts`.
 Reading a stored `"comfortable"` without the migration also works (schema pre-processing).
+
+## v9 — `tracking_pack` (2.4)
+
+One consolidated migration (see data-model.md): six new tables plus the FTS table and triggers, two
+additive `ALTER TABLE … ADD COLUMN` (`item_tags.added_at`, `tags.created_at`, backfilled), and a
+rebuild of `progress_events` to allow `kind = 'position'` (no other table references it, so foreign
+keys stay on). Seeds default aspects and experience options with fixed ids. The usual automatic
+pre-migration backup runs first. Tested in `tests/integration/tracking-pack.test.ts`: upgrade from a
+realistic v8 library (tags, progress history, runs) with every row preserved, and an injected failure
+that rolls back exactly to v8 and then re-runs cleanly.

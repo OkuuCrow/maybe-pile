@@ -207,7 +207,18 @@ export function Checkbox({
   );
 }
 
-/** Editable list of short strings (tags, genres, alternate titles). */
+export interface ListSuggestion {
+  name: string;
+  /** The explicit "Create '…'" entry. */
+  create: boolean;
+}
+
+/**
+ * Editable list of short strings (tags, genres, alternate titles). With `suggest`, the input
+ * becomes an ARIA combobox (list autocomplete): ↑/↓ move through suggestions, Enter picks
+ * one, Esc closes the list. Typing a comma or pressing Enter with no suggestion highlighted
+ * adds the text as typed.
+ */
 export function ListInput({
   label,
   values,
@@ -216,6 +227,7 @@ export function ListInput({
   hint,
   error,
   max = 100,
+  suggest,
 }: {
   label: string;
   values: string[];
@@ -224,19 +236,56 @@ export function ListInput({
   hint?: string;
   error?: string | undefined;
   max?: number;
+  suggest?: (draft: string, exclude: string[]) => Promise<ListSuggestion[]>;
 }) {
   const id = useId();
   const [draft, setDraft] = useState('');
+  const [options, setOptions] = useState<ListSuggestion[]>([]);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const seq = useRef(0);
+  const suggestRef = useRef(suggest);
+  suggestRef.current = suggest;
+  const valuesKey = values.join('|');
+  useEffect(() => {
+    const fn = suggestRef.current;
+    if (!fn || !open) return;
+    const mine = ++seq.current;
+    const t = setTimeout(() => {
+      fn(draft, values)
+        .then((r) => {
+          if (mine !== seq.current) return;
+          setOptions(r);
+          setActive(-1);
+        })
+        .catch(() => mine === seq.current && setOptions([]));
+    }, 120);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft, valuesKey, open]);
+  const addNames = (names: string[]) => {
+    const lower = new Set(values.map((v) => v.toLowerCase()));
+    const fresh: string[] = [];
+    for (const n of names) {
+      const k = n.toLowerCase();
+      if (lower.has(k)) continue;
+      lower.add(k);
+      fresh.push(n);
+    }
+    if (fresh.length > 0) onChange([...values, ...fresh].slice(0, max));
+    setDraft('');
+  };
   const add = () => {
     const parts = draft
       .split(/[,;\n]/)
       .map((p) => p.trim())
       .filter(Boolean);
     if (parts.length === 0) return;
-    const lower = new Set(values.map((v) => v.toLowerCase()));
-    onChange([...values, ...parts.filter((p) => !lower.has(p.toLowerCase()))].slice(0, max));
-    setDraft('');
+    addNames(parts);
   };
+  const listId = `${id}-list`;
+  const showList = !!suggest && open && options.length > 0;
+  const optId = (i: number) => `${id}-opt-${i}`;
   return (
     <div className={`field ${error ? 'field-invalid' : ''}`}>
       <label htmlFor={id}>{label}</label>
@@ -257,22 +306,74 @@ export function ListInput({
           ))}
         </ul>
       )}
-      <div className="row">
-        <input
-          id={id}
-          className="input"
-          value={draft}
-          placeholder={placeholder}
-          aria-describedby={hint || error ? `${id}-desc` : undefined}
-          aria-invalid={error ? true : undefined}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              add();
-            }
-          }}
-        />
+      <div className="row combobox-row">
+        <div className="combobox">
+          <input
+            id={id}
+            className="input"
+            value={draft}
+            placeholder={placeholder}
+            autoComplete="off"
+            aria-describedby={hint || error ? `${id}-desc` : undefined}
+            aria-invalid={error ? true : undefined}
+            {...(suggest
+              ? {
+                  role: 'combobox',
+                  'aria-autocomplete': 'list' as const,
+                  'aria-expanded': showList,
+                  'aria-controls': listId,
+                  'aria-activedescendant': showList && active >= 0 ? optId(active) : undefined,
+                }
+              : {})}
+            onFocus={() => setOpen(true)}
+            onBlur={() => setTimeout(() => setOpen(false), 150)}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              setOpen(true);
+            }}
+            onKeyDown={(e) => {
+              if (showList && e.key === 'ArrowDown') {
+                e.preventDefault();
+                setActive((a) => (a + 1) % options.length);
+              } else if (showList && e.key === 'ArrowUp') {
+                e.preventDefault();
+                setActive((a) => (a <= 0 ? options.length - 1 : a - 1));
+              } else if (showList && e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                setOpen(false);
+              } else if (e.key === 'Enter') {
+                e.preventDefault();
+                const pick = showList && active >= 0 ? options[active] : undefined;
+                if (pick) addNames([pick.name]);
+                else add();
+              } else if (e.key === ',' && suggest) {
+                e.preventDefault();
+                add();
+              }
+            }}
+          />
+          {showList && (
+            <div id={listId} role="listbox" className="combobox-list" aria-label={`${label} suggestions`}>
+              {options.map((o, i) => (
+                <div
+                  key={`${o.create ? '+' : ''}${o.name}`}
+                  id={optId(i)}
+                  role="option"
+                  tabIndex={-1}
+                  aria-selected={i === active}
+                  className={i === active ? 'combobox-option combobox-active' : 'combobox-option'}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    addNames([o.name]);
+                  }}
+                >
+                  {o.create ? `Create “${o.name}”` : o.name}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
         <button type="button" className="button" onClick={add} disabled={!draft.trim()}>
           Add
         </button>

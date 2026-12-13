@@ -197,6 +197,8 @@ describe('§13 feature registry', () => {
         'feature.whatsNew',
         'feature.recentSearches',
         'feature.linuxMenu',
+        // 2.4 Expansion Pack 3: tag autocomplete is core.
+        'feature.tagAutocomplete',
       ].sort(),
     );
     expect(new Set(FEATURES.map((f) => f.id)).size).toBe(FEATURES.length);

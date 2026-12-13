@@ -10,6 +10,7 @@
  */
 import { API_SHAPE_21, EVENT_CHANNELS_21 } from './ipc-channels-21';
 import { API_SHAPE_23 } from './ipc-channels-23';
+import { API_SHAPE_24 } from './ipc-channels-24';
 
 export const API_SHAPE = {
   app: {
@@ -292,6 +293,7 @@ export const API_SHAPE = {
   },
   ...API_SHAPE_21,
   ...API_SHAPE_23,
+  ...API_SHAPE_24,
 } as const;
 
 /** Main → renderer push events (fixed names; renderer may only subscribe). */
@@ -314,6 +316,8 @@ export const MENU_COMMANDS = [
   'command-palette',
   'quick-capture',
   'pick-for-me',
+  'go-airing',
+  'go-highlights',
 ] as const;
 export type MenuCommand = (typeof MENU_COMMANDS)[number];
 

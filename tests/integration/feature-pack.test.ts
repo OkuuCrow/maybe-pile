@@ -52,6 +52,12 @@ const Q: LibraryQuery = {
   favoritesOnly: false,
   waiting: null,
   dropReasonId: null,
+  aspectId: null,
+  aspectMin: null,
+  platformId: null,
+  formatId: null,
+  seenInCinema: false,
+  hasGaps: false,
 };
 const titles = (q: Partial<LibraryQuery> = {}) => env.library.query({ ...Q, ...q }).items.map((i) => i.title);
 const status = (id: string, s: 'in_progress' | 'completed' | 'dropped' | 'on_hold') =>

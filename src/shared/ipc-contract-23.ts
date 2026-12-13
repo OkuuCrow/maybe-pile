@@ -18,6 +18,8 @@ export const MdExportOptionsSchema = z.strictObject({
   layout: z.enum(['per-item', 'combined']),
   includeNotes: z.boolean(),
   includeJournal: z.boolean(),
+  /** 2.4 §2: highlights are exported only when the user opts in. */
+  includeHighlights: z.boolean().default(false),
   includeSpoilers: z.boolean(),
   includePrivate: z.boolean(),
   copyArtwork: z.boolean(),

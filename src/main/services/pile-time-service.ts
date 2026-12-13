@@ -32,6 +32,7 @@ interface Raw {
   pages: number | null;
   manual_minutes: number | null;
   provider_minutes: number | null;
+  resume_seconds: number | null;
 }
 
 const SELECT = `
@@ -43,7 +44,13 @@ SELECT i.id, i.title, i.type, i.status, i.progress_pct,
   (SELECT p.value FROM progress_events p WHERE p.item_id = i.id AND p.kind = 'hours' AND p.deleted_at IS NULL AND p.pass = i.pass ORDER BY p.seq DESC LIMIT 1) AS hours,
   (SELECT p.value FROM progress_events p WHERE p.item_id = i.id AND p.kind = 'pages' AND p.deleted_at IS NULL AND p.pass = i.pass ORDER BY p.seq DESC LIMIT 1) AS pages,
   (SELECT t.minutes FROM time_estimates t WHERE t.item_id = i.id AND t.source = 'manual') AS manual_minutes,
-  (SELECT t.minutes FROM time_estimates t WHERE t.item_id = i.id AND t.source = 'provider') AS provider_minutes
+  (SELECT t.minutes FROM time_estimates t WHERE t.item_id = i.id AND t.source = 'provider') AS provider_minutes,
+  -- 2.4 §4: latest resume point of the current run, unless a viewing was logged after it.
+  CASE WHEN i.type = 'movie' THEN (SELECT p.value FROM progress_events p
+     WHERE p.item_id = i.id AND p.kind = 'position' AND p.pass = i.pass AND p.deleted_at IS NULL
+       AND NOT EXISTS (SELECT 1 FROM viewing_events v WHERE v.item_id = i.id AND v.pass = i.pass
+                       AND COALESCE(v.watched_at, v.created_at) > COALESCE(p.occurred_at, p.recorded_at))
+     ORDER BY p.seq DESC LIMIT 1) END AS resume_seconds
 FROM items i
 LEFT JOIN movie_details md ON md.item_id = i.id
 LEFT JOIN tv_details td ON td.item_id = i.id
@@ -66,6 +73,7 @@ function toEstimate(r: Raw): PileTimeEstimate {
     progressPct: r.progress_pct,
     manualMinutes: r.manual_minutes,
     providerMinutes: r.provider_minutes,
+    resumeSeconds: r.resume_seconds,
   });
 }
 

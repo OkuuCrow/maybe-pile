@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ItemDetail, MutationOutcome, ProgressEventView, ViewingView } from '../../../shared/types';
 import { formatHours, formatMinutes } from '../../../domain/progress';
+import { formatResume } from '../../../domain/resume-point';
 import { call, errorOf, getApi, useAsync } from '../../app/api';
 import { fmtDateTime, isoToLocalInput, localInputToIso } from '../../app/strings';
 import { useToast } from '../../app/toast';
@@ -26,6 +27,8 @@ function describe(e: ProgressEventView): string {
       return `${e.watched ? 'Watched' : 'Un-watched'} ${e.episodeLabel ?? 'episode'}`;
     case 'season':
       return e.text ?? `${e.watched ? 'Watched' : 'Un-watched'} ${e.value ?? 0} episode(s)`;
+    case 'position':
+      return e.value === null ? 'Started over' : `Paused at ${formatResume(e.value)}`;
   }
 }
 

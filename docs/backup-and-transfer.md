@@ -146,3 +146,22 @@ waiting flags, and the `polish` setting (applied only if the target never stored
 carry v1 tokens (converted). CSV gains a `favorite` column (export only). Full backups include all new
 tables (they are a database snapshot). Not exported anywhere: recent searches (window-local storage).
 Markdown export is export-only.
+
+## 2.4 (JSON `formatVersion` 6)
+
+Optional `pack24` section: `aspects` and `aspectRatings` (per run number), `highlights`,
+`experienceOptions` and `experiences`, `dismissedGaps`, and the `tracking` / `shortcuts` settings
+(applied only if the target never stored them). Resume points travel with the progress history
+(`position` events). On import:
+
+- aspects merge by type + name (a new aspect that would exceed 6 active ones arrives hidden);
+  experience options merge by built-in key, then by name; series gap keys are remapped to the new
+  item ids;
+- the import preview counts highlights, sub-ratings, "How I experienced it" records, movie resume
+  points and dismissed gaps;
+- files from 2.3 and earlier (formatVersion ≤ 5) import unchanged; newer files are refused.
+
+CSV export adds one `aspect: <Name>` column per active aspect (current run, star value). These
+columns are ignored on CSV import. The **airing cache is never exported or backed up** (full backups
+delete it from their snapshot) because it is regenerable; refresh the schedule after restoring.
+Shortcut profiles can also be moved on their own as `.mpkeys.json` (Settings → Keyboard).

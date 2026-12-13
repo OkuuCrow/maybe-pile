@@ -55,6 +55,7 @@ import { localDate } from '../../domain/dates';
 import { timestampForFile } from '../services/db-manager';
 import { buildHandlers21, type Deps21 } from './handlers-21';
 import { buildHandlers23, type Deps23 } from './handlers-23';
+import { buildHandlers24, type Deps24 } from './handlers-24';
 
 export interface FileFilter {
   name: string;
@@ -72,7 +73,10 @@ export interface Platform {
   capturePng?(rect: { x: number; y: number; width: number; height: number }): Promise<Uint8Array | null>;
 }
 
-export interface HandlerDeps extends Deps21, Omit<Deps23, 'platform' | 'pack21' | 'getExportDir'> {
+export interface HandlerDeps
+  extends Deps21,
+    Omit<Deps23, 'platform' | 'pack21' | 'getExportDir'>,
+    Omit<Deps24, 'platform' | 'ctx' | 'getExportDir'> {
   ctx: ServiceContext;
   library: LibraryService;
   progress: ProgressService;
@@ -727,5 +731,6 @@ export function buildHandlers(d: HandlerDeps): Handlers {
     },
     ...buildHandlers21(d),
     ...buildHandlers23(d),
+    ...buildHandlers24(d),
   };
 }

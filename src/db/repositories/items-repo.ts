@@ -71,7 +71,12 @@ export const newId = (): string => randomUUID();
 /* ------------------------------------------------------------------ lookups */
 
 function upsertNamed(db: Db, table: 'creators' | 'genres' | 'tags', name: string, key: string): number {
-  db.run(`INSERT INTO ${table} (name, name_key) VALUES (?, ?) ON CONFLICT(name_key) DO NOTHING`, [name, key]);
+  if (table === 'tags')
+    db.run(
+      `INSERT INTO tags (name, name_key, created_at) VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) ON CONFLICT(name_key) DO NOTHING`,
+      [name, key],
+    );
+  else db.run(`INSERT INTO ${table} (name, name_key) VALUES (?, ?) ON CONFLICT(name_key) DO NOTHING`, [name, key]);
   const row = db.get<{ id: number }>(`SELECT id FROM ${table} WHERE name_key = ?`, [key]);
   if (!row) throw new Error(`Failed to upsert ${table}`);
   return row.id;
@@ -234,11 +239,21 @@ export function writeMeta(db: Db, id: string, type: MediaType, meta: MetadataFie
   }
 }
 
+const NOW_SQL = `strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`;
+
+/** Replaces an item's tags. 2.4: keeps each kept tag's `added_at` (autocomplete recency). */
 export function writeTags(db: Db, id: string, tags: readonly string[]): void {
+  const added = new Map(
+    db
+      .all<{ tag_id: number; added_at: string | null }>('SELECT tag_id, added_at FROM item_tags WHERE item_id = ?', [id])
+      .map((r) => [r.tag_id, r.added_at]),
+  );
   db.run('DELETE FROM item_tags WHERE item_id = ?', [id]);
   for (const t of uniqueTags(tags)) {
     const tid = upsertNamed(db, 'tags', t, tagKey(t));
-    db.run('INSERT OR IGNORE INTO item_tags (item_id, tag_id) VALUES (?, ?)', [id, tid]);
+    const kept = added.get(tid);
+    if (kept) db.run('INSERT OR IGNORE INTO item_tags (item_id, tag_id, added_at) VALUES (?, ?, ?)', [id, tid, kept]);
+    else db.run(`INSERT OR IGNORE INTO item_tags (item_id, tag_id, added_at) VALUES (?, ?, ${NOW_SQL})`, [id, tid]);
   }
 }
 
@@ -246,7 +261,7 @@ export function addTag(db: Db, id: string, tag: string): void {
   const [t] = uniqueTags([tag]);
   if (!t) return;
   const tid = upsertNamed(db, 'tags', t, tagKey(t));
-  db.run('INSERT OR IGNORE INTO item_tags (item_id, tag_id) VALUES (?, ?)', [id, tid]);
+  db.run(`INSERT OR IGNORE INTO item_tags (item_id, tag_id, added_at) VALUES (?, ?, ${NOW_SQL})`, [id, tid]);
 }
 
 export function removeTag(db: Db, id: string, tag: string): void {
@@ -956,6 +971,12 @@ const SORT_SQL: Record<LibraryQuery['sort'], { expr: string; nullsLast: boolean 
   releaseDate: { expr: 'i.release_date', nullsLast: true },
   progress: { expr: 'i.progress_pct', nullsLast: true },
   favorite: { expr: 'i.favorited_at', nullsLast: true },
+  // 2.4: the aspect id is bound as a parameter in queryLibrary (`?` below).
+  aspect: {
+    expr: `(SELECT r.value FROM item_aspect_ratings r JOIN item_runs ru ON ru.id = r.run_id
+             WHERE r.item_id = i.id AND ru.run_number = i.pass AND r.aspect_id = ?)`,
+    nullsLast: true,
+  },
 };
 
 /** Date context for the Pile Health library filter. */
@@ -965,6 +986,8 @@ export interface HealthFilterContext {
   plannedCutoff: string;
   /** In-progress items whose last activity is on or before this date are stale. */
   idleCutoff: string;
+  /** 2.4 §5: item ids that currently have gaps (computed; used when `hasGaps` is set). */
+  gapIds?: readonly string[];
 }
 
 /** Local date of an item's latest activity (progress, viewing, episode), else start/added date. */
@@ -1048,6 +1071,31 @@ export function buildLibraryWhere(
       params.push(...tagKeys, tagKeys.length);
     }
   }
+  /* 2.4 Expansion Pack 3 filters (current run). */
+  if (q.aspectId && (q.aspectMin !== null || q.sort !== 'aspect')) {
+    clauses.push(
+      `EXISTS (SELECT 1 FROM item_aspect_ratings r JOIN item_runs ru ON ru.id = r.run_id
+               WHERE r.item_id = i.id AND ru.run_number = i.pass AND r.aspect_id = ? AND r.value >= ?)`,
+    );
+    params.push(q.aspectId, q.aspectMin ?? 1);
+  }
+  if (q.platformId) {
+    clauses.push('EXISTS (SELECT 1 FROM run_experiences e WHERE e.item_id = i.id AND e.platform_id = ?)');
+    params.push(q.platformId);
+  }
+  if (q.formatId) {
+    clauses.push('EXISTS (SELECT 1 FROM run_experiences e WHERE e.item_id = i.id AND e.format_id = ?)');
+    params.push(q.formatId);
+  }
+  if (q.seenInCinema)
+    clauses.push(
+      `EXISTS (SELECT 1 FROM run_experiences e JOIN experience_options o ON o.id = e.format_id
+               WHERE e.item_id = i.id AND o.builtin_key = 'cinema')`,
+    );
+  if (q.hasGaps) {
+    clauses.push('i.id IN (SELECT value FROM json_each(?))');
+    params.push(JSON.stringify(health?.gapIds ?? []));
+  }
   const fts = ftsQuery(q.text);
   if (fts) {
     clauses.push('i.rid IN (SELECT rowid FROM items_fts WHERE items_fts MATCH ?)');
@@ -1059,13 +1107,18 @@ export function buildLibraryWhere(
 export function queryLibrary(db: Db, q: LibraryQuery, health?: HealthFilterContext): LibraryPage {
   const { where, params } = buildLibraryWhere(q, health);
   const total = db.get<{ n: number }>(`SELECT count(*) AS n FROM items i WHERE ${where}`, params)?.n ?? 0;
-  const sort = SORT_SQL[q.sort];
+  // 2.4: sorting by an aspect needs its id bound twice (nulls-last test + order); without one, fall back to rating.
+  const sortKey = q.sort === 'aspect' && !q.aspectId ? 'rating' : q.sort;
+  const sort = SORT_SQL[sortKey];
+  const sortParams = sortKey === 'aspect' ? [q.aspectId as string, q.aspectId as string] : [];
   const dir = q.direction === 'asc' ? 'ASC' : 'DESC';
   const nulls = sort.nullsLast ? `(${sort.expr} IS NULL) ASC, ` : '';
   // Stable tie-breaking: title then id.
   const order = `ORDER BY ${nulls}${sort.expr} ${dir}, i.sort_title ASC, i.id ASC LIMIT ? OFFSET ?`;
   const rows = db.all<SummaryRow>(`${SUMMARY_SELECT} WHERE ${where} ${order}`, [
     ...params,
+    ...(sort.nullsLast ? sortParams.slice(0, 1) : []),
+    ...sortParams.slice(sortParams.length > 0 ? 1 : 0),
     q.limit,
     q.offset,
   ]);

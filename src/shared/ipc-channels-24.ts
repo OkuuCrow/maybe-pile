@@ -1,0 +1,60 @@
+/**
+ * 2.4 (Expansion Pack 3) channels. Dependency-free like ipc-channels.ts so the sandboxed
+ * preload stays tiny. Spread into API_SHAPE.
+ */
+export const API_SHAPE_24 = {
+  aspects: {
+    list: 'aspects:list',
+    save: 'aspects:save',
+    reorder: 'aspects:reorder',
+    archive: 'aspects:archive',
+    usage: 'aspects:usage',
+    remove: 'aspects:delete',
+    forItem: 'aspects:forItem',
+    setForItem: 'aspects:setForItem',
+    stats: 'aspects:stats',
+  },
+  highlights: {
+    forItem: 'highlights:forItem',
+    save: 'highlights:save',
+    setFavorite: 'highlights:setFavorite',
+    remove: 'highlights:delete',
+    restore: 'highlights:restore',
+    move: 'highlights:move',
+    search: 'highlights:search',
+    random: 'highlights:random',
+    copyText: 'highlights:copyText',
+    exportFile: 'highlights:exportFile',
+  },
+  experience: {
+    options: 'experience:options',
+    saveOption: 'experience:saveOption',
+    archiveOption: 'experience:archiveOption',
+    reorderOptions: 'experience:reorderOptions',
+    forItem: 'experience:forItem',
+    setForItem: 'experience:setForItem',
+    stats: 'experience:stats',
+  },
+  resume: { get: 'resume:get', set: 'resume:set', clear: 'resume:clear' },
+  gaps: { forItem: 'gaps:forItem', dismiss: 'gaps:dismiss', resolve: 'gaps:resolve', review: 'gaps:review' },
+  airing: {
+    week: 'airing:week',
+    refresh: 'airing:refresh',
+    markWatched: 'airing:markWatched',
+    exportIcs: 'airing:exportIcs',
+  },
+  tags: {
+    list: 'tags:list',
+    suggest: 'tags:suggest',
+    planRename: 'tags:planRename',
+    rename: 'tags:rename',
+    mergePreview: 'tags:mergePreview',
+    merge: 'tags:merge',
+    remove: 'tags:delete',
+    unused: 'tags:unused',
+    cleanupUnused: 'tags:cleanupUnused',
+    bulk: 'tags:bulk',
+    undo: 'tags:undo',
+  },
+  shortcuts: { exportFile: 'shortcuts:exportFile', importFile: 'shortcuts:importFile' },
+} as const;

@@ -9,6 +9,7 @@
 import { importPack2 } from './pack2-portable';
 import { importPack21 } from './pack21-portable';
 import { importPack23 } from './pack23-portable';
+import { importPack24, pack24Counts } from './pack24-portable';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -31,7 +32,6 @@ import {
   type PersonalFields,
 } from '../../shared/schemas';
 import type {
-  CountsView,
   ImportConflictView,
   ImportPreviewView,
   ImportResultView,
@@ -56,7 +56,7 @@ import * as items from '../../db/repositories/items-repo';
 import { insertProgressEvent } from '../../db/repositories/progress-repo';
 import { b2i } from '../../db/connection';
 import type { ServiceContext } from './context';
-import { libraryCounts } from './export-service';
+import { emptyCounts, libraryCounts } from './export-service';
 import type { LibraryService } from './library-service';
 import { CsvMappingSchema } from '../../domain/tracker-csv';
 import { tagKey } from '../../domain/normalize';
@@ -95,27 +95,6 @@ export interface StoreOptions {
 }
 
 const MAX_MESSAGES = 100;
-
-function emptyCounts(): CountsView {
-  return {
-    items: { movie: 0, tv: 0, game: 0, book: 0, anime: 0 },
-    episodes: 0,
-    progressEntries: 0,
-    viewings: 0,
-    tags: 0,
-    themes: 0,
-    layouts: 0,
-    artwork: 0,
-    lists: 0,
-    upNext: 0,
-    snoozes: 0,
-    goals: 0,
-    librarySources: 0,
-    sourceEntries: 0,
-    importBatches: 0,
-    mappingProfiles: 0,
-  };
-}
 
 export class ImportService {
   private readonly pending = new Map<string, Pending>();
@@ -235,7 +214,10 @@ export class ImportService {
       ]);
     }
     const messages: ValidationMessage[] = [];
-    const unknown = header.filter((h) => h !== '' && !(CSV_COLUMNS as readonly string[]).includes(h));
+    // 2.4: "aspect: …" columns from our own CSV export are export-only and skipped silently.
+    const unknown = header.filter(
+      (h) => h !== '' && !(CSV_COLUMNS as readonly string[]).includes(h) && !h.startsWith('aspect: '),
+    );
     if (unknown.length > 0)
       messages.push({
         severity: 'warning',
@@ -493,6 +475,13 @@ export class ImportService {
     incoming.sourceEntries = d?.librarySources?.reduce((n, x) => n + x.entries.length, 0) ?? 0;
     incoming.importBatches = d?.importBatches?.length ?? 0;
     incoming.mappingProfiles = d?.mappingProfiles?.length ?? 0;
+    Object.assign(incoming, pack24Counts(d?.pack24));
+    // Resume points travel as "position" progress events; count movies whose latest one is set.
+    incoming.resumePoints = list.filter((i) => {
+      if (i.type !== 'movie' || i.personal.status === 'completed') return false;
+      const last = i.progress.filter((e) => e.kind === 'position' && e.pass === i.pass).at(-1);
+      return last !== undefined && last.value !== null;
+    }).length;
     const hasErrors = messages.some((m) => m.severity === 'error');
     const token = hasErrors ? '' : randomBytes(16).toString('hex');
     if (token) {
@@ -723,7 +712,14 @@ export class ImportService {
         id: db.get('SELECT 1 FROM progress_events WHERE id = ?', [e.id]) ? randomUUID() : e.id,
         itemId: id,
         kind: e.kind,
-        value: e.kind === 'percent' && e.value !== null ? Math.max(0, Math.min(100, e.value)) : e.value,
+        value:
+          e.value === null
+            ? null
+            : e.kind === 'percent'
+              ? Math.max(0, Math.min(100, e.value))
+              : e.kind === 'position'
+                ? Math.round(Math.max(0, Math.min(86_400, e.value)))
+                : e.value,
         text: e.text,
         totalAtTime: e.totalAtTime,
         milestoneId: e.milestoneId ? (milestoneMap.get(e.milestoneId) ?? null) : null,
@@ -985,6 +981,7 @@ export class ImportService {
     if (env.data.pack2) importPack2(this.db, env.data.pack2, idMap, now);
     if (env.data.pack21) importPack21(this.db, env.data.pack21, idMap, now);
     if (env.data.pack23) importPack23(this.db, env.data.pack23, idMap, now);
+    if (env.data.pack24) importPack24(this.db, env.data.pack24, idMap, now);
     const db = this.db;
     const existingThemes = listThemes(db);
     const takenNames = new Set(existingThemes.map((t) => t.name.toLowerCase()));

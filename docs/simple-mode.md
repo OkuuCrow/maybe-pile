@@ -92,3 +92,12 @@ These are measured in jsdom with fake data (the real Electron flow is exercised 
   2.3 is Full mode and findable from the omnibox with the “Turn on Full mode” hint.
 - The Add label is unchanged (“What do you want to add?”), so the click/keystroke budgets are unchanged
   (tests pass).
+
+## 2.4
+
+- Shown in Simple Mode: the **movie resume point** (labelled “Where I stopped”), the **gap count
+  badge** on the item page and cards (not a link there), and **tag autocomplete** in the Tags field.
+- Full mode only: sub-ratings, highlights (and the Highlights page), “How I experienced it”, the
+  Gaps panel and Review gaps, Airing this week, the Tag manager, Settings → Keyboard and the random
+  highlight card. They are all findable from the omnibox with the “Turn on Full mode” hint.
+- Simple Mode's click/keystroke budgets are unchanged (tests pass).

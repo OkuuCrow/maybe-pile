@@ -168,3 +168,26 @@ Settings: `interface.density` (compact/normal/spacious), `interface.cornerStyle`
 `interface.appearanceNoteDismissed`, and the `polish` key (number keys, recent searches switch, On this
 day, in-progress limits, drop prompt, finish-by window, What's new state). Recent searches themselves are
 not in the database.
+
+## Schema v9 (2.4 — Expansion Pack 3)
+
+Every row that belongs to a run has a nullable `run_id` (the app always sets it: every item has a
+run since v5; NULL is allowed so a port without runs can store "the item"). Uniqueness uses
+`COALESCE(run_id, '')`.
+
+| Table / column | Purpose |
+| --- | --- |
+| `rating_aspects` | `id`, `media_type`, `name` (1–40), `name_key`, `position`, `archived_at`. Unique active name per type. Seeded with fixed ids (`…a101`–`…a504`) |
+| `item_aspect_ratings` | `item_id`, `run_id`, `aspect_id`, `value` 1–10 (same scale as `items.rating`). Unique per (item, run, aspect) |
+| `highlights` | `rid` (integer key for FTS), `id`, `item_id`, `run_id`, `text` (1–2000), `location_kind` (page/chapter/timestamp/episode/other) + `location_value` (both or neither), `note` (≤ 2000), `favorite`, `spoiler`, timestamps |
+| `highlights_fts` | FTS5 over text + note (`unicode61 remove_diacritics 2`), kept in sync by triggers |
+| `experience_options` | `media_type`, `kind` (platform/format), `name`, `name_key`, `position`, `builtin_key` (`cinema`, `steam-deck`), `archived_at` |
+| `run_experiences` | `item_id`, `run_id`, `platform_id`, `format_id` (options, SET NULL on delete), `venue_note` (≤ 120) |
+| `progress_events.kind = 'position'` | movie resume point: `value` = seconds (0–86400), NULL = "Start over" (table rebuilt to widen the CHECK) |
+| `dismissed_gaps` | `item_id`, `run_id` (NULL for series gaps), `gap_key` (`ep:<season>:<episode>` for holes, aired and specials, `season:<n>`, `series:<itemId>`) |
+| `airing_episodes` | regenerable schedule cache: `item_id`, `season`, `episode`, `episode_title`, `airs_at_utc`, `precision` (datetime/date), `source` (tvmaze/anilist/tmdb), `fetched_at`; unique per item/season/episode/source; rows more than 35 days old pruned |
+| `item_tags.added_at`, `tags.created_at` | autocomplete recency and "first-created spelling" |
+
+Settings keys: `tracking` (gapsIncludeSpecials, randomHighlightCard, aspectSuggestion, airing:
+refreshOnStart, sourceOrder, weekStart, include, view) and `shortcuts` (profile, singleKeys,
+overrides). Notification category `episodeAired` (off by default).

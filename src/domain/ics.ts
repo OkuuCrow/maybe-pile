@@ -83,3 +83,52 @@ export function buildIcs(events: readonly IcsEvent[], now: Date): string {
   lines.push('END:VCALENDAR');
   return `${lines.map(foldLine).join('\r\n')}\r\n`;
 }
+
+/** 2.4: a general event (explicit UID; all-day or timed in UTC) used by the airing schedule. */
+export interface IcsEventFull {
+  uid: string;
+  /** Local/air date YYYY-MM-DD (used for all-day events). */
+  date: string;
+  /** UTC instant for timed events; null for all-day. */
+  startUtc: string | null;
+  durationMinutes: number | null;
+  summary: string;
+  description?: string;
+}
+
+const compactUtc = (iso: string) =>
+  new Date(iso)
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}/, '');
+
+export function buildEventIcs(events: readonly IcsEventFull[], now: Date, prodId = 'Airing'): string {
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    `PRODID:-//Maybe Pile//${prodId}//EN`,
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+  ];
+  for (const e of events) {
+    if (!/^[A-Za-z0-9@._-]{1,200}$/.test(e.uid)) continue;
+    const timed = e.startUtc !== null && Number.isFinite(Date.parse(e.startUtc));
+    if (!timed && !/^\d{4}-\d{2}-\d{2}$/.test(e.date)) continue;
+    lines.push('BEGIN:VEVENT', `UID:${e.uid}`, `DTSTAMP:${compactUtc(now.toISOString())}`);
+    if (timed) {
+      const start = e.startUtc as string;
+      const end = new Date(Date.parse(start) + (e.durationMinutes ?? 30) * 60_000).toISOString();
+      lines.push(`DTSTART:${compactUtc(start)}`, `DTEND:${compactUtc(end)}`);
+    } else {
+      lines.push(`DTSTART;VALUE=DATE:${compactDate(e.date)}`, `DTEND;VALUE=DATE:${compactDate(nextDay(e.date))}`);
+    }
+    lines.push(
+      `SUMMARY:${escapeText(e.summary)}`,
+      ...(e.description ? [`DESCRIPTION:${escapeText(e.description)}`] : []),
+      'TRANSP:TRANSPARENT',
+      'END:VEVENT',
+    );
+  }
+  lines.push('END:VCALENDAR');
+  return `${lines.map(foldLine).join('\r\n')}\r\n`;
+}

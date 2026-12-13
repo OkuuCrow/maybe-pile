@@ -11,9 +11,16 @@ export function foldText(s: string): string {
     .toLowerCase();
 }
 
-/** Tag normalization: trimmed, inner whitespace collapsed; uniqueness is case- and accent-insensitive. */
+/** C0/C1 controls plus U+2028/U+2029 (built from char codes so no raw separators sit in the source). */
+const TAG_CONTROL_CHARS = new RegExp(`[\x00-\x1f\x7f-\x9f${String.fromCharCode(0x2028, 0x2029)}]`, 'g');
+
+/**
+ * Tag normalization: Unicode NFC, control characters → space, trimmed, inner whitespace
+ * collapsed; uniqueness (`tagKey`) is case- and accent-insensitive. 2.4 added NFC and the
+ * control-character rule (docs/features/tag-manager.md); keys are unchanged.
+ */
 export function normalizeTagDisplay(tag: string): string {
-  return tag.trim().replace(/\s+/g, ' ');
+  return tag.normalize('NFC').replace(TAG_CONTROL_CHARS, ' ').trim().replace(/\s+/g, ' ');
 }
 
 export function tagKey(tag: string): string {

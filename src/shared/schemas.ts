@@ -268,6 +268,17 @@ export const LibraryQuerySchema = z.strictObject({
   favoritesOnly: z.boolean().default(false),
   waiting: z.enum(['any', 'new']).nullable().default(null),
   dropReasonId: IdSchema.nullable().default(null),
+  /* Added in 2.4 (Expansion Pack 3). */
+  /** §1: aspect used by the "aspect" sort and the aspect filter. */
+  aspectId: IdSchema.nullable().default(null),
+  /** §1: minimum aspect value (stored 1–10 scale); null = "has a value" when aspectId is set and sorting isn't by it. */
+  aspectMin: RatingSchema.default(null),
+  /** §3: platform / format option filters, and "Seen in cinema". */
+  platformId: IdSchema.nullable().default(null),
+  formatId: IdSchema.nullable().default(null),
+  seenInCinema: z.boolean().default(false),
+  /** §5: only items with gaps (computed by the tracking service). */
+  hasGaps: z.boolean().default(false),
 });
 export type LibraryQuery = z.infer<typeof LibraryQuerySchema>;
 
@@ -291,6 +302,12 @@ export const DEFAULT_LIBRARY_QUERY: LibraryQuery = {
   favoritesOnly: false,
   waiting: null,
   dropReasonId: null,
+  aspectId: null,
+  aspectMin: null,
+  platformId: null,
+  formatId: null,
+  seenInCinema: false,
+  hasGaps: false,
 };
 
 export const DuplicateCheckSchema = z.strictObject({
@@ -581,6 +598,37 @@ export const PolishSettingsSchema = z.strictObject({
 });
 export type PolishSettings = z.infer<typeof PolishSettingsSchema>;
 
+/* ---- 2.4 Expansion Pack 3 ---- */
+export const AIRING_SOURCE_IDS = ['tvmaze', 'anilist', 'tmdb'] as const;
+export const TrackingSettingsSchema = z.strictObject({
+  /** §5 count unwatched specials (season 0) with a past air date as gaps. */
+  gapsIncludeSpecials: z.boolean(),
+  /** §2 optional "Random highlight" Home card (off by default; honors Spoiler Shield). */
+  randomHighlightCard: z.boolean(),
+  /** §1 offer "Average of your aspects — use as overall?" (never applied automatically). */
+  aspectSuggestion: z.boolean(),
+  /** §6 airing schedule. */
+  airing: z.strictObject({
+    /** Refresh once at app start (opt-in, rate-limited, never blocks startup). */
+    refreshOnStart: z.boolean(),
+    /** Preferred source order when providers disagree. */
+    sourceOrder: z.array(z.enum(AIRING_SOURCE_IDS)).min(1).max(3),
+    /** 0 = Sunday, 1 = Monday, 6 = Saturday. */
+    weekStart: z.union([z.literal(0), z.literal(1), z.literal(6)]),
+    /** Which items are followed: In Progress only, or also Planned / waiting for more. */
+    include: z.enum(['inProgress', 'inProgressAndPlanned']),
+    view: z.enum(['grid', 'agenda']),
+  }),
+});
+export type TrackingSettings = z.infer<typeof TrackingSettingsSchema>;
+
+const BindingSchema = z.string().min(1).max(40);
+export const ShortcutSettingsSchema = z.strictObject({
+  profile: z.enum(['default', 'fewer']),
+  singleKeys: z.boolean(),
+  overrides: z.record(z.string().regex(/^[a-z][a-zA-Z.-]{1,39}$/), z.array(BindingSchema).max(4)),
+});
+
 export const BACKDROP_STYLES = ['off', 'ambient', 'banner', 'blurred'] as const;
 export type BackdropStyle = (typeof BACKDROP_STYLES)[number];
 export const BackdropSettingsSchema = z.strictObject({
@@ -686,6 +734,9 @@ export const AppSettingsSchema = z.strictObject({
   nextStep: z.strictObject({ clearOnComplete: z.boolean() }),
   /* ---- 2.3 ---- */
   polish: PolishSettingsSchema,
+  /* ---- 2.4 ---- */
+  tracking: TrackingSettingsSchema,
+  shortcuts: ShortcutSettingsSchema,
   /** Window geometry is written by main only (validated against current displays on restore). */
   window: z
     .strictObject({

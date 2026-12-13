@@ -220,6 +220,12 @@ export interface ItemSummary {
   /** 2.3 §3.7 "waiting for more" flag kind, and the "New content available" summary. */
   waitingFor?: 'season' | 'sequel' | 'next_book' | 'dlc' | 'other' | null;
   newContent?: string | null;
+  /** 2.4 §5: number of open gaps (only set when > 0). */
+  gapCount?: number;
+  /** 2.4 §4: movie resume point ("Paused at 1:12:30 — 58%") with its percent (null if runtime unknown). */
+  resume?: { summary: string; percent: number | null; remainingSeconds: number | null } | null;
+  /** 2.4 §6: next known airing of a followed show (UTC instant or date). */
+  nextAiring?: { airsAtUtc: string; precision: 'datetime' | 'date'; season: number; episode: number } | null;
 }
 
 export interface LibraryPage {
@@ -430,6 +436,12 @@ export interface CountsView {
   sourceEntries: number;
   importBatches: number;
   mappingProfiles: number;
+  /* Added in 2.4 */
+  highlights: number;
+  aspectRatings: number;
+  experiences: number;
+  resumePoints: number;
+  dismissedGaps: number;
 }
 
 export interface ImportPreviewView {

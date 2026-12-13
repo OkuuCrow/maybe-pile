@@ -32,6 +32,8 @@ export interface MdItem {
   notes: string;
   notesSpoiler: boolean;
   journal: { date: string; body: string; spoiler: boolean }[];
+  /** 2.4 §2 highlights (location already formatted as text). */
+  highlights?: { text: string; location: string | null; spoiler: boolean }[];
   /** Private data (opt-in only). */
   loans: string[];
   pricePaid: string | null;
@@ -44,6 +46,8 @@ export interface MdOptions {
   layout: 'per-item' | 'combined';
   includeNotes: boolean;
   includeJournal: boolean;
+  /** 2.4 §2: highlights are exported only when the user opts in. */
+  includeHighlights?: boolean;
   includeSpoilers: boolean;
   includePrivate: boolean;
 }
@@ -172,6 +176,21 @@ export function itemBody(it: MdItem, o: MdOptions, headingLevel = 1): string {
     if (j.length)
       parts.push(
         `${h}# Journal\n\n${j.map((e) => `**${e.date}**\n\n${mdText(e.body.trim())}`).join('\n\n')}`,
+      );
+  }
+  if (o.includeHighlights) {
+    const hs = (it.highlights ?? []).filter((x) => o.includeSpoilers || !x.spoiler);
+    if (hs.length)
+      parts.push(
+        `${h}# Highlights\n\n${hs
+          .map((x) => {
+            const quote = mdText(x.text.trim())
+              .split('\n')
+              .map((l) => `> ${l}`)
+              .join('\n');
+            return x.location ? `${quote}\n>\n> — ${mdText(x.location)}` : quote;
+          })
+          .join('\n\n')}`,
       );
   }
   return `${parts.join('\n\n')}\n`;

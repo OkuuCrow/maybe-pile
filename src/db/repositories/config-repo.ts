@@ -106,6 +106,19 @@ export const DEFAULT_SETTINGS: AppSettings = {
     finishByWindowDays: 30,
     whatsNew: { lastSeenVersion: null, dontShow: false },
   },
+  tracking: {
+    gapsIncludeSpecials: false,
+    randomHighlightCard: false,
+    aspectSuggestion: true,
+    airing: {
+      refreshOnStart: false,
+      sourceOrder: ['tvmaze', 'anilist', 'tmdb'],
+      weekStart: 1,
+      include: 'inProgressAndPlanned',
+      view: 'grid',
+    },
+  },
+  shortcuts: { profile: 'default', singleKeys: true, overrides: {} },
   window: null,
 };
 

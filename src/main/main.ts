@@ -26,6 +26,7 @@ import {
   type MenuItemConstructorOptions,
 } from 'electron';
 import { ALL_CHANNELS, EVENT_CHANNELS, type Channel, type MenuCommand } from '../shared/ipc-channels';
+import { resolveBindings, toAccelerator, type ShortcutSettings } from '../domain/shortcuts';
 import { AppError } from '../shared/result';
 import type { AppInfo } from '../shared/types';
 import { LATEST_SCHEMA_VERSION } from '../db/migrate';
@@ -50,6 +51,7 @@ import { NotificationService } from './services/notification-service';
 import { createPack21Services } from './services/pack21-services';
 import { DESKTOP_FILE } from '../shared/app-identity';
 import { createPack23Services } from './services/pack23-services';
+import { createPack24Services } from './services/pack24-services';
 import { integrationPaths } from './services/linux-integration';
 import {
   APP_USER_MODEL_ID,
@@ -661,6 +663,9 @@ async function start(): Promise<void> {
     },
   });
 
+  // 2.4 Expansion Pack 3 (tracking, airing, tag manager).
+  const pack24 = createPack24Services(ctx, { library, progress, providers, pack21 });
+
   const handlers = buildHandlers({
     notifications,
     ctx,
@@ -668,6 +673,7 @@ async function start(): Promise<void> {
     progress,
     pack21,
     pack23,
+    pack24,
     catalog: new CatalogService(ctx),
     custom,
     providers,
@@ -678,6 +684,11 @@ async function start(): Promise<void> {
     ...features,
     onSettingsChanged: (s) => {
       quickCapture.apply(s.quickCapture);
+      const k = JSON.stringify(s.shortcuts);
+      if (k !== menuKeys) {
+        menuKeys = k;
+        buildMenu(s.shortcuts);
+      }
     },
     appInfo,
     acknowledgeNotices: () => {
@@ -707,7 +718,8 @@ async function start(): Promise<void> {
   }
 
   registerProtocols(artwork, providers.previewThumbs);
-  buildMenu();
+  let menuKeys = JSON.stringify(custom.getSettings().shortcuts);
+  buildMenu(custom.getSettings().shortcuts);
   const hideAtStart = START_HIDDEN && notifySettings().mode === 'tray' && trayAvailable;
   if (!hideAtStart) createWindow();
   applyNotificationMode(notifySettings());
@@ -755,6 +767,13 @@ async function start(): Promise<void> {
           .refreshPreview()
           .catch((e: unknown) => log.warn('radar.startupRefreshFailed', { error: e }));
       }, 15_000);
+    }
+    // 2.4 §6 opt-in: refresh the airing cache once after start (never blocks; offline keeps the cache).
+    if (startSettings.tracking.airing.refreshOnStart) {
+      setTimeout(() => {
+        if (!net.isOnline()) return;
+        void pack24.airing.refresh().catch((e: unknown) => log.warn('airing.startupRefreshFailed', { error: e }));
+      }, 25_000).unref();
     }
   }
 }
@@ -824,15 +843,26 @@ function sendMenu(command: MenuCommand): void {
   mainWindow?.webContents.send(EVENT_CHANNELS.menuCommand, command);
 }
 
-function buildMenu(): void {
+/** Menu accelerator for a command: its first Mod/Alt chord in the user's bindings (2.4 custom shortcuts). */
+function menuAccel(bindings: ReadonlyMap<string, readonly string[]>, id: string): { accelerator?: string } {
+  for (const b of bindings.get(id) ?? []) {
+    const a = toAccelerator(b);
+    if (a) return { accelerator: a };
+  }
+  return {};
+}
+
+function buildMenu(shortcuts: ShortcutSettings): void {
   const isMac = process.platform === 'darwin';
+  const keys = resolveBindings(shortcuts);
+  const helpKeys = keys.get('show-shortcuts') ?? [];
   const template: MenuItemConstructorOptions[] = [
     ...(isMac ? [{ role: 'appMenu' as const }] : []),
     {
       label: '&File',
       submenu: [
-        { label: 'New Item…', accelerator: 'CmdOrCtrl+N', click: () => sendMenu('new-item') },
-        { label: 'Quick Capture…', accelerator: 'CmdOrCtrl+Shift+N', click: () => sendMenu('quick-capture') },
+        { label: 'New Item…', ...menuAccel(keys, 'new-item'), click: () => sendMenu('new-item') },
+        { label: 'Quick Capture…', ...menuAccel(keys, 'quick-capture'), click: () => sendMenu('quick-capture') },
         { type: 'separator' },
         { label: 'Import…', click: () => sendMenu('import') },
         { label: 'Export…', click: () => sendMenu('export') },
@@ -845,12 +875,14 @@ function buildMenu(): void {
     {
       label: '&View',
       submenu: [
-        { label: 'Dashboard', accelerator: 'CmdOrCtrl+1', click: () => sendMenu('go-dashboard') },
-        { label: 'Library', accelerator: 'CmdOrCtrl+2', click: () => sendMenu('go-library') },
-        { label: 'Settings', accelerator: 'CmdOrCtrl+,', click: () => sendMenu('go-settings') },
-        { label: 'Find in Library', accelerator: 'CmdOrCtrl+F', click: () => sendMenu('focus-search') },
-        { label: 'Command Palette…', accelerator: 'CmdOrCtrl+K', click: () => sendMenu('command-palette') },
-        { label: 'Pick for Me…', accelerator: 'CmdOrCtrl+Shift+P', click: () => sendMenu('pick-for-me') },
+        { label: 'Dashboard', ...menuAccel(keys, 'go-dashboard'), click: () => sendMenu('go-dashboard') },
+        { label: 'Library', ...menuAccel(keys, 'go-library'), click: () => sendMenu('go-library') },
+        { label: 'Settings', ...menuAccel(keys, 'go-settings'), click: () => sendMenu('go-settings') },
+        { label: 'Find in Library', ...menuAccel(keys, 'focus-search'), click: () => sendMenu('focus-search') },
+        { label: 'Command Palette…', ...menuAccel(keys, 'command-palette'), click: () => sendMenu('command-palette') },
+        { label: 'Pick for Me…', ...menuAccel(keys, 'pick-for-me'), click: () => sendMenu('pick-for-me') },
+        { label: 'Airing This Week', ...menuAccel(keys, 'go-airing'), click: () => sendMenu('go-airing') },
+        { label: 'Highlights', ...menuAccel(keys, 'go-highlights'), click: () => sendMenu('go-highlights') },
         { type: 'separator' },
         { role: 'resetZoom' },
         { role: 'zoomIn' },
@@ -863,12 +895,15 @@ function buildMenu(): void {
     {
       label: '&Help',
       submenu: [
-        {
-          label: 'Keyboard Shortcuts',
-          accelerator: 'Shift+/',
-          registerAccelerator: false,
-          click: () => sendMenu('show-shortcuts'),
-        },
+        // "?" is handled in the renderer; the menu only displays it.
+        helpKeys.includes('?')
+          ? {
+              label: 'Keyboard Shortcuts',
+              accelerator: 'Shift+/',
+              registerAccelerator: false,
+              click: () => sendMenu('show-shortcuts'),
+            }
+          : { label: 'Keyboard Shortcuts', ...menuAccel(keys, 'show-shortcuts'), click: () => sendMenu('show-shortcuts') },
         { label: 'About Maybe Pile', click: () => sendMenu('about') },
       ],
     },

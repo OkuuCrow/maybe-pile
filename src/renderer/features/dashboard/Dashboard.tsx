@@ -1,3 +1,4 @@
+import { NextAiringLine, RandomHighlightCard } from '../tracking/HomeCards';
 import { FavoritesWidget, FinishByInline, LimitsLine, OnThisDayWidget, WaitingWidget } from '../polish/home';
 import type { ReactNode } from 'react';
 import { MEDIA_TYPES, STATUSES } from '../../../shared/enums';
@@ -48,6 +49,7 @@ export function Dashboard() {
           {S.dashboard.emptyBody}
         </EmptyState>
       )}
+      {q.data && q.data.total > 0 && <RandomHighlightCard />}
       {q.data && q.data.total > 0 && (
         <div className="dashboard-grid">
           {layout
@@ -113,8 +115,9 @@ function renderWidget(id: string, d: DashboardData): ReactNode {
                     <Cover url={i.thumbUrl} title={i.title} type={i.type} size="small" />
                     <span className="continue-text">
                       <span className="continue-title">{i.title}</span>
-                      <span className="muted">{i.nextAction ?? i.progressLabel}</span>
-                      <ProgressBar percent={i.progressPercent} label={i.progressLabel} />
+                      <span className="muted">{i.resume?.summary ?? i.nextAction ?? i.progressLabel}</span>
+                      <ProgressBar percent={i.resume?.percent ?? i.progressPercent} label={i.resume?.summary ?? i.progressLabel} />
+                      {i.nextAiring && <NextAiringLine next={i.nextAiring} />}
                       <FinishByInline itemId={i.id} />
                     </span>
                   </a>

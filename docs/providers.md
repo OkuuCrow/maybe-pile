@@ -180,3 +180,23 @@ Coverage is honest in the UI: key-free movie posters are far less complete than 
 picker shows the generated cover, a local image option and the “add a free key” hint. Toggles: Settings →
 Advanced → Images and storage. Fixture tests: `tests/unit/pack21-domain.test.ts` (success, no id, 404, 429,
 schema drift, license filtering, SVG rejection, host allowlist).
+
+## 2.4: airing schedule sources (terms checked 2026-12-13)
+
+`src/providers/airing.ts` implements a provider-agnostic `AiringSource` interface (`id`, `types`,
+`idKind`, `rateLimit`, `attribution`, `fetch`). Calls go through the shared rate limiter and the
+injectable HTTP client; there is no scraping. Only explicit refreshes call the network, plus an
+opt-in single refresh about 25 seconds after startup.
+
+| Source | Endpoint | Key | Rate limit used | Terms findings (2026-12-13) | Status |
+| --- | --- | --- | --- | --- | --- |
+| **TVmaze** | `api.tvmaze.com/shows/{id}/episodes?specials=1` (`airstamp`, else `airdate` = date only) | none | 18 req / 10 s | Page fetched (HTTP 200): "Use of the TVmaze API is licensed by CC BY-SA"; usable "for any purpose, as long as TVmaze is properly credited as source and your usage complies with the ShareAlike provision"; "at least 20 calls every 10 seconds per IP address", 429 → back off. No restriction on tracking apps stated. | **On** (when TVmaze is enabled in Providers). Attribution "Schedule data from TVmaze (CC BY-SA 4.0)" with a link under the schedule. |
+| **AniList** | GraphQL `airingSchedule` for the media id | none | 25 req / min | The terms and rate-limit pages returned **HTTP 403** on 2026-12-13, so they could not be re-read. The 2.0 review (24 Nov 2026, table above) found a clause against use in "anime and manga list or tracker services". | **Off by default** (it follows the AniList provider switch, which is off since 2.0). Unverified for this use; the user decides. |
+| **TMDB** | `/tv/{id}/season/{n}` air dates | **your key** | 35 req / 10 s | Page fetched (HTTP 200, "last updated on: October 20, 2023"): TMDB logo + "uses TMDB and the TMDB APIs but is not endorsed…" notice; no caching "for longer than 6 months"; commercial use needs a commercial agreement. | Only when you have configured a TMDB key. Date-only entries. Cache rows are pruned long before 6 months. |
+
+**Live verification:** no schedule provider was called live for this build. Parsing, errors (404,
+429 with `Retry-After`, malformed and drifted payloads, timeouts), merging and the cache are covered
+by fixtures over `FakeHttp` (`tests/unit/tracking-domain.test.ts`,
+`tests/integration/tracking-pack.test.ts`). Manual check: follow an In Progress show that has a
+TVmaze id, open **Airing this week**, press **Refresh schedule**, and compare one episode with
+tvmaze.com.

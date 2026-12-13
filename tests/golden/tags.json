@@ -1,0 +1,24 @@
+{
+  "description": "Tag normalization (§7). clean: display form (NFC, controls → space, trimmed, collapsed, ≤64 code points). key: uniqueness key (case- and accent-insensitive). Inputs use JSON escapes.",
+  "clean": [
+    { "input": "  Sci-fi  ", "name": "Sci-fi" },
+    { "input": "sci    fi", "name": "sci fi" },
+    { "input": "tab\there", "name": "tab here" },
+    { "input": "line\u2028break", "name": "line break" },
+    { "input": "bell\u0007", "name": "bell" },
+    { "input": "Cafe\u0301", "name": "Café" },
+    { "input": "   ", "name": "" },
+    { "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }
+  ],
+  "sameKey": [
+    ["Sci-fi", "SCI-FI"],
+    ["Café", "cafe"],
+    ["Cafe\u0301", "Café"],
+    ["  rpg ", "RPG"],
+    ["Pokémon", "POKEMON"]
+  ],
+  "differentKey": [
+    ["sci-fi", "scifi"],
+    ["rpg", "jrpg"]
+  ]
+}

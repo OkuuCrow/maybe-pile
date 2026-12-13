@@ -1,0 +1,47 @@
+{
+  "description": "Movie resume point (§4). parse: input → seconds or error; format: seconds → h:mm:ss; progress: seconds + runtime minutes → percent/remaining; suggest: status + seconds → suggested status.",
+  "parse": [
+    { "input": "1:12:30", "seconds": 4350 },
+    { "input": "72:30", "seconds": 4350 },
+    { "input": "72m", "seconds": 4320 },
+    { "input": "1h12m", "seconds": 4320 },
+    { "input": "1h 12m 30s", "seconds": 4350 },
+    { "input": "4350s", "seconds": 4350 },
+    { "input": "  1H12M  ", "seconds": 4320 },
+    { "input": "90 min", "seconds": 5400 },
+    { "input": "1.5h", "seconds": 5400 },
+    { "input": "72", "seconds": 4320 },
+    { "input": "0:00:00", "seconds": 0 },
+    { "input": "24:00:00", "seconds": 86400 },
+    { "input": "0:59", "seconds": 59 },
+    { "input": "24:00:01", "error": true },
+    { "input": "1:60:00", "error": true },
+    { "input": "10:61", "error": true },
+    { "input": "", "error": true },
+    { "input": "abc", "error": true },
+    { "input": "-5m", "error": true },
+    { "input": "1:2:3:4", "error": true },
+    { "input": "25h", "error": true }
+  ],
+  "format": [
+    { "seconds": 0, "text": "0:00:00" },
+    { "seconds": 59, "text": "0:00:59" },
+    { "seconds": 4350, "text": "1:12:30" },
+    { "seconds": 86400, "text": "24:00:00" }
+  ],
+  "progress": [
+    { "seconds": 4350, "runtimeMinutes": 125, "percent": 58, "remainingSeconds": 3150, "beyondRuntime": false },
+    { "seconds": 4350, "runtimeMinutes": null, "percent": null, "remainingSeconds": null, "beyondRuntime": false },
+    { "seconds": 4350, "runtimeMinutes": 0, "percent": null, "remainingSeconds": null, "beyondRuntime": false },
+    { "seconds": 8000, "runtimeMinutes": 120, "percent": 100, "remainingSeconds": 0, "beyondRuntime": true },
+    { "seconds": 0, "runtimeMinutes": 90, "percent": 0, "remainingSeconds": 5400, "beyondRuntime": false }
+  ],
+  "suggest": [
+    { "status": "planned", "seconds": 600, "suggested": "in_progress" },
+    { "status": "on_hold", "seconds": 600, "suggested": "in_progress" },
+    { "status": "in_progress", "seconds": 600, "suggested": null },
+    { "status": "completed", "seconds": 600, "suggested": null },
+    { "status": "dropped", "seconds": 600, "suggested": null },
+    { "status": "planned", "seconds": 0, "suggested": null }
+  ]
+}

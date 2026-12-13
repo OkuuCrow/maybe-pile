@@ -51,25 +51,51 @@ import { DropReasonsLine, FavoriteToggle, FinishByLine, WaitingPanel, toggleFavo
 import { isTypingTarget } from '../../app/shortcuts';
 import { ratingForKey } from '../../../domain/polish';
 import { ratingLabel } from '../../../domain/rating';
+import { isShown, labelFor } from '../../../shared/feature-registry';
+import { useCommandKeys } from '../../app/keymap';
+import {
+  AspectsPanel,
+  ExperiencePanel,
+  GapBadge,
+  GapsPanel,
+  HighlightsPanel,
+  ResumePanel,
+} from '../tracking/ItemPanels24';
 
-/** §3.4 / §3.2 on the item page: number keys rate, F toggles favorite (never while typing). */
-function ItemKeys({ item, onChanged }: { item: ItemDetail; onChanged: () => void }) {
+/**
+ * §3.4 number keys rate (never while typing); 2.4 §8 remappable item commands: favorite,
+ * add highlight, set resume point (defaults F / H / R).
+ */
+function ItemKeys({
+  item,
+  onChanged,
+  onAddHighlight,
+  onResume,
+}: {
+  item: ItemDetail;
+  onChanged: () => void;
+  onAddHighlight: (() => void) | null;
+  onResume: (() => void) | null;
+}) {
   const app = useApp();
   const toast = useToast();
   const ref = useRef({ item, onChanged });
   ref.current = { item, onChanged };
-  const enabled = (app.settings?.polish.numberKeyRating ?? true) && !app.info?.readOnly;
+  const readOnly = app.info?.readOnly ?? false;
+  const enabled = (app.settings?.polish.numberKeyRating ?? true) && !readOnly;
+  const handlers: Record<string, () => void> = {};
+  if (!readOnly) {
+    handlers['item.favorite'] = () => void toggleFavorites([item.id], !item.favorite, toast, onChanged);
+    if (onAddHighlight) handlers['item.addHighlight'] = onAddHighlight;
+    if (onResume) handlers['item.resumePoint'] = onResume;
+  }
+  useCommandKeys('item', handlers);
   useEffect(() => {
+    if (!enabled) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
       if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
       const { item: it, onChanged: done } = ref.current;
-      if ((e.key === 'f' || e.key === 'F') && !app.info?.readOnly) {
-        e.preventDefault();
-        void toggleFavorites([it.id], !it.favorite, toast, done);
-        return;
-      }
-      if (!enabled) return;
       const r = ratingForKey(e.code, e.shiftKey);
       if (!r || r.rating === it.personal.rating) return;
       e.preventDefault();
@@ -86,7 +112,7 @@ function ItemKeys({ item, onChanged }: { item: ItemDetail; onChanged: () => void
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [enabled, toast, app.info?.readOnly]);
+  }, [enabled, toast]);
   return null;
 }
 
@@ -115,6 +141,10 @@ export function ItemPage({ id }: { id: string }) {
   const [prefsOverride, setPrefsOverride] = useState<ItemPrefsView | null>(null);
   const prefs = prefsOverride ?? prefsQ.data;
   const readOnly = app.info?.readOnly ?? false;
+  const [highlightSignal, setHighlightSignal] = useState(0);
+  const [resumeSignal, setResumeSignal] = useState(0);
+  const [gapTick, setGapTick] = useState(0);
+  const gapsQ = useAsync(() => call(getApi().gaps.forItem({ itemId: id })), [id, app.dataVersion, gapTick]);
 
   if (q.loading && !q.data) return <Loading />;
   if (q.error) {
@@ -127,6 +157,7 @@ export function ItemPage({ id }: { id: string }) {
   }
   const item = q.data;
   if (!item) return null;
+  const showResume = item.type === 'movie' && isShown('item.resumePoint', app.level);
 
   /** Applies a mutation outcome from main: new item state, plus any status suggestions to show. */
   const applyOutcome = (o: MutationOutcome) => {
@@ -327,6 +358,8 @@ export function ItemPage({ id }: { id: string }) {
             onChanged={() =>
               void call(getApi().items.get({ id: item.id })).then((d) => (q.setData(d), app.bumpData()))
             }
+            onAddHighlight={isShown('item.highlights', app.level) ? () => setHighlightSignal((n) => n + 1) : null}
+            onResume={showResume ? () => setResumeSignal((n) => n + 1) : null}
           />
           {item.meta.altTitles.length > 0 && (
             <p className="muted">Also known as: {item.meta.altTitles.join(' · ')}</p>
@@ -387,6 +420,7 @@ export function ItemPage({ id }: { id: string }) {
             </div>
           </div>
           <ProgressBar percent={item.progress.percent} label={item.progress.label} />
+          {isShown('item.gapBadge', app.level) && <GapBadge count={gapsQ.data?.gaps.length ?? 0} linked={isShown('item.gaps', app.level)} />}
           {item.personal.status !== 'completed' && <FinishByLine itemId={item.id} />}
           <DropReasonsLine itemId={item.id} title={item.meta.title} status={item.personal.status} />
           {(item.lists.length > 0 || item.snoozedUntil || item.goneFromSources.length > 0) && (
@@ -552,6 +586,41 @@ export function ItemPage({ id }: { id: string }) {
               <h2 id="sec-progress">{S.item.progress}</h2>
               <ProgressPanel item={item} readOnly={readOnly} onOutcome={applyOutcome} />
             </section>
+            {showResume && (
+              <section className="card" aria-labelledby="sec-resume">
+                <h2 id="sec-resume">{labelFor('item.resumePoint', app.level)}</h2>
+                <ResumePanel
+                  item={item}
+                  readOnly={readOnly}
+                  focusSignal={resumeSignal}
+                  onChanged={() => (q.reload(), setHistoryTick((t) => t + 1))}
+                />
+              </section>
+            )}
+            {isShown('item.gaps', app.level) && (item.type === 'tv' || item.type === 'anime' || (gapsQ.data?.gaps.length ?? 0) > 0) && (
+              <section className="card" id="sec-gaps" aria-labelledby="sec-gaps-h" tabIndex={-1}>
+                <h2 id="sec-gaps-h">Gaps</h2>
+                <GapsPanel item={item} readOnly={readOnly} onChanged={() => (setGapTick((t) => t + 1), q.reload())} />
+              </section>
+            )}
+            {isShown('item.aspects', app.level) && (
+              <section className="card" aria-labelledby="sec-aspects">
+                <h2 id="sec-aspects">Rate aspects</h2>
+                <AspectsPanel item={item} readOnly={readOnly} onRated={() => q.reload()} />
+              </section>
+            )}
+            {isShown('item.experience', app.level) && (
+              <section className="card" aria-labelledby="sec-experience">
+                <h2 id="sec-experience">How I experienced it</h2>
+                <ExperiencePanel item={item} readOnly={readOnly} />
+              </section>
+            )}
+            {isShown('item.highlights', app.level) && (
+              <section className="card" aria-labelledby="sec-highlights">
+                <h2 id="sec-highlights">Highlights</h2>
+                <HighlightsPanel item={item} readOnly={readOnly} addSignal={highlightSignal} />
+              </section>
+            )}
             <MoreDetails label="History">
               <section className="card" aria-labelledby="sec-history">
                 <h2 id="sec-history">{S.item.history}</h2>
@@ -572,13 +641,20 @@ export function ItemPage({ id }: { id: string }) {
                 <p className="muted">No notes yet.</p>
               )}
               {item.personal.tags.length > 0 && (
-                <ul className="chip-list" aria-label="Tags">
-                  {item.personal.tags.map((t) => (
-                    <li key={t} className="chip">
-                      {t}
-                    </li>
-                  ))}
-                </ul>
+                <div className="row wrap">
+                  <ul className="chip-list" aria-label="Tags">
+                    {item.personal.tags.map((t) => (
+                      <li key={t} className="chip">
+                        {t}
+                      </li>
+                    ))}
+                  </ul>
+                  {isShown('nav.tags', app.level) && (
+                    <a className="button button-small" href="#/tags">
+                      Manage tags
+                    </a>
+                  )}
+                </div>
               )}
               {item.customFields.some((c) => c.value !== null) && (
                 <dl className="details-list">

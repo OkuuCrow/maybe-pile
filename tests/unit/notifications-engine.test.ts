@@ -315,6 +315,35 @@ describe('engine', () => {
     expect(bodies).toContain('Frieren has a new episode');
   });
 
+  it('2.4 episode aired: from cached entries, once per episode, Spoiler Shield and privacy respected', () => {
+    const s = settingsWith(['episodeAired'], {
+      categories: {
+        ...DEFAULT_NOTIFICATION_SETTINGS.categories,
+        episodeAired: { ...DEFAULT_NOTIFICATION_SETTINGS.categories.episodeAired, enabled: true, time: '09:00' },
+      },
+    });
+    expect(DEFAULT_NOTIFICATION_SETTINGS.categories.episodeAired.enabled).toBe(false);
+    const snap = emptySnapshot({
+      episodeAired: [
+        { ...item(UUIDS[0], 'Severance', { type: 'tv' }), season: 2, episode: 3, airedAt: '2026-11-26T17:00:00.000Z', precision: 'datetime' },
+        { ...item(UUIDS[1], 'Frieren', { type: 'anime', shielded: true }), season: 1, episode: 12, airedAt: '2026-11-26T17:02:00.000Z', precision: 'datetime' },
+        // Not aired yet at NOW: not delivered.
+        { ...item(UUIDS[2], 'Later', { type: 'tv' }), season: 1, episode: 1, airedAt: '2026-11-27T02:00:00.000Z', precision: 'datetime' },
+      ],
+    });
+    const p = plan({ ...base, settings: s, snapshot: snap, state: fakeState() });
+    const bodies = p.deliver.map((d) => d.body);
+    expect(bodies.some((b) => b.startsWith('Severance') && b.includes('has aired'))).toBe(true);
+    // Spoiler Shield: the shielded show is named but its episode number is not.
+    expect(bodies.some((b) => b.includes('Frieren'))).toBe(true);
+    expect(bodies.some((b) => b.includes('S1E12'))).toBe(false);
+    expect(bodies.some((b) => b.includes('Later'))).toBe(false);
+    // Exactly once: a claimed key is not delivered again.
+    const st = fakeState();
+    for (const d of p.deliver) st.claimed.add(d.key);
+    expect(plan({ ...base, settings: s, snapshot: snap, state: st }).deliver).toEqual([]);
+  });
+
   it('leaving soon uses N days then 1 day', () => {
     const s = settingsWith(['leavingSoon'], {
       categories: {

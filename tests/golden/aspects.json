@@ -1,0 +1,13 @@
+{
+  "description": "Sub-rating aggregation (§1). Values use the stored 1–10 scale. average ignores missing values; suggestion needs ≥2 values and rounds half up.",
+  "cases": [
+    { "values": [], "average": null, "suggestion": null },
+    { "values": [null, null], "average": null, "suggestion": null },
+    { "values": [8], "average": 8, "suggestion": null },
+    { "values": [8, null, 9], "average": 8.5, "suggestion": 9 },
+    { "values": [7, 8], "average": 7.5, "suggestion": 8 },
+    { "values": [1, 2, 2], "average": 1.6666666666666667, "suggestion": 2 },
+    { "values": [10, 10, 10, 10], "average": 10, "suggestion": 10 },
+    { "values": [0, 11, 6, 7], "average": 6.5, "suggestion": 7 }
+  ]
+}

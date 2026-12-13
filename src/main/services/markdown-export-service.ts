@@ -36,6 +36,13 @@ export interface MdPreview {
 }
 
 const MAX_ITEMS = 50_000;
+const LOCATION_WORDS: Record<string, string> = {
+  page: 'Page ',
+  chapter: 'Chapter ',
+  timestamp: 'At ',
+  episode: 'Episode ',
+  other: '',
+};
 
 export class MarkdownExportService {
   constructor(
@@ -101,6 +108,22 @@ export class MarkdownExportService {
         ...(journal.get(r.item_id) ?? []),
         { date: r.entry_date, body: r.body, spoiler: r.spoiler === 1 },
       ]);
+    const highlights = new Map<string, NonNullable<MdItem['highlights']>>();
+    for (const r of db.all<{
+      item_id: string;
+      text: string;
+      location_kind: string | null;
+      location_value: string | null;
+      spoiler: number;
+    }>('SELECT item_id, text, location_kind, location_value, spoiler FROM highlights ORDER BY created_at, id'))
+      highlights.set(r.item_id, [
+        ...(highlights.get(r.item_id) ?? []),
+        {
+          text: r.text,
+          location: r.location_value ? `${LOCATION_WORDS[r.location_kind ?? 'other'] ?? ''}${r.location_value}` : null,
+          spoiler: r.spoiler === 1,
+        },
+      ]);
     const loans = many(
       `SELECT l.item_id, (CASE l.direction WHEN 'lent' THEN 'Lent to ' ELSE 'Borrowed from ' END) || COALESCE(p.name, 'someone') ||
               ' on ' || l.loaned_on || COALESCE(' (returned ' || l.returned_on || ')', '') AS v
@@ -131,6 +154,7 @@ export class MarkdownExportService {
       notes: r.notes,
       notesSpoiler: r.notes_spoiler === 1,
       journal: journal.get(r.id) ?? [],
+      highlights: highlights.get(r.id) ?? [],
       loans: loans.get(r.id) ?? [],
       pricePaid: price.get(r.id)?.join(', ') ?? null,
       recommendedBy: recs.get(r.id) ?? [],

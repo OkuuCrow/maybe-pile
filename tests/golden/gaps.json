@@ -1,0 +1,90 @@
+{
+  "description": "Gaps finder (§5). today is the injected local date. Episodes: [number, airDate|null, state] with state w=watched, s=skipped, u=unwatched. Expected: gap keys in order.",
+  "cases": [
+    {
+      "name": "hole inside a season",
+      "today": "2026-06-01",
+      "includeSpecials": false,
+      "seasons": [{ "number": 1, "episodes": [[1, null, "w"], [2, null, "u"], [3, null, "w"], [4, null, "u"]] }],
+      "expected": ["ep:1:2"]
+    },
+    {
+      "name": "skipped is not a gap",
+      "today": "2026-06-01",
+      "includeSpecials": false,
+      "seasons": [{ "number": 1, "episodes": [[1, null, "w"], [2, null, "s"], [3, null, "w"]] }],
+      "expected": []
+    },
+    {
+      "name": "missing season between watched seasons",
+      "today": "2026-06-01",
+      "includeSpecials": false,
+      "seasons": [
+        { "number": 1, "episodes": [[1, null, "w"], [2, null, "w"]] },
+        { "number": 2, "episodes": [[1, null, "u"], [2, null, "u"]] },
+        { "number": 3, "episodes": [[1, null, "w"]] }
+      ],
+      "expected": ["season:2"]
+    },
+    {
+      "name": "aired after latest watched, unaired and unknown ignored",
+      "today": "2026-06-01",
+      "includeSpecials": false,
+      "seasons": [
+        { "number": 1, "episodes": [[1, "2026-05-01", "w"], [2, "2026-05-08", "u"], [3, "2026-06-01", "u"], [4, null, "u"], [5, "2026-07-01", "u"]] }
+      ],
+      "expected": ["ep:1:2"]
+    },
+    {
+      "name": "partial air dates only count when the whole period has passed",
+      "today": "2026-06-15",
+      "includeSpecials": false,
+      "seasons": [{ "number": 1, "episodes": [[1, "2026-05-01", "w"], [2, "2026-05", "u"], [3, "2026-06", "u"], [4, "2026", "u"]] }],
+      "expected": ["ep:1:2"]
+    },
+    {
+      "name": "nothing watched → no gaps",
+      "today": "2026-06-01",
+      "includeSpecials": false,
+      "seasons": [{ "number": 1, "episodes": [[1, "2020-01-01", "u"], [2, "2020-01-08", "u"]] }],
+      "expected": []
+    },
+    {
+      "name": "specials only when included",
+      "today": "2026-06-01",
+      "includeSpecials": true,
+      "seasons": [
+        { "number": 0, "episodes": [[1, "2025-12-24", "u"], [2, "2027-01-01", "u"], [3, null, "u"]] },
+        { "number": 1, "episodes": [[1, null, "w"]] }
+      ],
+      "expected": ["ep:0:1"]
+    },
+    {
+      "name": "specials excluded by default",
+      "today": "2026-06-01",
+      "includeSpecials": false,
+      "seasons": [
+        { "number": 0, "episodes": [[1, "2025-12-24", "u"]] },
+        { "number": 1, "episodes": [[1, null, "w"]] }
+      ],
+      "expected": []
+    },
+    {
+      "name": "aired episodes in later seasons",
+      "today": "2026-06-01",
+      "includeSpecials": false,
+      "seasons": [
+        { "number": 1, "episodes": [[1, "2025-01-01", "w"], [2, "2025-01-08", "w"]] },
+        { "number": 2, "episodes": [[1, "2026-04-01", "u"], [2, "2026-09-01", "u"]] }
+      ],
+      "expected": ["ep:2:1"]
+    }
+  ],
+  "series": [
+    {
+      "name": "finished #1 and #3 but not #2",
+      "entries": [["a", 1, true], ["b", 2, false], ["c", 3, true], ["d", 4, false], ["e", null, false]],
+      "expected": ["series:b"]
+    }
+  ]
+}

@@ -30,6 +30,8 @@ import { IconArrowDown, IconArrowUp, IconCheck, IconAlert } from '../../componen
 import { ExternalLink } from '../item/LinksPanel';
 import { ImportPreviewDialog } from './ImportPreviewDialog';
 import { FeaturesSettings } from './FeaturesSettings';
+import { KeyboardSettings } from './KeyboardSettings';
+import { TrackingSettings } from './TrackingSettings';
 import { Pack2Settings } from './Pack2Settings';
 import { SyncSettings } from './SyncSettings';
 import { SteamSetupForm } from '../import/SteamSetup';
@@ -51,6 +53,7 @@ const TAB_LABELS: Record<SettingsTab, string> = {
   providers: 'Providers',
   library: 'Custom fields & series',
   features: 'Features',
+  keyboard: 'Keyboard',
   backup: 'Backup & Restore',
   data: 'Data & Behavior',
   advanced: 'Advanced',
@@ -112,8 +115,10 @@ export function Settings({ tab: requested }: { tab: SettingsTab }) {
             <>
               <FeaturesSettings />
               <Pack2Settings />
+              <TrackingSettings />
             </>
           )}
+          {tab === 'keyboard' && <KeyboardSettings />}
           {tab === 'backup' && (
             <>
               <BackupTab />
@@ -1238,6 +1243,15 @@ function DataTab() {
       <section className="card">
         <SyncSettings />
       </section>
+      {isShown('nav.tags', app.level) && (
+        <section className="card">
+          <h3>Tags</h3>
+          <p>Rename, merge and delete tags, and clean up tags no item uses.</p>
+          <a className="button" href="#/tags">
+            Open the tag manager
+          </a>
+        </section>
+      )}
       <section className="card">
         <h3>Data location</h3>
         <p>

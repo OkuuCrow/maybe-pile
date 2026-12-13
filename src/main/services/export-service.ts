@@ -6,8 +6,10 @@
 import { exportPack2 } from './pack2-portable';
 import { exportPack21 } from './pack21-portable';
 import { exportPack23 } from './pack23-portable';
+import { exportPack24 } from './pack24-portable';
 import { ROLE_LABELS, STATUS_LABELS, TYPE_LABELS, type MediaType } from '../../shared/enums';
 import { joinList, toCsv } from '../../domain/csv';
+import { aspectCsvColumn } from '../../domain/aspects';
 import { ratingToStars } from '../../domain/rating';
 import { entriesToLayoutFile } from '../../domain/layouts';
 import { LATEST_SCHEMA_VERSION } from '../../db/migrate';
@@ -116,6 +118,11 @@ export function emptyCounts(): CountsView {
     sourceEntries: 0,
     importBatches: 0,
     mappingProfiles: 0,
+    highlights: 0,
+    aspectRatings: 0,
+    experiences: 0,
+    resumePoints: 0,
+    dismissedGaps: 0,
   };
 }
 
@@ -153,6 +160,18 @@ export function libraryCounts(db: Db): CountsView {
     sourceEntries: n('SELECT count(*) AS n FROM library_source_entries'),
     importBatches: n('SELECT count(*) AS n FROM import_batches'),
     mappingProfiles: n('SELECT count(*) AS n FROM csv_mapping_profiles'),
+    highlights: n('SELECT count(*) AS n FROM highlights h JOIN items i ON i.id = h.item_id WHERE i.deleted_at IS NULL'),
+    aspectRatings: n(
+      'SELECT count(*) AS n FROM item_aspect_ratings a JOIN items i ON i.id = a.item_id WHERE i.deleted_at IS NULL',
+    ),
+    experiences: n('SELECT count(*) AS n FROM run_experiences e JOIN items i ON i.id = e.item_id WHERE i.deleted_at IS NULL'),
+    // Movies whose latest position event (current run) is a set position, not a "Start over".
+    resumePoints: n(
+      `SELECT count(*) AS n FROM items i WHERE i.deleted_at IS NULL AND i.type = 'movie' AND i.status <> 'completed'
+         AND (SELECT p.value FROM progress_events p WHERE p.item_id = i.id AND p.kind = 'position' AND p.pass = i.pass
+                AND p.deleted_at IS NULL ORDER BY p.seq DESC LIMIT 1) IS NOT NULL`,
+    ),
+    dismissedGaps: n('SELECT count(*) AS n FROM dismissed_gaps'),
   };
 }
 
@@ -225,6 +244,7 @@ export function buildJsonExport(db: Db, appVersion: string, now: Date): ExportEn
       pack2: exportPack2(db),
       pack21: exportPack21(db),
       pack23: exportPack23(db),
+      pack24: exportPack24(db),
     },
   };
 }
@@ -390,6 +410,25 @@ export function buildCsvExport(db: Db, bom: boolean): string {
   const favorites = new Set(
     db.all<{ id: string }>('SELECT id FROM items WHERE favorited_at IS NOT NULL').map((r) => r.id),
   );
+  // 2.4 §1: one "aspect: Name" column per active aspect name (current run, in stars). Export-only.
+  const aspectNames = [
+    ...new Set(
+      db
+        .all<{ name: string }>('SELECT name FROM rating_aspects WHERE archived_at IS NULL ORDER BY media_type, position')
+        .map((r) => r.name),
+    ),
+  ];
+  const aspectValues = new Map<string, Map<string, number>>();
+  for (const r of db.all<{ item_id: string; name: string; value: number }>(
+    `SELECT x.item_id, a.name, x.value FROM item_aspect_ratings x
+       JOIN rating_aspects a ON a.id = x.aspect_id AND a.archived_at IS NULL
+       JOIN items i ON i.id = x.item_id AND i.deleted_at IS NULL
+       JOIN item_runs r ON r.id = x.run_id AND r.run_number = i.pass`,
+  )) {
+    const m = aspectValues.get(r.item_id) ?? new Map<string, number>();
+    m.set(r.name, r.value);
+    aspectValues.set(r.item_id, m);
+  }
   const rows: (string | number | null)[][] = [];
   for (const id of ids) {
     const d = items.loadDetail(db, id);
@@ -434,9 +473,16 @@ export function buildCsvExport(db: Db, bom: boolean): string {
       up_next_position: d.upNextPosition === null ? null : d.upNextPosition + 1,
       favorite: favorites.has(id) ? 'yes' : '',
     };
-    rows.push(CSV_COLUMNS.map((c) => record[c]));
+    const av = aspectValues.get(id);
+    rows.push([
+      ...CSV_COLUMNS.map((c) => record[c]),
+      ...aspectNames.map((n) => {
+        const v = av?.get(n);
+        return v === undefined ? null : ratingToStars(v);
+      }),
+    ]);
   }
-  return toCsv(CSV_COLUMNS, rows, bom);
+  return toCsv([...CSV_COLUMNS, ...aspectNames.map(aspectCsvColumn)], rows, bom);
 }
 
 /** Human labels used in docs and the export dialog. */

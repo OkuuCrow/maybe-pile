@@ -351,6 +351,27 @@ export function buildSnapshot(db: Db, opts: SnapshotOptions): LibrarySnapshot {
     newContent = [];
   }
 
+  /* 2.4 §6 episode aired — from the cached airing schedule only (no network). Older schemas: none. */
+  let episodeAired: NonNullable<LibrarySnapshot['episodeAired']> = [];
+  try {
+    episodeAired = db
+      .all<BaseRow & { season: number; episode: number; airs_at_utc: string; precision: 'datetime' | 'date' }>(
+        `SELECT ${BASE_COLS}, a.season, a.episode, a.airs_at_utc, a.precision
+           FROM airing_episodes a JOIN items i ON i.id = a.item_id ${BASE_JOINS}
+          WHERE i.deleted_at IS NULL AND i.status IN ('planned', 'in_progress', 'on_hold')
+            AND a.airs_at_utc BETWEEN ? AND ?
+            AND NOT EXISTS (SELECT 1 FROM episodes e JOIN seasons s ON s.id = e.season_id
+                            WHERE e.item_id = a.item_id AND s.season_number = a.season AND e.episode_number = a.episode
+                              AND (e.watched = 1 OR e.skipped = 1))
+          GROUP BY a.item_id, a.season, a.episode
+          ORDER BY a.airs_at_utc LIMIT 200`,
+        [addDays(today, -2), new Date(now.getTime() + 60_000).toISOString()],
+      )
+      .map((r) => ({ ...base(r), season: r.season, episode: r.episode, airedAt: r.airs_at_utc, precision: r.precision }));
+  } catch {
+    episodeAired = [];
+  }
+
   return {
     libraryLabel: opts.libraryLabel ?? null,
     inProgress,
@@ -371,5 +392,6 @@ export function buildSnapshot(db: Db, opts: SnapshotOptions): LibrarySnapshot {
     offlineQueue: { finishedAt: queue?.at ?? null, count: Number(queue?.value ?? 0) || 0 },
     autoRuleChanges,
     newContent,
+    episodeAired,
   };
 }

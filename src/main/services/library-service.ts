@@ -56,6 +56,11 @@ export interface CreateOrigin {
 export type CreateResult =
   { kind: 'created'; item: ItemDetail } | { kind: 'duplicates'; matches: DuplicateMatch[] };
 
+export interface LibraryQueryExtras {
+  gapIds(): readonly string[];
+  decorate(items: ItemSummary[]): void;
+}
+
 export class LibraryService {
   constructor(private readonly ctx: ServiceContext) {}
 
@@ -212,7 +217,18 @@ export class LibraryService {
   }
 
   query(q: LibraryQuery): LibraryPage {
-    return items.queryLibrary(this.db, q, this.healthContext());
+    const health = this.healthContext();
+    if (q.hasGaps && this.queryExtras) health.gapIds = this.queryExtras.gapIds();
+    const page = items.queryLibrary(this.db, q, health);
+    this.queryExtras?.decorate(page.items);
+    return page;
+  }
+
+  private queryExtras: LibraryQueryExtras | null = null;
+
+  /** 2.4: gaps filter + card extras (gap count, resume point, next airing), wired by pack24-services. */
+  attachQueryExtras(x: LibraryQueryExtras): void {
+    this.queryExtras = x;
   }
 
   /** Cut-off dates for the Pile Health "stale" filter, from settings. */
@@ -597,6 +613,7 @@ export class LibraryService {
       const p = items.computeProgress(db, s.id);
       return { ...s, nextAction: p.nextAction };
     });
+    this.queryExtras?.decorate(continueItems);
     const recentlyUpdated = items.summariesWhere(db, '1=1', [], 'ORDER BY i.updated_at DESC, i.id LIMIT 8');
     const recentlyAdded = items.summariesWhere(
       db,

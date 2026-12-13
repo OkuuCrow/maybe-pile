@@ -1,6 +1,40 @@
 # Changelog
 
-## Unreleased
+## 2.4.0 — Expansion Pack 3 (2026-12-13)
+
+### New
+
+- **Sub-ratings:** rate a few aspects (story, visuals, gameplay, writing…) per run alongside the overall
+  rating, which stays independent. Edit aspects per type in Settings → Features → Tracking. Library
+  filter and sort by an aspect, per-aspect averages in Stats, CSV columns.
+- **Highlights:** save favourite lines and moments (≤ 2,000 characters) with a location, note, favourite
+  star and spoiler flag (H on the item page). The Highlights page has full-text search, filters, copy
+  and Markdown/text export, plus an optional random highlight on Home.
+- **How I experienced it:** platform, format and venue per run, with "Seen in a cinema" and "Played on
+  Steam Deck" badges, library filters and Stats counts.
+- **Movie resume point** (Simple Mode: “Where I stopped”): flexible input (`1:12:30`, `72m`, `1h12m`…),
+  percent and remaining time, ±5/15 min, Start over, kept in history. Pile Time and Pick for Me use the
+  remaining time.
+- **Gaps finder:** missed episodes, missing seasons, aired-but-unwatched episodes and unread series
+  entries. Mark watched, skip or dismiss from the item page or the Review gaps flow (J/K/W/S/D), a
+  “2 gaps” badge, and a “Has gaps” filter. Unknown, unaired and skipped episodes are never gaps.
+- **Airing this week:** week grid and agenda list from TVmaze (AniList off by default; TMDB with your
+  key). Works offline from a local cache, has Mark watched and `.ics` export, an optional refresh at
+  startup, and an optional “Episode aired” notification (off by default).
+- **Tag manager:** rename (offers a merge on collision), merge with preview, delete, clean up unused
+  tags, all with Undo. **Tag autocomplete** in item edit, bulk edit and filters, also in Simple Mode.
+- **Custom keyboard shortcuts:** Settings → Keyboard (record, conflicts with Replace/Swap, reserved
+  keys refused, per-command reset, Default and Fewer profiles, single-key shortcuts can be turned off),
+  `.mpkeys.json` export/import, menu accelerators and the `?` overlay follow your keys.
+- Markdown export: optional *Include highlights*.
+
+### Migration notes
+
+- **Schema v8 → v9:** one migration that adds the new tables, seeds default aspects and options, adds
+  tag timestamps, and rebuilds `progress_events` for `position` entries. Tested with realistic v8 data
+  and with an injected-failure rollback.
+- **JSON export `formatVersion` 5 → 6** (optional `pack24` section). Older files import unchanged. The
+  airing cache is not exported or backed up (refresh after restoring).
 
 ### Fixed
 

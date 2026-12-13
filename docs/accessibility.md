@@ -121,3 +121,22 @@ keyboard-only pass by a person (the keyboard paths are covered by UI tests).
 
 New keyboard behaviour: Space = Quick look (Full mode; X selects), F = favorite, 1–5 / Shift+1–5 / 0 =
 rating. All appear in the `?` overlay and never fire while typing.
+
+## 2.4 — Expansion Pack 3
+
+- **Airing grid:** `role="grid"` labelled “Airing this week”, one tab stop (roving tabindex), ←/→,
+  Home/End, Enter moves into the day; each day cell has a full label (“Tuesday Dec 15, today: 2
+  episode(s)”). The **Agenda list** is a plain table alternative. Times are announced in full.
+- **Tag autocomplete:** ARIA 1.2 combobox (`aria-expanded`, `aria-controls`,
+  `aria-activedescendant`, listbox options) with ↑/↓, Enter and Esc.
+- **Shortcut recorder:** a status message announces “Press the new key combination. Escape cancels;
+  Backspace removes the shortcut.” Conflicts open an alertdialog. Single-key shortcuts never fire in
+  text fields or while a dialog is open and can be turned off (WCAG 2.1.4).
+- Status by text + icon everywhere (Aired / Airs in 2 days, ◌ 2 gaps, ⏸ Paused at …); values of
+  sub-ratings are text plus a bar.
+- Async results (saves, refreshes, undo) are announced by toasts (live regions).
+- **Tested:** axe-core on the item page (Simple and Full), Highlights, Airing, Review gaps, Tag manager
+  and Settings → Keyboard (`tests/ui/tracking.test.tsx`), plus the real-renderer layout/axe run in
+  `tests/e2e/layout.spec.ts`. That run found that the resume ±minutes buttons had accessible names
+  without their visible text (label-content-name-mismatch); fixed by dropping the extra `aria-label`.
+- **Not done:** a manual screen-reader pass.

@@ -48,6 +48,11 @@ function CountsTable({
     ['Library source entries', current.sourceEntries, incoming.sourceEntries],
     ['Import batches (undo history)', current.importBatches, incoming.importBatches],
     ['CSV mapping profiles', current.mappingProfiles, incoming.mappingProfiles],
+    ['Highlights', current.highlights, incoming.highlights],
+    ['Sub-ratings', current.aspectRatings, incoming.aspectRatings],
+    ['How I experienced it', current.experiences, incoming.experiences],
+    ['Movie resume points', current.resumePoints, incoming.resumePoints],
+    ['Dismissed gaps', current.dismissedGaps, incoming.dismissedGaps],
   ];
   return (
     <table className="table">

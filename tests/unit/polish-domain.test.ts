@@ -498,6 +498,22 @@ describe('§3.10 Markdown export', () => {
     expect(g!.content).toContain('\\# not a heading');
     expect(g!.content).toContain('recommended_by:');
   });
+  it('2.4: highlights are exported only when opted in, and spoiler highlights only with spoilers', () => {
+    const it2 = item('Piranesi', {
+      highlights: [
+        { text: 'The Beauty of the House\nis immeasurable', location: 'Page 5', spoiler: false },
+        { text: 'The Other is', location: null, spoiler: true },
+      ],
+    });
+    const [off] = buildMarkdownExport([it2], opts);
+    expect(off!.content).not.toContain('Highlights');
+    const [on] = buildMarkdownExport([it2], { ...opts, includeHighlights: true });
+    expect(on!.content).toContain('## Highlights');
+    expect(on!.content).toContain('> The Beauty of the House\n> is immeasurable\n>\n> — Page 5');
+    expect(on!.content).not.toContain('The Other is');
+    const [all] = buildMarkdownExport([it2], { ...opts, includeHighlights: true, includeSpoilers: true });
+    expect(all!.content).toContain('> The Other is');
+  });
   it('builds one folder per type, or one combined file, without colliding', () => {
     const files = buildMarkdownExport(
       [item('A'), item('a'), { ...item('Game'), type: 'game' }],

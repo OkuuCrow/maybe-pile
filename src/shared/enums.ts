@@ -82,6 +82,7 @@ export const PROGRESS_KINDS = [
   'audio', // audiobook minutes listened
   'episode', // tv episode watched/unwatched
   'season', // tv bulk season / "up to here" action
+  'position', // 2.4: movie resume point in seconds (value NULL = cleared)
 ] as const;
 export type ProgressKind = (typeof PROGRESS_KINDS)[number];
 
@@ -94,6 +95,8 @@ export const SORT_FIELDS = [
   'releaseDate',
   'progress',
   'favorite',
+  /* 2.4 §1: sort by one sub-rating aspect (LibraryQuery.aspectId). */
+  'aspect',
 ] as const;
 export type SortField = (typeof SORT_FIELDS)[number];
 

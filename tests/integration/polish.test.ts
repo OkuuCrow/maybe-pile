@@ -86,7 +86,8 @@ describe('migration v8', () => {
         'INSERT INTO settings (key, value) VALUES (\'interface\', \'{"level":"full","density":"comfortable","firstRunDone":true}\')',
       );
       const r = migrate(db);
-      expect(r).toMatchObject({ from: 7, to: LATEST_SCHEMA_VERSION, applied: [8] });
+      expect(r).toMatchObject({ from: 7, to: LATEST_SCHEMA_VERSION });
+      expect(r.applied[0]).toBe(8);
       for (const tbl of ['drop_reasons', 'item_drop_reasons', 'item_drop_notes', 'waiting_flags'])
         expect(db.get('SELECT 1 AS x FROM sqlite_master WHERE name = ?', [tbl]), tbl).toBeTruthy();
       expect(db.get<{ n: number }>('SELECT count(*) AS n FROM drop_reasons')?.n).toBe(5);
@@ -166,7 +167,7 @@ describe('migration v8', () => {
         'comfortable',
       );
       migrate(db);
-      expect(db.get<{ v: number }>('SELECT max(version) AS v FROM schema_migrations')?.v).toBe(8);
+      expect(db.get<{ v: number }>('SELECT max(version) AS v FROM schema_migrations')?.v).toBe(LATEST_SCHEMA_VERSION);
     } finally {
       db.close();
       t.cleanup();
@@ -499,7 +500,7 @@ describe('Polish Pack features', () => {
     env.p.polish.setItemDrop([d.id], [custom?.id ?? ''], 'crashes');
     const envl = buildJsonExport(env.db, '2.3.0', new Date('2025-03-10T00:00:00Z'));
     expect(envl.formatVersion).toBe(EXPORT_FORMAT_VERSION);
-    expect(EXPORT_FORMAT_VERSION).toBe(5);
+    expect(EXPORT_FORMAT_VERSION).toBeGreaterThanOrEqual(5);
     expect(ExportEnvelopeSchema.safeParse(envl).success).toBe(true);
     const sec = Pack23SectionSchema.parse(exportPack23(env.db));
     const target = makeEnv();
