@@ -101,3 +101,15 @@ These are measured in jsdom with fake data (the real Electron flow is exercised 
   Gaps panel and Review gaps, Airing this week, the Tag manager, Settings → Keyboard and the random
   highlight card. They are all findable from the omnibox with the “Turn on Full mode” hint.
 - Simple Mode's click/keystroke budgets are unchanged (tests pass).
+
+## 2.5 visual pass
+
+- Simple Home gets the time-aware **greeting**, on by default and switchable under Settings →
+  Appearance → More appearance options. It also gets the **Quick add** bar, which is the same
+  omnibox as before plus type chips (Movie · Show · Anime · Game · Book) that open the Library
+  filtered to that type.
+- Settings → Appearance in Simple Mode shows **Theme, Accent and Motion** at the top. Everything
+  else (Celebrations, Illustrations, Paper texture, Greeting, text, density, corners, backdrops)
+  is under **More appearance options**.
+- Illustrations appear in empty states in both modes. The card dog-ear is Full mode only.
+- Home now renders after settings load, so Simple users never see the Full dashboard flash first.

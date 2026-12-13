@@ -90,7 +90,9 @@ export function GapsReviewPage() {
     <div className="page gaps-review">
       <h1>Review gaps</h1>
       {items.length === 0 ? (
-        <EmptyState title="No gaps to review">Every show, anime and series you track is caught up.</EmptyState>
+        <EmptyState art="caughtUp" title="No gaps to review">
+          Every show, anime and series you track is caught up. Enjoy the quiet.
+        </EmptyState>
       ) : (
         <>
           <p className="muted">

@@ -5,11 +5,13 @@ import type { UserSafeError } from '../../shared/result';
 import { ratingLabel } from '../../domain/rating';
 import { statusLabel, typeLabel } from '../app/strings';
 import { IconAlert, IconInfo, StatusIcon, TypeIcon } from './Icons';
+import { Illustration, type IllustrationKind } from './Illustration';
 
 /** Status = icon + text + color (never color alone). */
 export function StatusBadge({ status }: { status: Status }) {
   return (
-    <span className={`status-badge status-${status}`}>
+    // Keyed by status so a change re-mounts it: the chip cross-fades with a tiny pop (look.css).
+    <span key={status} className={`status-badge status-${status}`}>
       <StatusIcon status={status} />
       <span>{statusLabel(status)}</span>
     </span>
@@ -18,7 +20,7 @@ export function StatusBadge({ status }: { status: Status }) {
 
 export function TypeBadge({ type }: { type: MediaType }) {
   return (
-    <span className="type-badge">
+    <span className="type-badge" data-type={type}>
       <TypeIcon type={type} />
       <span>{typeLabel(type)}</span>
     </span>
@@ -38,7 +40,11 @@ export function ProgressBar({ percent, label }: { percent: number | null; label:
         aria-valuetext={label}
         aria-label="Progress"
       >
-        <div className="progress-fill" style={{ width: `${Math.max(0, Math.min(100, percent))}%` }} />
+        {/* scaleX instead of width: the bar eases to its new value without layout work. */}
+        <div
+          className="progress-fill"
+          style={{ transform: `scaleX(${Math.max(0, Math.min(100, percent)) / 100})` }}
+        />
       </div>
       <p className="progress-text">{label}</p>
     </div>
@@ -115,16 +121,32 @@ export function EmptyState({
   title,
   children,
   action,
+  art,
 }: {
   title: string;
   children?: ReactNode;
   action?: ReactNode;
+  /** 2.5: an original spot illustration (hidden when Illustrations is off). */
+  art?: IllustrationKind;
 }) {
   return (
     <div className="empty-state">
+      {art && <Illustration kind={art} className="empty-state-art" />}
       <h2>{title}</h2>
       {children && <p>{children}</p>}
       {action}
+    </div>
+  );
+}
+
+/** Skeleton rows while a list loads (shimmer only with Full motion; stops when content arrives). */
+export function Skeleton({ rows = 3, label = 'Loading…' }: { rows?: number; label?: string }) {
+  return (
+    <div className="skeleton" role="status" aria-live="polite">
+      <span className="visually-hidden">{label}</span>
+      {Array.from({ length: rows }, (_, i) => (
+        <span key={i} className="skeleton-row" aria-hidden="true" />
+      ))}
     </div>
   );
 }

@@ -7,7 +7,7 @@ Both are customised in Settings (Appearance, Layout), stored in the library data
 ```json
 {
   "format": "maybepile-theme",
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "name": "Ocean",
   "tokens": {
     "colorScheme": "light",
@@ -27,7 +27,7 @@ Complete, valid examples: [`examples/ocean.mptheme.json`](../examples/ocean.mpth
 | Field | Type / allowed values | CSS custom property |
 | --- | --- | --- |
 | `format` | `"maybepile-theme"` | — |
-| `schemaVersion` | `2` (version-1 files are converted on import, with a note) | — |
+| `schemaVersion` | `3` (version-2 files import unchanged with derived 2.5 tokens; version-1 files are converted, with a note) | — |
 | `name` | 1–60 characters | — |
 | `tokens.colorScheme` | `"light"` \| `"dark"` | `color-scheme` |
 | `tokens.colors.bg` | hex colour | `--mp-bg` (page background) |
@@ -62,7 +62,7 @@ Hex colours must be `#RRGGBB` or `#RRGGBBAA`. Named colours, `rgb()`, `url()` an
 - `schemaVersion` greater than the app supports gives a clear "update Maybe Pile" error. Missing or wrong types give an error with the JSON path.
 - Values are applied with `document.documentElement.style.setProperty(name, value)`, where `name` comes only from the fixed token table in `src/domain/themes.ts`.
 - If the active custom theme becomes invalid, missing or corrupt, the app falls back to **Pile Light** and shows a notice.
-- Contrast: the editor checks 18 text/UI colour pairs against WCAG 2.2 AA (4.5:1 for text, 3:1 for focus ring and borders). It shows a non-blocking warning listing each failing pair and its ratio. Built-in themes pass every pair (tested).
+- Contrast: the editor checks 37 text/UI colour pairs (2.5) against WCAG 2.2 AA (4.5:1 for text, 3:1 for focus ring and borders). It shows a non-blocking warning listing each failing pair and its ratio. Built-in themes pass every pair (tested).
 
 ### Error examples
 
@@ -71,13 +71,14 @@ $.tokens.colors.bg: Colors must be hex values like #1A2B3C or #1A2B3CFF.
 $.tokens: Unknown key(s): script. Remove them.
 $.tokens.preferred.density: Invalid value. Allowed: "normal", "compact".
 $.tokens.fontScale: Too big: expected number to be <=1.5
-$.schemaVersion: This theme uses format version 3, but this app supports up to 2. Update Maybe Pile to import it.
+$.schemaVersion: This theme uses format version 4, but this app supports up to 3. Update Maybe Pile to import it.
+$.name: Theme names cannot contain markup, links or control characters.
 $: File is not valid JSON.
 ```
 
 ### Built-in themes
 
-**Pile Light**, **Pile Dark** and **System** (follows the OS setting live via `prefers-color-scheme`). Built-ins are read-only: duplicate one to customise it. **Reset themes** switches back to System and can optionally delete all custom themes, after confirmation.
+**Pile Light**, **Pile Dark**, **System** (follows the OS setting live via `prefers-color-scheme`), and since 2.5 **High Contrast Light** and **High Contrast Dark**. The 2.5 palettes, tokens and schema v3 are described in [themes.md](themes.md). Built-ins are read-only: duplicate one to customise it. **Reset themes** switches back to System and can optionally delete all custom themes, after confirmation.
 
 ## Layout files (`*.mplayout.json`)
 

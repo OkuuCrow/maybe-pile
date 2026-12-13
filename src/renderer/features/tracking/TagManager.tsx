@@ -116,7 +116,7 @@ export function TagManagerPage() {
       {!tags ? (
         <Loading />
       ) : tags.length === 0 ? (
-        <EmptyState title={debounced ? 'No matching tags' : 'No tags yet'}>
+        <EmptyState art={debounced ? 'search' : 'library'} title={debounced ? 'No matching tags' : 'No tags yet'}>
           {debounced ? 'Try a different search.' : 'Add tags to items and they appear here.'}
         </EmptyState>
       ) : (

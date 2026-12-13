@@ -295,3 +295,31 @@ only). **Not done here:** a hands-on pass in a running window on Windows (Electr
 Device Guard on this machine; the e2e suite ran in the Linux container instead), macOS and Linux
 packages for 2.4.0, a screen-reader pass, and the closed-app "Episode aired" reminder on a real OS
 scheduler (covered by the engine tests with an injected clock).
+
+## 2.5.0 (2026-12-13)
+
+| Check | Where | Result |
+| --- | --- | --- |
+| `npm run lint` (ESLint + stylelint with the new color/duration/easing token rules) | Windows 11, Node 27 | pass, 0 warnings |
+| `npm run typecheck` | Windows 11 | pass |
+| `npx vitest run` | Windows 11 | 38 files passed, 1 skipped; **1183 tests passed**, 2 skipped |
+| `npm run build` | Windows 11 | pass |
+| `npx playwright test` (smoke, Simple Mode, Pack 2, layout + axe, startup, visual) | Debian 12 container + xvfb | **6 passed**, after fixes for the failures below |
+| Contrast, every built-in theme × accent × 37 pairs | unit test + `scripts/contrast-report.ts` | pass; tightest pair 3.44:1 (needs 3:1) |
+| Font payload | unit test | 179.8 KB (budget 350 KB) |
+| Network requests during the visual run | e2e | none |
+| Frame times (page transition, Pick reveal, status change) | e2e, xvfb software rendering | p95 ≤ 16.8 ms |
+| Startup median to h1 / FCP | e2e, same container | 2.4: 411 / 176 ms; 2.5: 406–426 / 144–148 ms |
+
+Failures found and fixed during the run:
+- the toast timer was still animating during the idle check;
+- axe measured the Add dialog mid-fade;
+- the smoke test expected the old dark background;
+- grid cards: the link shrink-wrapped short text, and Compact clipped wrapped progress lines.
+
+**Not done here:**
+- a screen-reader pass;
+- a 200% zoom or 320 px reflow walkthrough of the new Home;
+- a Windows or macOS window (Device Guard blocks Electron here);
+- idle CPU percentage;
+- a pixel-diff baseline (screenshots were reviewed by eye).

@@ -140,3 +140,41 @@ rating. All appear in the `?` overlay and never fire while typing.
   `tests/e2e/layout.spec.ts`. That run found that the resume ±minutes buttons had accessible names
   without their visible text (label-content-name-mismatch); fixed by dropping the extra `aria-label`.
 - **Not done:** a manual screen-reader pass.
+
+## 2.5 visual pass
+
+- **Contrast:** every built-in theme × accent passes all 37 pairs in `CONTRAST_PAIRS` (text
+  4.5:1; UI, borders, focus and media accents 3:1). This is tested in `tests/unit/look.test.ts`;
+  measured ratios are in design-language.md. Density changes sizes only, so the results hold for
+  Compact, Normal and Spacious.
+- **High Contrast Light/Dark:** new built-in themes with solid borders, no shadows, no paper
+  texture and no decorative motion.
+- **Color vision:** simulated protanopia, deuteranopia and tritanopia (Machado 2009). The heatmap
+  scale stays monotonic, and status colors stay at least 3:1 against the surface. Status and
+  media chips always carry their own icon and text.
+- **Motion:** Settings → Appearance → Motion (Match my computer / Full / Reduced / Off).
+  - Reduced uses short fades only; Off makes every change instant.
+  - Nothing flashes, there is no parallax, and nothing loops except loading indicators while
+    loading.
+  - The focus ring is never animated. Animations pause while the window is hidden.
+- **Screen readers:**
+  - Pick for Me results are in the live region from the first frame; the flip is CSS only.
+  - The completion flourish is `aria-hidden`; the toast or live region already announces the
+    change.
+  - Illustrations are `aria-hidden` with the meaning in the text.
+- **Toasts:** they pause while hovered or focused and are never dismissed while focused.
+  Polite and assertive announcement is unchanged.
+- **Fonts:**
+  - The dyslexia-friendly font also replaces the serif headings.
+  - Text size and the 12 px floor are unchanged.
+  - Fallback stacks keep the app usable if a bundled font fails.
+- **Tested:**
+  - axe-core in jsdom on Home (Simple and Full), Settings → Appearance, the empty Library and
+    Pick for Me (`tests/ui/look.test.tsx`).
+  - The real-renderer axe/targets/overflow run in `tests/e2e/layout.spec.ts`. That run caught axe
+    measuring the Add dialog mid-fade (13 color-contrast nodes). The spec now waits for finite
+    animations to settle before running axe; the settled dialog passes.
+- **Not done:**
+  - a manual screen-reader pass;
+  - a manual 200%-zoom and 320 px reflow walkthrough of the new Home. The existing e2e overflow
+    checks still pass at the sizes they cover.

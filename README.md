@@ -105,6 +105,24 @@ Press `?` at any time for keyboard shortcuts; change them in Settings → **Keyb
 (Wikipedia) and game covers (Steam) were added with “Use my own image”. All cover art © its
 respective owners, shown only to illustrate the app.</sub>
 
+## What's new in 2.5
+
+A visual pass called **paper and ink**:
+- warm paper backgrounds, a plum accent and marigold highlights;
+- bundled **Fraunces** headings and **Figtree** text, with no network fonts;
+- a small "stacked cards" motif in empty states and on cards;
+- a time-aware greeting with **Quick add** on Home.
+
+Settings → Appearance gains:
+- **Accent** (Plum, Teal, Marigold, Ink, Berry);
+- **Motion** (Match my computer / Full / Reduced / Off);
+- **High Contrast Light/Dark** themes;
+- switches for celebrations, illustrations, paper texture and the greeting.
+
+Every built-in theme and accent pair is contrast-tested. Theme files are now schema v3, and v2
+files still import. See [docs/design-language.md](docs/design-language.md) and
+[docs/themes.md](docs/themes.md).
+
 ## What's new in 2.4
 
 Richer tracking: **sub-ratings** (rate story, visuals… alongside the overall rating), **highlights**

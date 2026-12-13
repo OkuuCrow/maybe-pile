@@ -23,12 +23,6 @@ html[data-letter-spacing='wider'] body {
 html[data-level='simple']:not([data-density='compact']) .button {
   min-height: var(--control-h-comfy);
 }
-@media (prefers-reduced-motion: reduce) {
-  .item-backdrop,
-  .switch-thumb {
-    transition: none !important;
-  }
-}
 
 /* ---------- toggles ---------- */
 .toggle-row {
@@ -69,14 +63,14 @@ html[data-level='simple']:not([data-density='compact']) .button {
   height: 14px;
   border-radius: var(--radius-round);
   background: var(--mp-text-muted);
-  transition: left 120ms;
+  transition: transform var(--dur-quick) var(--ease-standard);
 }
 .switch-on .switch-track {
   background: var(--mp-accent);
   border-color: var(--mp-accent);
 }
 .switch-on .switch-thumb {
-  left: 20px;
+  transform: translateX(18px);
   background: var(--mp-on-accent);
 }
 .switch-state {

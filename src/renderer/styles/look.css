@@ -1,0 +1,839 @@
+/*
+ * 2.5 visual pass — "paper and ink". Loaded last; tokens only (stylelint maybe-pile/use-tokens).
+ * Fun comes from color, type, illustration, microcopy and motion — not from big radii or
+ * heavy shadows. Corner style (Square/Slight/Round) and density keep working because every
+ * radius/size here is a token. Motion obeys <html data-motion|data-decorative|data-celebrate>
+ * (app/motion.ts); durations collapse to short fades (Reduced) or 0 (Off) in tokens.css.
+ * Only transform and opacity are animated.
+ */
+
+/* ================================================================ type */
+body {
+  font-family: var(--font-ui);
+}
+h1,
+h2,
+h3,
+.greeting-title,
+.dialog-header h2,
+.empty-state h2,
+.pick-title {
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-variation);
+  font-weight: var(--display-weight);
+  line-height: var(--leading-tight);
+  letter-spacing: -0.005em;
+}
+h1 {
+  font-size: var(--text-h1);
+}
+h2 {
+  font-size: var(--text-h2);
+}
+h3 {
+  font-size: var(--text-h3);
+}
+/* Small UI headings stay in the sans for legibility at small sizes. */
+.item-card .item-title,
+.palette-group,
+legend {
+  font-family: var(--font-ui);
+}
+.mono,
+.stat-value,
+.progress-text,
+time {
+  font-variant-numeric: tabular-nums;
+}
+.mono {
+  font-family: var(--font-mono);
+}
+/* Dyslexia-friendly font and the user's font choice override the serif headings cleanly. */
+html[data-font='dyslexic'] h1,
+html[data-font='dyslexic'] h2,
+html[data-font='dyslexic'] h3,
+html[data-font='dyslexic'] .greeting-title,
+html[data-font='dyslexic'] .dialog-header h2,
+html[data-font='dyslexic'] .empty-state h2,
+html[data-font='dyslexic'] .pick-title {
+  font-family: inherit;
+  font-variation-settings: normal;
+}
+/* Comfortable reading column on content-heavy text. */
+.notes-text,
+.markdown-body,
+.empty-state p,
+.whats-new-body {
+  max-width: var(--measure);
+}
+
+/* ================================================================ paper texture */
+html[data-texture='on'] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image: url('../assets/paper-grain.svg');
+  background-size: 160px 160px;
+  opacity: var(--grain-opacity);
+}
+html[data-scheme='dark'][data-texture='on'] body::before {
+  filter: invert(1);
+}
+#root {
+  position: relative;
+  z-index: 1;
+}
+
+/* ================================================================ shell */
+.app-header {
+  background: var(--mp-bg);
+  border-bottom: 1px solid var(--mp-divider);
+}
+.brand-name {
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-variation);
+  font-weight: var(--display-weight);
+  letter-spacing: -0.01em;
+}
+.brand-mark {
+  color: var(--mp-accent);
+}
+/* Active nav: tint + marker + weight (never color alone). */
+.nav-link,
+.nav-current {
+  position: relative;
+}
+.nav-link:hover {
+  background: var(--mp-surface-alt);
+}
+.nav-current {
+  background: var(--mp-accent-subtle);
+  border-color: transparent;
+  color: var(--mp-text);
+}
+.nav-current::after {
+  content: '';
+  position: absolute;
+  left: var(--space-1);
+  right: var(--space-1);
+  bottom: 2px;
+  height: 2px;
+  background: var(--mp-accent);
+  border-radius: var(--radius-xs);
+}
+.settings-nav .nav-current::after,
+.nav-more-list .nav-current::after {
+  left: 2px;
+  right: auto;
+  top: var(--space-1);
+  bottom: var(--space-1);
+  width: 3px;
+  height: auto;
+}
+
+/* ================================================================ page transitions */
+@keyframes mp-view-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.view {
+  animation: mp-view-in var(--dur-base) var(--ease-enter) both;
+}
+html[data-motion='off'] .view {
+  animation: none;
+}
+
+/* ================================================================ surfaces, cards */
+.card,
+.item-card,
+.dashboard-card {
+  background: var(--mp-surface);
+  border: 1px solid var(--mp-divider);
+  box-shadow: var(--elevation-card);
+}
+.item-card {
+  transition:
+    transform var(--dur-quick) var(--ease-standard),
+    box-shadow var(--dur-quick) var(--ease-standard);
+}
+.item-card:hover,
+.item-card:focus-within {
+  transform: translateY(var(--lift));
+  box-shadow: var(--elevation-lift);
+}
+/* Spine stripe keyed to media type (decorative: the type is always shown as text + icon). */
+.item-card[data-type]::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--spine-w);
+  background: var(--spine, var(--mp-divider));
+  z-index: 1;
+}
+[data-type='movie'] {
+  --spine: var(--mp-media-movie);
+}
+[data-type='tv'] {
+  --spine: var(--mp-media-tv);
+}
+[data-type='anime'] {
+  --spine: var(--mp-media-anime);
+}
+[data-type='game'] {
+  --spine: var(--mp-media-game);
+}
+[data-type='book'] {
+  --spine: var(--mp-media-book);
+}
+.type-badge[data-type] svg,
+.type-chip[data-type] svg {
+  color: var(--spine);
+}
+/* Dog-ear corner on cards (Full mode only; Compact drops decoration first). */
+html[data-level='full']:not([data-density='compact']) .item-card-grid::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--dog-ear);
+  height: var(--dog-ear);
+  background: linear-gradient(225deg, var(--mp-bg) 50%, var(--mp-divider) 50%);
+  pointer-events: none;
+  z-index: 1;
+}
+/* Collections (lists) hint "a pile of things" with two offset paper layers. */
+html:not([data-density='compact']) .collection-card {
+  box-shadow: var(--elevation-stack);
+  margin-right: var(--space-1);
+}
+html[data-density='compact'] .item-card,
+html[data-density='compact'] .card {
+  box-shadow: none;
+}
+
+/* ================================================================ controls */
+.button {
+  transition: transform var(--dur-instant) var(--ease-standard);
+}
+.button:active:not(:disabled) {
+  transform: translateY(var(--press));
+}
+.button-primary:hover:not(:disabled) {
+  background: var(--mp-accent-hover);
+  border-color: var(--mp-accent-hover);
+  filter: none;
+}
+.input,
+select.input,
+textarea.input {
+  background: var(--mp-bg);
+}
+.input:hover:not(:disabled) {
+  border-color: var(--mp-text-muted);
+}
+.chip-choice[aria-pressed='true'],
+.chip-toggle[aria-pressed='true'] {
+  background: var(--mp-accent-subtle);
+  border-color: var(--mp-accent);
+}
+/* Focus ring appears instantly (never transitioned). */
+:focus-visible {
+  transition: none;
+}
+.tab[aria-selected='true'] {
+  background: var(--mp-surface);
+  border-color: var(--mp-divider);
+  box-shadow: inset 0 2px 0 var(--mp-accent);
+}
+kbd {
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  padding: 0 var(--space-1);
+  border: 1px solid var(--mp-border);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-xs);
+  background: var(--mp-surface);
+}
+
+/* ================================================================ status, progress, rating */
+@keyframes mp-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes mp-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.status-badge {
+  animation: mp-pop var(--dur-quick) var(--ease-spring-soft) both;
+}
+html[data-motion='reduced'] .status-badge {
+  animation-name: mp-fade-in;
+}
+.progress-track {
+  border-color: var(--mp-border);
+  background: var(--mp-surface-alt);
+}
+.progress-fill {
+  width: 100%;
+  transform-origin: left center;
+  transition: transform var(--dur-slow) var(--ease-standard);
+}
+.stars .star-on svg,
+.star-on {
+  animation: mp-pop var(--dur-quick) var(--ease-spring-soft) both;
+}
+
+/* ================================================================ dialogs, menus */
+@keyframes mp-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise-small)) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.dialog-backdrop {
+  animation: mp-fade-in var(--dur-quick) var(--ease-enter) both;
+}
+.dialog {
+  border-color: var(--mp-divider);
+  animation: mp-rise-in var(--dur-quick) var(--ease-enter) both;
+}
+.dialog-footer .button-primary {
+  order: 2;
+}
+.nav-more-list,
+.omnibox-list,
+.combobox-list,
+.palette-list {
+  animation: mp-rise-in var(--dur-instant) var(--ease-enter) both;
+}
+
+/* ================================================================ toasts */
+@keyframes mp-toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--rise));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes mp-timer {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+.toast {
+  position: relative;
+  overflow: hidden;
+  border-color: var(--mp-divider);
+  animation: mp-toast-in var(--dur-base) var(--ease-enter) both;
+}
+.toast-timer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--mp-accent);
+  opacity: 0.6;
+  transform-origin: left center;
+  /* Not a motion-scaled duration: it shows the real auto-dismiss time. */
+  animation: mp-timer var(--toast-ttl) linear both;
+}
+.toast[data-paused='true'] .toast-timer {
+  animation-play-state: paused;
+}
+html[data-motion='off'] .toast-timer {
+  display: none;
+}
+
+/* ================================================================ empty states, illustrations */
+.empty-state {
+  border: 1px dashed var(--mp-divider);
+  background: var(--mp-surface);
+}
+.illustration {
+  display: block;
+  margin: 0 auto var(--space-2);
+  width: 120px;
+  height: auto;
+  max-width: 100%;
+}
+html[data-density='compact'] .illustration {
+  width: 84px;
+}
+html[data-illustrations='off'] .illustration {
+  display: none;
+}
+@keyframes mp-wiggle {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  30% {
+    transform: rotate(-3deg);
+  }
+  60% {
+    transform: rotate(2deg);
+  }
+}
+html[data-decorative='true'] .empty-state-art {
+  animation: mp-view-in var(--dur-slow) var(--ease-enter) both;
+}
+/* One small wiggle on hover only (never an idle loop). */
+html[data-decorative='true'] .empty-state:hover .empty-state-art {
+  animation: mp-wiggle var(--dur-slow) var(--ease-standard) 1;
+}
+.ill-paper {
+  fill: var(--mp-surface);
+}
+.ill-fold {
+  fill: var(--mp-surface-alt);
+}
+.ill-edge {
+  stroke: var(--mp-border);
+  stroke-width: 1.5;
+}
+.ill-accent {
+  fill: var(--mp-accent);
+}
+.ill-mark {
+  fill: var(--mp-highlight);
+}
+.ill-soft {
+  opacity: 0.6;
+}
+.ill-ink {
+  fill: var(--mp-text);
+}
+.ill-stroke {
+  stroke: var(--mp-text);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.ill-lines {
+  fill: var(--mp-divider);
+}
+.ill-clip {
+  stroke: var(--mp-text-muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.ill-shadow {
+  fill: var(--mp-divider);
+  opacity: 0.7;
+}
+.ill-glass {
+  fill: var(--mp-surface);
+}
+.ill-stroke-accent {
+  stroke: var(--mp-accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.ill-check {
+  stroke: var(--mp-on-highlight);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ill-warn {
+  fill: var(--mp-warning);
+}
+.ill-on-warn {
+  fill: var(--mp-surface);
+}
+.inline-empty {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+.inline-empty .illustration {
+  width: 72px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+/* ================================================================ skeleton */
+@keyframes mp-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+.skeleton {
+  display: grid;
+  gap: var(--space-2);
+}
+.skeleton-row {
+  display: block;
+  height: var(--row-h);
+  border-radius: var(--radius-sm);
+  background: var(--mp-surface-alt);
+}
+html[data-decorative='true'] .skeleton-row {
+  background: linear-gradient(90deg, var(--mp-surface-alt) 30%, var(--mp-surface) 50%, var(--mp-surface-alt) 70%);
+  background-size: 300% 100%;
+  /* Stops by itself when content arrives (the skeleton unmounts). */
+  animation: mp-shimmer var(--dur-shimmer) linear infinite;
+}
+
+/* ================================================================ home */
+.home-greeting {
+  margin: var(--space-2) 0 var(--space-3);
+}
+.greeting-title {
+  font-size: var(--text-display);
+  margin: 0;
+  color: var(--mp-text);
+}
+.greeting-line {
+  margin: var(--space-1) 0 0;
+  color: var(--mp-text-muted);
+}
+.home-greeting + .page-header h1 {
+  font-size: var(--text-h2);
+  color: var(--mp-text-muted);
+}
+.home-column {
+  max-width: 920px;
+  margin: 0 auto;
+}
+.quick-add {
+  max-width: 720px;
+  margin-bottom: var(--space-4);
+}
+.quick-add .input {
+  min-height: calc(var(--control-h) + var(--space-2));
+  background: var(--mp-surface);
+  box-shadow: var(--elevation-card);
+}
+.quick-add-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-1);
+}
+.quick-add-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.type-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.quick-add-hint {
+  font-size: var(--text-small);
+}
+
+/* ================================================================ lists: entrance stagger */
+@keyframes mp-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise-small));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+html[data-decorative='true'] .continue-row > li,
+html[data-decorative='true'] .upnext-list > li,
+html[data-decorative='true'] .mini-list > li {
+  animation: mp-item-in var(--dur-base) var(--ease-enter) both;
+}
+html[data-decorative='true'] :is(.continue-row, .upnext-list, .mini-list) > li:nth-child(2) {
+  animation-delay: var(--stagger);
+}
+html[data-decorative='true'] :is(.continue-row, .upnext-list, .mini-list) > li:nth-child(3) {
+  animation-delay: calc(var(--stagger) * 2);
+}
+html[data-decorative='true'] :is(.continue-row, .upnext-list, .mini-list) > li:nth-child(4) {
+  animation-delay: calc(var(--stagger) * 3);
+}
+html[data-decorative='true'] :is(.continue-row, .upnext-list, .mini-list) > li:nth-child(5) {
+  animation-delay: calc(var(--stagger) * 4);
+}
+html[data-decorative='true'] :is(.continue-row, .upnext-list, .mini-list) > li:nth-child(6) {
+  animation-delay: calc(var(--stagger) * 5);
+}
+html[data-decorative='true'] :is(.continue-row, .upnext-list, .mini-list) > li:nth-child(7) {
+  animation-delay: calc(var(--stagger) * 6);
+}
+html[data-decorative='true'] :is(.continue-row, .upnext-list, .mini-list) > li:nth-child(n + 8) {
+  animation-delay: calc(var(--stagger) * 7);
+}
+
+/* ================================================================ Pick for Me */
+.pick-idle {
+  text-align: center;
+  padding: var(--space-4) 0;
+}
+.pick-reveal {
+  position: relative;
+}
+.pick-shuffle {
+  display: none;
+}
+@keyframes mp-flip-in {
+  0% {
+    opacity: 0;
+    transform: perspective(800px) rotateY(80deg) translateY(var(--rise));
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes mp-shuffle {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--sx), -8px) rotate(var(--sr));
+  }
+}
+html[data-celebrate='true'] .pick-reveal {
+  /* Shuffle (320 ms) then flip (320 ms): 640 ms in total (budget ≤ 700 ms). */
+  animation: mp-flip-in var(--dur-slow) var(--ease-enter) var(--dur-slow) both;
+}
+html[data-celebrate='true'] .pick-shuffle {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+html[data-celebrate='true'] .pick-shuffle > span {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--mp-divider);
+  border-radius: var(--radius-md);
+  background: var(--mp-surface);
+  animation: mp-shuffle var(--dur-slow) var(--ease-standard) both;
+}
+html[data-celebrate='true'] .pick-shuffle > span:first-child {
+  --sx: -24px;
+  --sr: -6deg;
+}
+html[data-celebrate='true'] .pick-shuffle > span:last-child {
+  --sx: 24px;
+  --sr: 5deg;
+}
+html[data-motion='reduced'] .pick-reveal {
+  animation: mp-fade-in var(--dur-quick) var(--ease-enter) both;
+}
+
+/* ================================================================ celebration */
+.celebration {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--space-6) * 3);
+  width: 48px;
+  height: 48px;
+  margin-left: -24px;
+  pointer-events: none;
+  z-index: 300;
+}
+.celebration-disc {
+  fill: var(--mp-success);
+  animation: mp-pop var(--dur-base) var(--ease-spring-soft) both;
+}
+.celebration-tick {
+  stroke: var(--mp-surface);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 30;
+  stroke-dashoffset: 30;
+  animation: mp-draw var(--dur-slow) var(--ease-standard) var(--dur-instant) both;
+}
+@keyframes mp-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.celebration-check {
+  animation: mp-fade-out var(--dur-base) var(--ease-exit) calc(var(--dur-celebrate) - var(--dur-base)) both;
+}
+@keyframes mp-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+.confetti {
+  position: absolute;
+  left: 22px;
+  top: 22px;
+  width: 6px;
+  height: 9px;
+  border-radius: var(--radius-xs);
+  opacity: 0;
+  animation: mp-confetti var(--dur-celebrate) var(--ease-exit) var(--delay) both;
+}
+.confetti-0 {
+  background: var(--mp-accent);
+}
+.confetti-1 {
+  background: var(--mp-highlight);
+}
+.confetti-2 {
+  background: var(--mp-media-tv);
+}
+@keyframes mp-confetti {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) rotate(var(--rot));
+  }
+}
+
+/* ================================================================ heatmap / stats */
+@keyframes mp-cell-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+html[data-decorative='true'] .heatmap-cell {
+  animation: mp-cell-in var(--dur-base) var(--ease-enter) both;
+}
+
+/* ================================================================ settings: accent swatches */
+.accent-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.accent-option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.accent-swatch {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--mp-border);
+  border-radius: var(--radius-round);
+  overflow: hidden;
+}
+.accent-swatch > span {
+  flex: 1;
+}
+.more-options > summary {
+  cursor: pointer;
+  margin: var(--space-3) 0;
+  font-weight: 600;
+}
+
+/* ================================================================ theme switch */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--dur-quick);
+  animation-timing-function: var(--ease-standard);
+}
+
+/* ================================================================ global motion switches */
+/* Off: nothing non-essential moves; the spinner stays as a static ring next to "Loading…". */
+html[data-motion='off'] *,
+html[data-motion='off'] *::before,
+html[data-motion='off'] *::after {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+html[data-motion='reduced'] * {
+  scroll-behavior: auto !important;
+}
+/* Window hidden/minimized: pause everything (idle CPU ≈ 0). */
+html[data-hidden='true'] *,
+html[data-hidden='true'] *::before,
+html[data-hidden='true'] *::after {
+  animation-play-state: paused !important;
+}
+/* No decorative motion at all in Reduced/Off, Compact, High Contrast, Reduce effects. */
+html[data-decorative='false'] .empty-state-art,
+html[data-decorative='false'] .heatmap-cell {
+  animation: none;
+}
+
+/* ================================================================ high contrast / forced colors */
+html[data-contrast='high'] .card,
+html[data-contrast='high'] .item-card,
+html[data-contrast='high'] .dialog,
+html[data-contrast='high'] .toast,
+html[data-contrast='high'] .empty-state {
+  border-color: var(--mp-border);
+}
+html[data-contrast='high'] .item-card-grid::after {
+  display: none;
+}
+@media (forced-colors: active) {
+  .item-card[data-type]::before,
+  .toast-timer,
+  .celebration,
+  body::before {
+    display: none;
+  }
+  .nav-current::after {
+    background: Highlight;
+  }
+}

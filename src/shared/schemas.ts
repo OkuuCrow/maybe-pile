@@ -27,6 +27,7 @@ import {
 import { isValidIsoDate, isValidPartialDate } from '../domain/dates';
 import { NotificationSettingsSchema } from './notification-settings';
 import { CORNER_STYLES, DENSITIES } from '../domain/themes';
+import { ACCENTS, MOTION_PREFS } from '../domain/look';
 
 export const LIMITS = {
   title: 500,
@@ -675,6 +676,23 @@ export const PlaceSchema = z.strictObject({
   scrollY: z.number().int().min(0).max(10_000_000),
 });
 
+/* ---- 2.5 visual pass ---- */
+export const LookSettingsSchema = z.strictObject({
+  /** Accent palette for the built-in Pile themes (custom and High Contrast themes keep their own). */
+  accent: z.enum(ACCENTS),
+  /** Full / Reduced / Off; 'system' follows the OS prefers-reduced-motion (Reduced when set). */
+  motion: z.enum(MOTION_PREFS),
+  /** Paper-confetti "done" flourish and the Pick for Me shuffle (Full motion only). */
+  celebrations: z.boolean(),
+  /** Original spot illustrations in empty states, Pick for Me, first run. */
+  illustrations: z.boolean(),
+  /** Faint paper grain on large surfaces (always off in High Contrast and Reduce effects). */
+  paperTexture: z.boolean(),
+  /** Time-aware Home greeting (on by default in Simple and Full mode). */
+  greeting: z.boolean(),
+});
+export type LookSettings = z.infer<typeof LookSettingsSchema>;
+
 export const AppSettingsSchema = z.strictObject({
   activeThemeId: z.string().min(1).max(80),
   region: RegionSchema,
@@ -737,6 +755,8 @@ export const AppSettingsSchema = z.strictObject({
   /* ---- 2.4 ---- */
   tracking: TrackingSettingsSchema,
   shortcuts: ShortcutSettingsSchema,
+  /* ---- 2.5 ---- */
+  look: LookSettingsSchema,
   /** Window geometry is written by main only (validated against current displays on restore). */
   window: z
     .strictObject({

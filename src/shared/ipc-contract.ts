@@ -447,6 +447,8 @@ export interface ActiveThemeView {
   dark: ThemeTokens;
   followSystem: boolean;
   notice: string | null;
+  /** 2.5: a High Contrast built-in is active (paper texture, card shadows, decorative motion off). */
+  highContrast?: boolean;
 }
 
 export type CreateResultView =

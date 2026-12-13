@@ -5,6 +5,8 @@ import { S } from './strings';
 import { ToastProvider, useToast } from './toast';
 import { useCommandKeys } from './keymap';
 import { ShortcutsOverlay } from './ShortcutsOverlay';
+import { useLookAttributes } from './motion';
+import { CelebrationHost } from '../features/look/Celebration';
 import { Dialog } from '../components/Dialog';
 import { Notice } from '../components/Bits';
 import { IconGear, IconGrid, IconHome, IconList, IconPlus, IconSearch, IconStack } from '../components/Icons';
@@ -69,6 +71,7 @@ function Shell() {
   const mainRef = useRef<HTMLElement>(null);
   const [omniOpen, setOmniOpen] = useState(false);
   useAppearanceAttributes();
+  useLookAttributes();
   useThemeSchedule();
   useRestorePlace();
   const simple = app.level === 'simple';
@@ -344,30 +347,33 @@ function Shell() {
         <RatingPromptHost />
         <DropReasonHost />
         <LimitNoticeHost />
-        {app.route.name === 'dashboard' && (simple ? <SimpleHome /> : <Dashboard />)}
-        {app.route.name === 'trash' && <TrashPage />}
-        {app.route.name === 'changes' && <ChangesPage />}
-        {app.route.name === 'wall' && <WallPage />}
-        {app.route.name === 'triage' && <TriagePage />}
-        {app.route.name === 'people' && <PeoplePage />}
-        {app.route.name === 'weekend' && <WeekendPage />}
-        {app.route.name === 'whats-new' && <WhatsNewPage />}
-        {app.route.name === 'library' && <Library />}
-        {app.route.name === 'item' && <ItemPage id={app.route.id} key={app.route.id} />}
-        {app.route.name === 'settings' && <Settings tab={app.route.tab} />}
-        {app.route.name === 'pick' && <PickPage />}
-        {app.route.name === 'health' && <HealthPage />}
-        {app.route.name === 'lists' && <ListsPage />}
-        {app.route.name === 'list' && <ListDetailPage id={app.route.id} key={app.route.id} />}
-        {app.route.name === 'stats' && <StatsPage />}
-        {app.route.name === 'goals' && <GoalsPage />}
-        {app.route.name === 'upcoming' && <UpcomingPage />}
-        {app.route.name === 'pile' && <PilePage />}
-        {app.route.name === 'import' && <ImportPage tab={app.route.tab} />}
-        {app.route.name === 'highlights' && <HighlightsPage />}
-        {app.route.name === 'airing' && <AiringPage />}
-        {app.route.name === 'gaps' && <GapsReviewPage />}
-        {app.route.name === 'tags' && <TagManagerPage />}
+        {/* 2.5: keyed by view name so a new screen fades/rises in; tabs inside a screen don't re-animate. */}
+        <div className="view" key={app.route.name}>
+          {app.route.name === 'dashboard' && app.settings && (simple ? <SimpleHome /> : <Dashboard />)}
+          {app.route.name === 'trash' && <TrashPage />}
+          {app.route.name === 'changes' && <ChangesPage />}
+          {app.route.name === 'wall' && <WallPage />}
+          {app.route.name === 'triage' && <TriagePage />}
+          {app.route.name === 'people' && <PeoplePage />}
+          {app.route.name === 'weekend' && <WeekendPage />}
+          {app.route.name === 'whats-new' && <WhatsNewPage />}
+          {app.route.name === 'library' && <Library />}
+          {app.route.name === 'item' && <ItemPage id={app.route.id} key={app.route.id} />}
+          {app.route.name === 'settings' && <Settings tab={app.route.tab} />}
+          {app.route.name === 'pick' && <PickPage />}
+          {app.route.name === 'health' && <HealthPage />}
+          {app.route.name === 'lists' && <ListsPage />}
+          {app.route.name === 'list' && <ListDetailPage id={app.route.id} key={app.route.id} />}
+          {app.route.name === 'stats' && <StatsPage />}
+          {app.route.name === 'goals' && <GoalsPage />}
+          {app.route.name === 'upcoming' && <UpcomingPage />}
+          {app.route.name === 'pile' && <PilePage />}
+          {app.route.name === 'import' && <ImportPage tab={app.route.tab} />}
+          {app.route.name === 'highlights' && <HighlightsPage />}
+          {app.route.name === 'airing' && <AiringPage />}
+          {app.route.name === 'gaps' && <GapsReviewPage />}
+          {app.route.name === 'tags' && <TagManagerPage />}
+        </div>
       </main>
       {app.addOpen && <AddDialog onClose={app.closeAdd} />}
       {omniOpen && (
@@ -376,6 +382,7 @@ function Shell() {
         </Dialog>
       )}
       <FirstRun />
+      <CelebrationHost />
       {app.paletteOpen && <PaletteHost />}
       {app.captureOpen && !info?.readOnly && <QuickCapture onClose={() => app.setCaptureOpen(false)} />}
       {app.shortcutsOpen && <ShortcutsOverlay onClose={() => app.setShortcutsOpen(false)} />}

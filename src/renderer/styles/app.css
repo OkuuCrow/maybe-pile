@@ -3,29 +3,7 @@
  * --mp-* custom properties set by the theme engine (domain/themes.ts). The
  * defaults below are Pile Light so the first paint matches the built-in theme.
  */
-:root {
-  --mp-bg: #f6f5f2;
-  --mp-surface: #ffffff;
-  --mp-surface-alt: #eeece7;
-  --mp-text: #1c1b19;
-  --mp-text-muted: #57534b;
-  --mp-accent: #2f4fbf;
-  --mp-on-accent: #ffffff;
-  --mp-border: #8a857b;
-  --mp-focus: #1d4ed8;
-  --mp-status-planned: #4f5666;
-  --mp-status-in-progress: #1f5fa6;
-  --mp-status-completed: #276b2b;
-  --mp-status-on-hold: #8a5300;
-  --mp-status-dropped: #b42318;
-  --mp-success: #1e6b30;
-  --mp-warning: #8a5300;
-  --mp-danger: #b42318;
-  --mp-font-scale: 1;
-  --mp-font-family:
-    system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial, sans-serif;
-  color-scheme: light;
-}
+/* Theme color defaults (first paint = Pile Light) live in tokens.css with every other raw value. */
 
 *,
 *::before,
@@ -609,7 +587,7 @@ textarea.input {
   border: 2px solid var(--mp-border);
   border-top-color: var(--mp-accent);
   border-radius: var(--radius-round);
-  animation: spin 0.9s linear infinite;
+  animation: spin var(--dur-spin) linear infinite;
 }
 @keyframes spin {
   to {
@@ -667,7 +645,7 @@ code.path {
 .dialog-backdrop {
   position: fixed;
   inset: 0;
-  background: rgb(0 0 0 / 45%);
+  background: var(--scrim);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1426,16 +1404,7 @@ code.path {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
-  }
-}
+/* Reduced/Off motion is handled centrally in look.css (html[data-motion]). */
 
 @media (forced-colors: active) {
   .status-badge,
@@ -1524,12 +1493,6 @@ a.button {
 }
 
 /* ------------------------------------------------------------------ feature pack (1.2) */
-:root {
-  --mp-state-snoozed: #5b4b8a;
-  --mp-state-ignored: #57534b;
-  --mp-state-in-pile: #276b2b;
-  --mp-state-new: #1f5fa6;
-}
 
 .badge {
   display: inline-flex;
@@ -1691,28 +1654,28 @@ a.button {
   padding-left: 6px;
 }
 .list-color-slate {
-  border-left-color: #64748b;
+  border-left-color: var(--list-slate);
 }
 .list-color-blue {
-  border-left-color: #2563eb;
+  border-left-color: var(--list-blue);
 }
 .list-color-green {
-  border-left-color: #16a34a;
+  border-left-color: var(--list-green);
 }
 .list-color-amber {
-  border-left-color: #d97706;
+  border-left-color: var(--list-amber);
 }
 .list-color-red {
-  border-left-color: #dc2626;
+  border-left-color: var(--list-red);
 }
 .list-color-purple {
-  border-left-color: #7c3aed;
+  border-left-color: var(--list-purple);
 }
 .list-color-teal {
-  border-left-color: #0d9488;
+  border-left-color: var(--list-teal);
 }
 .list-color-pink {
-  border-left-color: #db2777;
+  border-left-color: var(--list-pink);
 }
 
 /* import review list */
@@ -1816,15 +1779,6 @@ a.button {
   flex: 1;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001ms !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
-  }
-}
 
 /* ======================================================================
  * Expansion Pack 2. All colors derive from theme tokens (color-mix), so
@@ -2086,11 +2040,6 @@ a.button {
   }
   .artwork-candidate-selected {
     outline-color: Highlight;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .artwork-blurred {
-    transition: none;
   }
 }
 

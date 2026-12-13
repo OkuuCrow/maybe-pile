@@ -10,6 +10,7 @@ import { importPack2 } from './pack2-portable';
 import { importPack21 } from './pack21-portable';
 import { importPack23 } from './pack23-portable';
 import { importPack24, pack24Counts } from './pack24-portable';
+import { importAppearance } from './pack25-portable';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -982,6 +983,7 @@ export class ImportService {
     if (env.data.pack21) importPack21(this.db, env.data.pack21, idMap, now);
     if (env.data.pack23) importPack23(this.db, env.data.pack23, idMap, now);
     if (env.data.pack24) importPack24(this.db, env.data.pack24, idMap, now);
+    if (env.data.appearance) importAppearance(this.db, env.data.appearance);
     const db = this.db;
     const existingThemes = listThemes(db);
     const takenNames = new Set(existingThemes.map((t) => t.name.toLowerCase()));

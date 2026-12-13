@@ -7,6 +7,7 @@ import { useApp } from '../../app/context';
 import { typeLabelPlural } from '../../app/strings';
 import { useToast } from '../../app/toast';
 import { IconArrowDown, IconArrowUp, IconClose, TypeIcon } from '../../components/Icons';
+import { Illustration } from '../../components/Illustration';
 
 export function UpNextWidget({ items }: { items: DashboardData['upNext'] }) {
   const app = useApp();
@@ -56,10 +57,13 @@ export function UpNextWidget({ items }: { items: DashboardData['upNext'] }) {
         </p>
       )}
       {list.length === 0 ? (
-        <p className="muted">
-          Your queue is empty. Use “Add to Up Next” on an item (or select items in the Library) to line up
-          what to start next.
-        </p>
+        <div className="inline-empty">
+          <Illustration kind="upNext" />
+          <p className="muted">
+            Your queue is empty. Use “Add to Up Next” on an item (or select items in the Library) to line
+            up what to start next.
+          </p>
+        </div>
       ) : (
         <ol className="upnext-list">
           {list.map((i, idx) => (

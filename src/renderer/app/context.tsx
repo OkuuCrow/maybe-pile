@@ -1,10 +1,11 @@
 /** Shared app state: route, settings, layouts, app info, data version (refetch trigger). */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { AppSettings, SettingsPatch } from '../../shared/schemas';
 import type { AppInfo, LayoutsView } from '../../shared/types';
 import type { ActiveThemeView } from '../../shared/ipc-contract';
 import { call, getApi } from './api';
 import { themeToCssVars } from '../../domain/themes';
+import { crossFade } from './crossfade';
 
 export type Route =
   | { name: 'dashboard' }
@@ -215,13 +216,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
       .catch(() => undefined);
   }, [themeTick]);
 
-  // Live theme application, following the OS when "System" is selected.
+  // Live theme application, following the OS when "System" is selected. The first paint
+  // applies instantly; later switches cross-fade quickly (2.5, honors the Motion setting).
+  const themeApplied = useRef(false);
   useEffect(() => {
     if (!theme) return;
     const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
-    applyTheme(theme, mq?.matches ?? false);
+    const run = (dark: boolean) => {
+      if (!themeApplied.current) {
+        themeApplied.current = true;
+        applyTheme(theme, dark);
+      } else crossFade(() => applyTheme(theme, dark));
+    };
+    run(mq?.matches ?? false);
     if (!theme.followSystem || !mq) return;
-    const onChange = (e: MediaQueryListEvent) => applyTheme(theme, e.matches);
+    const onChange = (e: MediaQueryListEvent) => run(e.matches);
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, [theme]);

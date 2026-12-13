@@ -97,7 +97,7 @@ export function UpcomingPage() {
       {q.loading && !q.data && <Loading />}
       {q.error && <ErrorBox error={q.error} onRetry={q.reload} />}
       {q.data && q.data.length === 0 && (
-        <EmptyState title="Nothing upcoming">
+        <EmptyState art="upNext" title="Nothing upcoming">
           Planned items with a future release date show up here.
         </EmptyState>
       )}

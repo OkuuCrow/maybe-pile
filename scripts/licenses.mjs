@@ -18,6 +18,44 @@ for (const name of SHIPPED) {
   if (file && existsSync(join(dir, file)))
     out.push('```', readFileSync(join(dir, file), 'utf8').trim(), '```', '');
 }
+// Bundled fonts (2.5 visual pass): WOFF2 subsets from the Fontsource npm packages
+// (@fontsource-variable/fraunces 5.3.2, @fontsource-variable/figtree 5.3.1), unmodified.
+const FONTS = [
+  {
+    name: 'Fraunces (variable: wght, SOFT)',
+    files: 'fraunces-latin-soft-normal.woff2, fraunces-latin-ext-soft-normal.woff2',
+    url: 'https://github.com/undercasetype/Fraunces',
+    license: 'src/renderer/assets/fonts/OFL-Fraunces.txt',
+  },
+  {
+    name: 'Figtree (variable: wght, normal + italic)',
+    files: 'figtree-latin(-ext)-wght-normal.woff2, figtree-latin(-ext)-wght-italic.woff2',
+    url: 'https://github.com/erikdkennedy/figtree',
+    license: 'src/renderer/assets/fonts/OFL-Figtree.txt',
+  },
+];
+for (const f of FONTS) {
+  out.push(
+    `## Font: ${f.name}`,
+    '',
+    'License: SIL Open Font License 1.1 (OFL-1.1)',
+    '',
+    `Project: ${f.url}`,
+    '',
+    `Files: ${f.files} (Latin and Latin Extended subsets, bundled locally; never fetched from the network)`,
+    '',
+    '```',
+    readFileSync(f.license, 'utf8').trim(),
+    '```',
+    '',
+  );
+}
+out.push(
+  '## Illustrations, icons and paper texture',
+  '',
+  'The spot illustrations (src/renderer/components/Illustration.tsx), icons and the paper-grain texture (src/renderer/assets/paper-grain.svg) were drawn for Maybe Pile and are covered by the project license.',
+  '',
+);
 out.push(
   '## Chromium, Node.js and their dependencies',
   '',

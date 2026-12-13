@@ -80,6 +80,7 @@ export function ListsPage() {
       {q.error && <ErrorBox error={q.error} onRetry={q.reload} />}
       {q.data && q.data.length === 0 && (
         <EmptyState
+          art="library"
           title="No lists yet"
           action={
             <button type="button" className="button button-primary" onClick={() => setEditing('new')}>
@@ -94,7 +95,7 @@ export function ListsPage() {
       {q.data && q.data.length > 0 && (
         <ol className="list-index">
           {q.data.map((l, i) => (
-            <li key={l.id} className="card list-row">
+            <li key={l.id} className="card list-row collection-card">
               <a href={`#/list/${l.id}`} className="list-link">
                 <ListBadge list={l} />
               </a>

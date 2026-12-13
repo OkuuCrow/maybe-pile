@@ -168,7 +168,9 @@ export function TriagePage() {
         {announce}
       </p>
       {!queue && <Loading />}
-      {queue && total === 0 && <EmptyState title="Nothing to review here" />}
+      {queue && total === 0 && <EmptyState art="caughtUp" title="Nothing to review here">
+          Nothing waiting. Enjoy the quiet.
+        </EmptyState>}
       {queue && total > 0 && (
         <p className="muted">
           {Math.min(pos, total)} of {total} reviewed

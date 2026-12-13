@@ -18,8 +18,13 @@ export const THEME_FORMAT = 'maybepile-theme';
  * Appearance settings: Corner style + Density). A theme may instead *tune* the token
  * scale within validated ranges (`tuning`) and *suggest* presets (`preferred`), which
  * the user can choose to apply when importing. v1 files are converted with warnings.
+ * v3 (2.5 visual pass): optional EXTRA_TOKENS (accent hover/subtle, marigold highlight, info,
+ * divider, media-type accents). Missing ones are derived from the closest v2 tokens
+ * (deriveExtra), so every v2 theme keeps working unchanged.
  */
-export const THEME_SCHEMA_VERSION = 2;
+export const THEME_SCHEMA_VERSION = 3;
+/** Versions accepted on import (v1 is converted; v2 files are valid v3 files without the 2.5 tokens). */
+export const THEME_SCHEMA_ACCEPTED = [1, 2, 3] as const;
 export const THEME_MAX_BYTES = 64 * 1024;
 
 export const COLOR_TOKENS = [
@@ -51,8 +56,53 @@ export type ColorToken = (typeof COLOR_TOKENS)[number];
  */
 export const STATE_TOKENS = ['snoozed', 'ignored', 'inPile', 'newItem'] as const;
 export type StateToken = (typeof STATE_TOKENS)[number];
-export type AnyColorToken = ColorToken | StateToken;
-export const ALL_COLOR_TOKENS: readonly AnyColorToken[] = [...COLOR_TOKENS, ...STATE_TOKENS];
+/**
+ * 2.5 tokens (theme schema v3). Optional so older themes stay valid; missing values are
+ * derived (deriveExtra). Media-type accents are decorative (spine stripes, chip icons,
+ * heatmap) and always paired with an icon and a text label.
+ */
+export const EXTRA_TOKENS = [
+  'accentHover',
+  'accentSubtle',
+  'highlight',
+  'onHighlight',
+  'info',
+  'divider',
+  'movie',
+  'tv',
+  'anime',
+  'game',
+  'book',
+] as const;
+export type ExtraToken = (typeof EXTRA_TOKENS)[number];
+export const MEDIA_ACCENT_TOKENS = ['movie', 'tv', 'anime', 'game', 'book'] as const;
+export type AnyColorToken = ColorToken | StateToken | ExtraToken;
+export const ALL_COLOR_TOKENS: readonly AnyColorToken[] = [...COLOR_TOKENS, ...STATE_TOKENS, ...EXTRA_TOKENS];
+
+/** Scheme defaults for the v3 tokens that are not derived from another token. */
+export const EXTRA_DEFAULTS: Record<
+  'light' | 'dark',
+  Pick<Record<ExtraToken, string>, 'highlight' | 'onHighlight' | (typeof MEDIA_ACCENT_TOKENS)[number]>
+> = {
+  light: {
+    highlight: '#E0A100',
+    onHighlight: '#26211D',
+    movie: '#A63A57',
+    tv: '#2A688B',
+    anime: '#7A4BAE',
+    game: '#3A7536',
+    book: '#946000',
+  },
+  dark: {
+    highlight: '#F0B93A',
+    onHighlight: '#1E1B19',
+    movie: '#F08FA8',
+    tv: '#7FC1E6',
+    anime: '#C3A3EE',
+    game: '#93CF8A',
+    book: '#E6B860',
+  },
+};
 
 export const STATE_DEFAULTS: Record<'light' | 'dark', Record<StateToken, string>> = {
   light: { snoozed: '#5B4B8A', ignored: '#57534B', inPile: '#276B2B', newItem: '#1F5FA6' },
@@ -129,17 +179,26 @@ export const DENSITY_METRICS = {
 /** Accessibility floors (hard): 24px targets (WCAG 2.2 2.5.8), 12px text. */
 export const MIN_TARGET_PX = 24;
 export const MIN_FONT_PX = 12;
-export const FONT_FAMILY_OPTIONS = ['system', 'humanist', 'serif', 'mono'] as const;
+/** 'pile' (2.5 default): bundled Figtree for UI + Fraunces for headings. The rest are system fonts. */
+export const FONT_FAMILY_OPTIONS = ['pile', 'system', 'humanist', 'serif', 'mono'] as const;
 export const FONT_SCALE_MIN = 0.85;
 export const FONT_SCALE_MAX = 1.5;
 
-/** Font stacks are a fixed allowlist of locally installed system fonts — no URLs. */
+/** Font stacks are a fixed allowlist of bundled or locally installed fonts — no URLs. */
 export const FONT_STACKS: Record<(typeof FONT_FAMILY_OPTIONS)[number], string> = {
+  pile: '"MP Figtree", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif',
   system: 'system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif',
   humanist: '"Seravek", "Gill Sans Nova", Ubuntu, Calibri, "DejaVu Sans", source-sans-pro, sans-serif',
   serif: '"Iowan Old Style", "Palatino Linotype", "URW Palladio L", P052, Georgia, serif',
   mono: 'ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, "DejaVu Sans Mono", monospace',
 };
+
+/** Heading/display stack: Fraunces only with the 'pile' pairing; other choices use their body stack. */
+export const DISPLAY_STACK_PILE =
+  '"MP Fraunces", "Iowan Old Style", "Palatino Linotype", "URW Palladio L", P052, Georgia, serif';
+export function displayStack(f: (typeof FONT_FAMILY_OPTIONS)[number]): string {
+  return f === 'pile' ? DISPLAY_STACK_PILE : FONT_STACKS[f];
+}
 
 const hexColor = z.string().regex(HEX_COLOR_RE, 'Colors must be hex values like #1A2B3C or #1A2B3CFF.');
 
@@ -149,7 +208,27 @@ const colorsShape = {
     StateToken,
     z.ZodOptional<typeof hexColor>
   >),
+  ...(Object.fromEntries(EXTRA_TOKENS.map((k) => [k, hexColor.optional()])) as Record<
+    ExtraToken,
+    z.ZodOptional<typeof hexColor>
+  >),
 };
+
+/** Theme names are shown as plain text, but files are untrusted: no markup, links or control characters. */
+const themeName = z
+  .string()
+  .trim()
+  .min(1, 'Theme name is required.')
+  .max(60, 'Theme name must be at most 60 characters.')
+  .refine(
+    (v) =>
+      !/[<>]|url\(|:\/\//i.test(v) &&
+      ![...v].some((ch) => {
+        const c = ch.charCodeAt(0);
+        return c < 0x20 || c === 0x7f;
+      }),
+    'Theme names cannot contain markup, links or control characters.',
+  );
 
 /** Optional token tuning (strict ranges; accessibility floors are enforced again when applied). */
 export const ThemeTuningSchema = z.strictObject({
@@ -222,85 +301,191 @@ export function normalizeTokens(raw: unknown): ThemeTokens | null {
 
 export const ThemeFileSchema = z.strictObject({
   format: z.literal(THEME_FORMAT),
-  schemaVersion: z.literal(THEME_SCHEMA_VERSION),
-  name: z
-    .string()
-    .trim()
-    .min(1, 'Theme name is required.')
-    .max(60, 'Theme name must be at most 60 characters.'),
+  schemaVersion: z.union([z.literal(2), z.literal(THEME_SCHEMA_VERSION)]),
+  name: themeName,
   tokens: ThemeTokensSchema,
 });
 export const ThemeFileV1Schema = z.strictObject({
   format: z.literal(THEME_FORMAT),
   schemaVersion: z.literal(1),
-  name: z
-    .string()
-    .trim()
-    .min(1, 'Theme name is required.')
-    .max(60, 'Theme name must be at most 60 characters.'),
+  name: themeName,
   tokens: ThemeTokensV1Schema,
 });
 export type ThemeFile = z.infer<typeof ThemeFileSchema>;
 
+/**
+ * 2.5 "paper and ink" palettes. Pile Light: oat/linen neutrals, plum accent, marigold
+ * highlight. Pile Dark: cocoa-charcoal neutrals. The accent colors here are the Plum
+ * palette; Settings -> Appearance -> Accent swaps them (domain/look.ts withAccent).
+ * Every pairing is checked by contrastWarnings in tests (docs/design-language.md lists ratios).
+ */
 export const PILE_LIGHT: ThemeTokens = {
   colorScheme: 'light',
   colors: {
-    bg: '#F6F5F2',
-    surface: '#FFFFFF',
-    surfaceAlt: '#EEECE7',
-    text: '#1C1B19',
-    textMuted: '#57534B',
-    accent: '#2F4FBF',
+    bg: '#F6F3EE',
+    surface: '#FCFAF7',
+    surfaceAlt: '#EDE8E0',
+    text: '#26211D',
+    textMuted: '#62584F',
+    accent: '#7A3E6D',
     onAccent: '#FFFFFF',
-    border: '#8A857B',
-    focus: '#1D4ED8',
-    planned: '#4F5666',
-    inProgress: '#1F5FA6',
-    completed: '#276B2B',
-    onHold: '#8A5300',
-    dropped: '#B42318',
-    success: '#1E6B30',
-    warning: '#8A5300',
-    danger: '#B42318',
+    border: '#8C8175',
+    focus: '#7A3E6D',
+    planned: '#585566',
+    inProgress: '#275B87',
+    completed: '#2E6A33',
+    onHold: '#875400',
+    dropped: '#A33224',
+    success: '#2E6A33',
+    warning: '#875400',
+    danger: '#A33224',
     ...STATE_DEFAULTS.light,
+    accentHover: '#64305A',
+    accentSubtle: '#F1E4EE',
+    info: '#275B87',
+    divider: '#DDD5C9',
+    ...EXTRA_DEFAULTS.light,
   },
   fontScale: 1,
-  fontFamily: 'system',
+  fontFamily: 'pile',
 };
 
 export const PILE_DARK: ThemeTokens = {
   colorScheme: 'dark',
   colors: {
-    bg: '#141517',
-    surface: '#1D1F22',
-    surfaceAlt: '#272A2E',
-    text: '#ECEAE6',
-    textMuted: '#ABA79F',
-    accent: '#8FA3FA',
-    onAccent: '#0E1220',
-    border: '#7A7F87',
-    focus: '#A5B4FC',
-    planned: '#B0B8C7',
-    inProgress: '#7DB9F0',
-    completed: '#7BD389',
-    onHold: '#F2C063',
-    dropped: '#FF8A80',
-    success: '#7BD389',
-    warning: '#F2C063',
-    danger: '#FF8A80',
+    bg: '#1E1B19',
+    surface: '#2A2623',
+    surfaceAlt: '#171513',
+    text: '#EFE9E1',
+    textMuted: '#B4AA9F',
+    accent: '#D49AC6',
+    onAccent: '#1E1B19',
+    border: '#8A7F75',
+    focus: '#E2B4D6',
+    planned: '#BDB8C6',
+    inProgress: '#8CC0EA',
+    completed: '#8FD49A',
+    onHold: '#F0B93A',
+    dropped: '#FF9C8C',
+    success: '#8FD49A',
+    warning: '#F0B93A',
+    danger: '#FF9C8C',
     ...STATE_DEFAULTS.dark,
+    accentHover: '#E2B4D6',
+    accentSubtle: '#3D2C38',
+    info: '#8CC0EA',
+    divider: '#3A3430',
+    ...EXTRA_DEFAULTS.dark,
   },
   fontScale: 1,
-  fontFamily: 'system',
+  fontFamily: 'pile',
+};
+
+/**
+ * High Contrast (2.5 update): near-black/white neutrals, solid borders, a strong focus
+ * ring. Paper texture, card shadows and decorative motion are off while one is active.
+ */
+export const PILE_CONTRAST_LIGHT: ThemeTokens = {
+  colorScheme: 'light',
+  colors: {
+    bg: '#FFFFFF',
+    surface: '#FFFFFF',
+    surfaceAlt: '#F0F0F0',
+    text: '#000000',
+    textMuted: '#333333',
+    accent: '#5C1A50',
+    onAccent: '#FFFFFF',
+    border: '#000000',
+    focus: '#000000',
+    planned: '#2E2E3A',
+    inProgress: '#003E73',
+    completed: '#0B4D12',
+    onHold: '#5C3700',
+    dropped: '#8A0F00',
+    success: '#0B4D12',
+    warning: '#5C3700',
+    danger: '#8A0F00',
+    snoozed: '#3B2A70',
+    ignored: '#333333',
+    inPile: '#0B4D12',
+    newItem: '#003E73',
+    accentHover: '#3F0F37',
+    accentSubtle: '#F3E3EF',
+    highlight: '#FFD24A',
+    onHighlight: '#000000',
+    info: '#003E73',
+    divider: '#000000',
+    movie: '#8A1F3D',
+    tv: '#00507A',
+    anime: '#5A2A99',
+    game: '#1F5A1C',
+    book: '#6B4300',
+  },
+  fontScale: 1,
+  fontFamily: 'pile',
+};
+
+export const PILE_CONTRAST_DARK: ThemeTokens = {
+  colorScheme: 'dark',
+  colors: {
+    bg: '#000000',
+    surface: '#000000',
+    surfaceAlt: '#141414',
+    text: '#FFFFFF',
+    textMuted: '#DDDDDD',
+    accent: '#F7C6EC',
+    onAccent: '#000000',
+    border: '#FFFFFF',
+    focus: '#FFD24A',
+    planned: '#E2E2EA',
+    inProgress: '#A8D4FF',
+    completed: '#A6F0B0',
+    onHold: '#FFD24A',
+    dropped: '#FFB4A8',
+    success: '#A6F0B0',
+    warning: '#FFD24A',
+    danger: '#FFB4A8',
+    snoozed: '#D9CCFF',
+    ignored: '#DDDDDD',
+    inPile: '#A6F0B0',
+    newItem: '#A8D4FF',
+    accentHover: '#FFFFFF',
+    accentSubtle: '#3A2335',
+    highlight: '#FFD24A',
+    onHighlight: '#000000',
+    info: '#A8D4FF',
+    divider: '#FFFFFF',
+    movie: '#FFA8C0',
+    tv: '#A8D8F5',
+    anime: '#D7C2FA',
+    game: '#B0E8A8',
+    book: '#F5D08A',
+  },
+  fontScale: 1,
+  fontFamily: 'pile',
 };
 
 export const BUILTIN_THEMES = [
   { id: 'pile-light', name: 'Pile Light', tokens: PILE_LIGHT },
   { id: 'pile-dark', name: 'Pile Dark', tokens: PILE_DARK },
+  { id: 'pile-contrast-light', name: 'High Contrast Light', tokens: PILE_CONTRAST_LIGHT },
+  { id: 'pile-contrast-dark', name: 'High Contrast Dark', tokens: PILE_CONTRAST_DARK },
 ] as const;
+/** Built-in themes the Accent setting applies to (System resolves to one of these). */
+export const ACCENTABLE_THEME_IDS: ReadonlySet<string> = new Set(['system', 'pile-light', 'pile-dark']);
+export const HIGH_CONTRAST_THEME_IDS: ReadonlySet<string> = new Set([
+  'pile-contrast-light',
+  'pile-contrast-dark',
+]);
 export const SYSTEM_THEME_ID = 'system';
 export const FALLBACK_THEME_ID = 'pile-light';
-export const BUILTIN_THEME_IDS: ReadonlySet<string> = new Set(['system', 'pile-light', 'pile-dark']);
+export const BUILTIN_THEME_IDS: ReadonlySet<string> = new Set([
+  'system',
+  'pile-light',
+  'pile-dark',
+  'pile-contrast-light',
+  'pile-contrast-dark',
+]);
 
 /** Fixed mapping from token → CSS custom property. The only source of property names. */
 export const TOKEN_VARS: Record<ColorToken, string> = {
@@ -330,10 +515,54 @@ export const STATE_TOKEN_VARS: Record<StateToken, string> = {
   newItem: '--mp-state-new',
 };
 
-/** A token's value, falling back to the scheme default for optional state tokens. */
+export const EXTRA_TOKEN_VARS: Record<ExtraToken, string> = {
+  accentHover: '--mp-accent-hover',
+  accentSubtle: '--mp-accent-subtle',
+  highlight: '--mp-highlight',
+  onHighlight: '--mp-on-highlight',
+  info: '--mp-info',
+  divider: '--mp-divider',
+  movie: '--mp-media-movie',
+  tv: '--mp-media-tv',
+  anime: '--mp-media-anime',
+  game: '--mp-media-game',
+  book: '--mp-media-book',
+};
+
+/** Mixes two opaque hex colors: t = 0 -> a, t = 1 -> b. Returns #RRGGBB. */
+export function mixHex(a: string, b: string, t: number): string {
+  const p = (h: string, i: number) => parseInt(h.slice(i, i + 2), 16);
+  const k = Math.min(1, Math.max(0, t));
+  const ch = (i: number) =>
+    Math.round(p(a, i) * (1 - k) + p(b, i) * k)
+      .toString(16)
+      .padStart(2, '0');
+  return `#${ch(1)}${ch(3)}${ch(5)}`.toUpperCase();
+}
+
+/** Derived default for a v3 token missing from an older theme (closest v2 token). */
+export function deriveExtra(t: ThemeTokens, k: ExtraToken): string {
+  const c = t.colors;
+  const dark = t.colorScheme === 'dark';
+  switch (k) {
+    case 'accentHover':
+      return mixHex(c.accent, dark ? '#FFFFFF' : '#000000', 0.18);
+    case 'accentSubtle':
+      return mixHex(c.surface, c.accent, dark ? 0.2 : 0.12);
+    case 'info':
+      return c.inProgress;
+    case 'divider':
+      return mixHex(c.border, c.surface, 0.55);
+    default:
+      return EXTRA_DEFAULTS[t.colorScheme][k];
+  }
+}
+
+/** A token's value, falling back to scheme defaults (state tokens) or derivation (v3 tokens). */
 export function colorOf(t: ThemeTokens, k: AnyColorToken): string {
   const v = t.colors[k as keyof ThemeTokens['colors']];
   if (v) return v;
+  if ((EXTRA_TOKENS as readonly string[]).includes(k)) return deriveExtra(t, k as ExtraToken);
   return STATE_DEFAULTS[t.colorScheme][k as StateToken];
 }
 
@@ -345,8 +574,10 @@ export function colorOf(t: ThemeTokens, k: AnyColorToken): string {
 export function themeToCssVars(t: ThemeTokens): [string, string][] {
   const vars: [string, string][] = COLOR_TOKENS.map((k) => [TOKEN_VARS[k], t.colors[k]]);
   for (const k of STATE_TOKENS) vars.push([STATE_TOKEN_VARS[k], colorOf(t, k)]);
+  for (const k of EXTRA_TOKENS) vars.push([EXTRA_TOKEN_VARS[k], colorOf(t, k)]);
   vars.push(['--mp-font-scale', String(t.fontScale)]);
   vars.push(['--mp-font-family', FONT_STACKS[t.fontFamily]]);
+  vars.push(['--mp-font-display', displayStack(t.fontFamily)]);
   vars.push(['color-scheme', t.colorScheme]);
   const u = t.tuning ?? {};
   const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -381,7 +612,7 @@ export interface ContrastWarning {
 }
 
 /** Pairs checked against WCAG 2.2 AA (4.5:1 text, 3:1 UI components/focus indicators). */
-export const CONTRAST_PAIRS: { fg: AnyColorToken; bg: ColorToken; min: number; label: string }[] = [
+export const CONTRAST_PAIRS: { fg: AnyColorToken; bg: AnyColorToken; min: number; label: string }[] = [
   { fg: 'snoozed', bg: 'surface', min: 4.5, label: 'Snoozed badge on surface' },
   { fg: 'ignored', bg: 'surface', min: 4.5, label: 'Ignored badge on surface' },
   { fg: 'inPile', bg: 'surface', min: 4.5, label: 'In-pile badge on surface' },
@@ -404,12 +635,28 @@ export const CONTRAST_PAIRS: { fg: AnyColorToken; bg: ColorToken; min: number; l
   { fg: 'success', bg: 'surface', min: 4.5, label: 'Success text on surface' },
   { fg: 'warning', bg: 'surface', min: 4.5, label: 'Warning text on surface' },
   { fg: 'danger', bg: 'surface', min: 4.5, label: 'Error text on surface' },
+  /* 2.5 tokens */
+  { fg: 'text', bg: 'accentSubtle', min: 4.5, label: 'Text on accent tint (active nav)' },
+  { fg: 'accent', bg: 'accentSubtle', min: 3, label: 'Accent marker on accent tint' },
+  { fg: 'onAccent', bg: 'accentHover', min: 4.5, label: 'Button text on hovered accent' },
+  { fg: 'accentHover', bg: 'surface', min: 4.5, label: 'Hovered links on surface' },
+  { fg: 'accent', bg: 'bg', min: 4.5, label: 'Accent (links) on background' },
+  { fg: 'focus', bg: 'surfaceAlt', min: 3, label: 'Focus ring on alternate surface' },
+  { fg: 'border', bg: 'bg', min: 3, label: 'Control borders on background' },
+  { fg: 'textMuted', bg: 'surfaceAlt', min: 4.5, label: 'Muted text on alternate surface' },
+  { fg: 'onHighlight', bg: 'highlight', min: 4.5, label: 'Text on marigold highlight' },
+  { fg: 'info', bg: 'surface', min: 4.5, label: 'Info text on surface' },
+  { fg: 'movie', bg: 'surface', min: 3, label: 'Movie accent on surface' },
+  { fg: 'tv', bg: 'surface', min: 3, label: 'TV accent on surface' },
+  { fg: 'anime', bg: 'surface', min: 3, label: 'Anime accent on surface' },
+  { fg: 'game', bg: 'surface', min: 3, label: 'Game accent on surface' },
+  { fg: 'book', bg: 'surface', min: 3, label: 'Book accent on surface' },
 ];
 
 export function contrastWarnings(t: ThemeTokens): ContrastWarning[] {
   const out: ContrastWarning[] = [];
   for (const p of CONTRAST_PAIRS) {
-    const ratio = contrastRatio(colorOf(t, p.fg), t.colors[p.bg], t.colors.bg);
+    const ratio = contrastRatio(colorOf(t, p.fg), colorOf(t, p.bg), t.colors.bg);
     if (ratio !== null && ratio < p.min) out.push({ pair: p.label, ratio, required: p.min });
   }
   return out;
@@ -489,9 +736,12 @@ export function parseThemeFile(textContent: string): ParseOutcome<ParsedTheme> {
     }
   }
   const r = ThemeFileSchema.safeParse(json);
-  return r.success
-    ? { ok: true, value: { file: r.data, warnings: [] } }
-    : { ok: false, issues: formatZodIssues(r.error) };
+  if (!r.success) return { ok: false, issues: formatZodIssues(r.error) };
+  const warnings =
+    r.data.schemaVersion === 2
+      ? ['This theme uses format version 2; the newer 2.5 colors were filled in from its existing colors.']
+      : [];
+  return { ok: true, value: { file: { ...r.data, schemaVersion: THEME_SCHEMA_VERSION }, warnings } };
 }
 
 /** Either token version; v1 is converted (used by JSON export envelopes, formatVersion ≤ 4 files). */

@@ -1,5 +1,57 @@
 # Changelog
 
+## 2.5.0 — Visual pass (2026-12-13)
+
+### New
+
+- **Paper and ink look:**
+  - new Pile Light and Pile Dark themes (warm paper, plum accent, marigold highlight, distinct
+    media-type accents);
+  - bundled Fraunces (headings) and Figtree (text) fonts, SIL OFL 1.1, offline, 180 KB;
+  - optional paper grain;
+  - card spines in the media-type color, a dog-ear on hover, and stacked collection cards.
+- **Accent:** Plum, Teal, Marigold, Ink or Berry, on the built-in Pile themes.
+- **High Contrast Light/Dark** built-in themes: solid borders, no shadows, texture or decorative
+  motion.
+- **Motion setting:** Match my computer / Full / Reduced / Off. Durations and easings come from
+  tokens, Compact speeds them up, and Off is fully instant.
+- **Motion:**
+  - page fade and rise;
+  - theme switch cross-fade;
+  - list stagger (capped);
+  - button press and card lift;
+  - status pop;
+  - progress fill;
+  - dialog and toast entrances;
+  - a Pick for Me shuffle and reveal (640 ms);
+  - a small completion flourish (Celebrations switch).
+- **Illustrations:** original stacked-card drawings for empty Library, no matches, caught-up
+  Up Next, Pick for Me, backups, errors and first run.
+- **Home:** a time-aware greeting with a one-line pile summary, plus **Quick add**: the omnibox
+  and type chips.
+- **Toasts:** pause while hovered or focused, with a thin timer line.
+- **Skeletons:** loading skeletons in the Library.
+
+### Changed
+
+- Theme schema **v3** adds optional tokens (`accentHover`, `accentSubtle`, `highlight`,
+  `onHighlight`, `info`, `divider`, media accents). v2 files import with derived values.
+  Theme names refuse markup and URLs.
+- JSON export `formatVersion` **7** adds an `appearance` section (accent, motion and the visual
+  switches). Older files import unchanged.
+- Microcopy: the empty Library now reads "Your pile is empty — for now", and Pick for Me starts
+  with "Let’s see what the pile has to say."
+- Library grid: covers fill their card again with short text, and Compact cards no longer clip a
+  wrapped progress line.
+- Home waits for settings, so Simple Mode no longer flashes the Full dashboard.
+
+### Accessibility
+
+- Every built-in theme × accent passes 37 contrast pairs (text 4.5:1, UI 3:1).
+- Heatmap and status colors are checked under simulated protanopia, deuteranopia and tritanopia.
+- Animations never block input and pause in hidden windows. Screen readers get results without
+  waiting for motion. See docs/accessibility.md.
+
 ## 2.4.0 — Expansion Pack 3 (2026-12-13)
 
 ### New

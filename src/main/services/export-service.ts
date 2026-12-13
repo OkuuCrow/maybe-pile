@@ -7,6 +7,7 @@ import { exportPack2 } from './pack2-portable';
 import { exportPack21 } from './pack21-portable';
 import { exportPack23 } from './pack23-portable';
 import { exportPack24 } from './pack24-portable';
+import { exportAppearance } from './pack25-portable';
 import { ROLE_LABELS, STATUS_LABELS, TYPE_LABELS, type MediaType } from '../../shared/enums';
 import { joinList, toCsv } from '../../domain/csv';
 import { aspectCsvColumn } from '../../domain/aspects';
@@ -245,6 +246,7 @@ export function buildJsonExport(db: Db, appVersion: string, now: Date): ExportEn
       pack21: exportPack21(db),
       pack23: exportPack23(db),
       pack24: exportPack24(db),
+      appearance: exportAppearance(db),
     },
   };
 }

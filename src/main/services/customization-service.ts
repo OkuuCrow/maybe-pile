@@ -3,8 +3,11 @@ import { randomUUID } from 'node:crypto';
 import { appError } from '../../shared/result';
 import type { AppSettings, SettingsPatch } from '../../shared/schemas';
 import type { LayoutsView, ThemeSummary } from '../../shared/types';
+import { withAccent } from '../../domain/look';
 import {
+  ACCENTABLE_THEME_IDS,
   BUILTIN_THEME_IDS,
+  HIGH_CONTRAST_THEME_IDS,
   BUILTIN_THEMES,
   FALLBACK_THEME_ID,
   PILE_DARK,
@@ -38,6 +41,7 @@ export interface ActiveTheme {
   dark: ThemeTokens;
   followSystem: boolean;
   notice: string | null;
+  highContrast: boolean;
 }
 
 export interface ThemeDetail {
@@ -86,18 +90,21 @@ export class CustomizationService {
     ];
   }
 
+  /** Built-in Pile themes wear the user's Accent (Settings -> Appearance); others keep their own. */
+  private accented(id: string, tokens: ThemeTokens): ThemeTokens {
+    return ACCENTABLE_THEME_IDS.has(id) ? withAccent(tokens, this.getSettings().look.accent) : tokens;
+  }
+
   getTheme(id: string): ThemeDetail {
     const builtin = BUILTIN_THEMES.find((t) => t.id === id);
-    if (builtin)
-      return {
-        id,
-        name: builtin.name,
-        builtIn: true,
-        tokens: builtin.tokens,
-        warnings: contrastWarnings(builtin.tokens),
-      };
-    if (id === SYSTEM_THEME_ID)
-      return { id, name: 'System (follows OS)', builtIn: true, tokens: PILE_LIGHT, warnings: [] };
+    if (builtin) {
+      const tokens = this.accented(id, builtin.tokens);
+      return { id, name: builtin.name, builtIn: true, tokens, warnings: contrastWarnings(tokens) };
+    }
+    if (id === SYSTEM_THEME_ID) {
+      const tokens = this.accented(id, PILE_LIGHT);
+      return { id, name: 'System (follows OS)', builtIn: true, tokens, warnings: contrastWarnings(tokens) };
+    }
     const t = cfg.getTheme(this.db, id);
     if (!t) throw appError('NOT_FOUND', 'That theme no longer exists.');
     if (!t.tokens)
@@ -113,20 +120,24 @@ export class CustomizationService {
     if (activeThemeId === SYSTEM_THEME_ID)
       return {
         selectedId: activeThemeId,
-        light: PILE_LIGHT,
-        dark: PILE_DARK,
+        light: this.accented(activeThemeId, PILE_LIGHT),
+        dark: this.accented(activeThemeId, PILE_DARK),
         followSystem: true,
         notice: null,
+        highContrast: false,
       };
     const builtin = BUILTIN_THEMES.find((t) => t.id === activeThemeId);
-    if (builtin)
+    if (builtin) {
+      const tokens = this.accented(activeThemeId, builtin.tokens);
       return {
         selectedId: activeThemeId,
-        light: builtin.tokens,
-        dark: builtin.tokens,
+        light: tokens,
+        dark: tokens,
         followSystem: false,
         notice: null,
+        highContrast: HIGH_CONTRAST_THEME_IDS.has(activeThemeId),
       };
+    }
     const t = cfg.getTheme(this.db, activeThemeId);
     if (t?.tokens)
       return {
@@ -135,14 +146,16 @@ export class CustomizationService {
         dark: t.tokens,
         followSystem: false,
         notice: null,
+        highContrast: false,
       };
     this.ctx.log.warn('theme.fallback', { reason: t ? 'corrupt' : 'missing' });
     cfg.writeSettings(this.db, { activeThemeId: FALLBACK_THEME_ID });
     return {
       selectedId: FALLBACK_THEME_ID,
-      light: PILE_LIGHT,
-      dark: PILE_LIGHT,
+      light: this.accented(FALLBACK_THEME_ID, PILE_LIGHT),
+      dark: this.accented(FALLBACK_THEME_ID, PILE_LIGHT),
       followSystem: false,
+      highContrast: false,
       notice: t
         ? `Your theme "${t.name}" is damaged, so Pile Light is being used instead.`
         : 'Your selected theme could not be found, so Pile Light is being used instead.',

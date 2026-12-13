@@ -119,6 +119,8 @@ html[data-density='compact'] .library-page {
   max-height: none;
 }
 .item-card-grid .item-link {
+  /* Fill the card: without this the link shrink-wraps short text and the cover shrinks with it. */
+  width: 100%;
   padding: var(--space-1);
   gap: var(--space-1);
 }

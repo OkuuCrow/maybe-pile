@@ -1,6 +1,6 @@
 {
   "format": "maybepile-theme",
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "name": "Compact Slate",
   "tokens": {
     "colorScheme": "dark",

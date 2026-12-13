@@ -380,3 +380,61 @@ Schema 7 → **8**. JSON export `formatVersion` 4 → **5**. Theme `schemaVersio
 
 ### Format versions
 - Schema v9; JSON `formatVersion` 6 (`pack24`); `.mpkeys.json` version 1.
+
+## 2.5 — Visual personality pass ("paper and ink")
+
+### Scope
+- Look and feel only: colors, type, illustration, motion and microcopy. No data features were
+  added or removed. The one new piece of UI is the Home **Quick add** bar, and it reuses the
+  existing omnibox (search, "Add …", paste a link) plus type chips that open the existing
+  Library type filter.
+- The repo has a **top navigation bar, not a sidebar**. The brief's sidebar items (active state,
+  stacked-card glyphs, collapse) were applied to the top bar and the Settings section list.
+  A collapsible sidebar was not added because that would change the information architecture.
+
+### Palette and themes
+- The brief's starting values were adjusted only where contrast required it:
+  - muted text and the dark plum were lightened or darkened slightly;
+  - the brief's light `border` (`#DDD5C9`) fails the 3:1 boundary floor, so it became the
+    decorative `divider` token, and control boundaries use a darker `border` (≥ 3:1).
+- **Accent applies to the built-in Pile themes only.** Custom and High Contrast themes were
+  tuned and checked as a whole, so swapping their accent could break their contrast. The
+  Settings UI says so when a custom theme is active.
+- **High Contrast** is now a pair of built-in themes (light and dark). Before 2.5 the app only
+  had the "Reduce effects / high contrast" switch and the OS `prefers-contrast` query. Both still
+  work. High Contrast turns off paper texture, shadows and decorative motion.
+- Theme schema v3 only adds optional tokens, so v2 files import unchanged, with derived values.
+
+### Fonts
+- Fraunces (wght + SOFT, no WONK) and Figtree come from the Fontsource npm packages as unmodified
+  Latin and Latin-Ext WOFF2 subsets: 179.8 KB in total, against a 350 KB budget.
+- Both are SIL OFL 1.1. The license texts were read from the packages; no Reserved Font Names are
+  declared. They ship in `resources/licenses/fonts/` and THIRD_PARTY_LICENSES.md.
+- Faces are registered as "MP Fraunces" and "MP Figtree", so a differently built system-installed
+  copy is never used by accident.
+
+### Motion
+- Default **Match my computer**: Reduced when the OS asks, otherwise Full.
+- Reduce effects and High Contrast downgrade Full to Reduced. Compact scales durations ×0.75 and
+  drops decorative motion.
+- Cut from the catalog, each with a reason in design-language.md:
+  - add-to-pile drop and count-up (no sidebar count to drop onto);
+  - FLIP reorder and exit collapse;
+  - number ticks and count-ups;
+  - stars filling in sequence;
+  - artwork cross-fade.
+- The theme switch uses the View Transitions API when present, and is instant otherwise.
+- The toast timer line shows the real time left, so it is not motion-scaled. It is hidden when
+  Motion is Off.
+
+### Smaller decisions
+- **Greeting:** on by default in both modes. The `h1` stays "Home"/"Dashboard" for structure and
+  screen-reader landmarks; the greeting sits above it.
+- **Home before settings load:** Home now renders only after settings load. Before, the Full
+  Dashboard could flash for Simple-mode users, and its Quick add box was replaced mid-typing.
+- **Grid cards:** the card link now fills the card, and the row height is computed from the
+  real cover width. Before, short text let the link (and so the cover) shrink, and Compact cards
+  could clip a wrapped progress line. Compact must never drop information.
+  `tests/e2e/visual.spec.ts` asserts both in all ten configurations.
+- **Format versions:** theme schema 3; JSON `formatVersion` 7 (`appearance`). The database
+  schema is unchanged (v9).

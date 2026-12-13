@@ -7,7 +7,7 @@ import { call, getApi, useAsync } from '../../app/api';
 import { useApp } from '../../app/context';
 import { typeLabel } from '../../app/strings';
 import { Cover, EmptyState, ErrorBox, Loading, ProgressBar } from '../../components/Bits';
-import { Omnibox } from './Omnibox';
+import { HomeGreeting, QuickAddBar } from '../look/HomeGreeting';
 import { QuickActions } from './QuickActions';
 
 function setLibraryHint(hint: Record<string, unknown>) {
@@ -31,11 +31,12 @@ export function SimpleHome() {
   const d = q.data as DashboardData | null;
   const pinned = (views.data ?? []).filter((v) => v.pinned);
   return (
-    <div className="page simple-home">
+    <div className="page simple-home home-column">
+      <HomeGreeting data={d} />
       <div className="page-header">
         <h1>Home</h1>
       </div>
-      <Omnibox id="home-omnibox" />
+      <QuickAddBar />
       {q.loading && !d && <Loading />}
       {q.error && <ErrorBox error={q.error} onRetry={q.reload} />}
       {queue.data && queue.data.length > 0 && (
@@ -46,6 +47,7 @@ export function SimpleHome() {
       )}
       {d && d.total === 0 && (
         <EmptyState
+          art="welcome"
           title="Add your first movie, show, game, or book"
           action={
             <button type="button" className="button button-primary" onClick={() => app.openAdd()}>

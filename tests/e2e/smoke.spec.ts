@@ -184,7 +184,7 @@ test('Maybe Pile end-to-end smoke', async () => {
     .poll(() =>
       page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--mp-bg').trim()),
     )
-    .toBe('#141517');
+    .toBe('#1E1B19'); // Pile Dark background (2.5 palette)
   await page.goto('app://maybepile/index.html#/settings/layout');
   await page.getByRole('button', { name: 'Move Library counts down' }).click();
 

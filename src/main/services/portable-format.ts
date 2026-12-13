@@ -19,6 +19,9 @@
  *       aspects + values, highlights, platforms/formats + experiences, dismissed gaps, the
  *       `tracking` and `shortcuts` settings; progress events may have kind "position"
  *       (resume points). The airing cache is never exported. Version 1–5 files import unchanged.
+ *   7 — 2.5 (visual pass): optional `appearance` section (src/main/services/pack25-portable.ts)
+ *       with the `look` setting (accent, motion, celebrations, illustrations, paper texture,
+ *       greeting). Themes may carry schema-v3 tokens. Version 1–6 files import unchanged.
  * The schema here is the single source of truth for what an export contains;
  * imports are validated against it before anything is written.
  */
@@ -26,6 +29,7 @@ import { Pack2SectionSchema } from './pack2-portable';
 import { Pack21SectionSchema } from './pack21-portable';
 import { Pack23SectionSchema } from './pack23-portable';
 import { Pack24SectionSchema } from './pack24-portable';
+import { AppearanceSectionSchema } from './pack25-portable';
 import { z } from 'zod';
 import {
   CUSTOM_FIELD_TYPES,
@@ -46,7 +50,7 @@ import { LIST_COLORS, LIST_ICONS } from '../../shared/schemas';
 import { LayoutFileSchema } from '../../domain/layouts';
 
 export const EXPORT_FORMAT = 'maybepile-export';
-export const EXPORT_FORMAT_VERSION = 6;
+export const EXPORT_FORMAT_VERSION = 7;
 export const MAX_IMPORT_BYTES = 200 * 1024 * 1024;
 export const MAX_IMPORT_ITEMS = 100_000;
 
@@ -321,6 +325,8 @@ export const ExportEnvelopeSchema = z.object({
     pack23: Pack23SectionSchema.optional(),
     /* ---- formatVersion 6 ---- */
     pack24: Pack24SectionSchema.optional(),
+    /* ---- formatVersion 7 ---- */
+    appearance: AppearanceSectionSchema.optional(),
   }),
 });
 export type ExportEnvelope = z.infer<typeof ExportEnvelopeSchema>;

@@ -488,7 +488,13 @@ describe('themes and layouts persistence', () => {
     );
     expect(env.custom.duplicateTheme('pile-dark').name).toBe('Pile Dark copy');
     env.custom.resetThemes(true);
-    expect(env.custom.listThemes().map((x) => x.id)).toEqual(['system', 'pile-light', 'pile-dark']);
+    expect(env.custom.listThemes().map((x) => x.id)).toEqual([
+      'system',
+      'pile-light',
+      'pile-dark',
+      'pile-contrast-light',
+      'pile-contrast-dark',
+    ]);
     expect(env.custom.resetLayout('both').library[0]?.id).toBe('search');
   });
 

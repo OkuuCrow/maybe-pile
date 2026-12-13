@@ -153,6 +153,16 @@ async function smallText(page: Page): Promise<string[]> {
 }
 
 async function axe(page: Page, label: string): Promise<string[]> {
+  // 2.5: entrance animations (≤ 220 ms fades) would make axe measure half-faded colors;
+  // contrast is about the settled state, so wait for finite animations to finish first.
+  await page.waitForFunction(
+    () =>
+      document
+        .getAnimations()
+        .every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity),
+    undefined,
+    { timeout: 5000 },
+  );
   await page.evaluate(AXE);
   const v = await page.evaluate(async () => {
     const r = await (

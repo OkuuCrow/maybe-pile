@@ -36,6 +36,11 @@ module.exports = {
     'package.json',
   ],
   asar: true,
+  // 2.5: the bundled fonts are SIL OFL 1.1, which asks that the license travel with them.
+  extraResources: [
+    { from: 'src/renderer/assets/fonts', to: 'licenses/fonts', filter: ['*.txt'] },
+    { from: 'THIRD_PARTY_LICENSES.md', to: 'licenses/THIRD_PARTY_LICENSES.md' },
+  ],
   // 2.1: notification clicks / silent snooze+mute actions (strict allowlist: docs/security.md "Protocol").
   protocols: [{ name: identity.productName, schemes: ['maybepile'] }],
   fileAssociations: [

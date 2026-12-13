@@ -123,7 +123,7 @@ export function AppearanceControls() {
       {confirm && (
         <ConfirmDialog
           title="Reset appearance?"
-          message="Text size, density, corner style, font, spacing, effects and backdrops go back to their defaults, and the theme goes back to System. Your library is not touched."
+          message="Text size, density, corner style, font, spacing, effects, backdrops, accent, motion and the personality switches go back to their defaults, and the theme goes back to System. Your library is not touched."
           confirmLabel="Reset appearance"
           onCancel={() => setConfirm(false)}
           onConfirm={async () => {
@@ -139,6 +139,14 @@ export function AppearanceControls() {
                   cacheCapMb: s.backdrops.cacheCapMb,
                 },
                 activeThemeId: 'system',
+                look: {
+                  accent: 'plum',
+                  motion: 'system',
+                  celebrations: true,
+                  illustrations: true,
+                  paperTexture: true,
+                  greeting: true,
+                },
               });
               app.reloadTheme();
               toast.success('Appearance reset to defaults.');

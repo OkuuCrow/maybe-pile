@@ -365,8 +365,8 @@ describe('themes', () => {
     if (!r.ok) expect(r.issues.some((i) => i.path.includes(path))).toBe(true);
   });
   it('rejects newer versions, bad JSON and oversized files', () => {
-    const v3 = parseThemeFile(file(PILE_LIGHT, { schemaVersion: 3 }));
-    expect(!v3.ok && v3.issues[0]?.message).toMatch(/version 3/);
+    const v4 = parseThemeFile(file(PILE_LIGHT, { schemaVersion: 4 }));
+    expect(!v4.ok && v4.issues[0]?.message).toMatch(/version 4/);
     expect(parseThemeFile('{').ok).toBe(false);
     expect(parseThemeFile(' '.repeat(THEME_MAX_BYTES + 1)).ok).toBe(false);
     const enumErr = parseThemeFile(file({ ...PILE_LIGHT, preferred: { density: 'huge' } }));

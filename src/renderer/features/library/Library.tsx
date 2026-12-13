@@ -40,10 +40,10 @@ import {
   EmptyState,
   ErrorBox,
   Highlight,
-  Loading,
   ProgressBar,
   RATING_OPTIONS,
   RatingDisplay,
+  Skeleton,
   StatusBadge,
   TypeBadge,
 } from '../../components/Bits';
@@ -368,6 +368,7 @@ export function Library() {
         total === 0 &&
         (activeFilterCount > 0 ? (
           <EmptyState
+            art="search"
             title={S.library.noMatches}
             action={
               <button type="button" className="button" onClick={reset}>
@@ -377,6 +378,7 @@ export function Library() {
           />
         ) : (
           <EmptyState
+            art="library"
             title={S.library.emptyTitle}
             action={
               <button type="button" className="button button-primary" onClick={() => app.openAdd()}>
@@ -387,7 +389,7 @@ export function Library() {
             {S.library.emptyBody}
           </EmptyState>
         ))}
-      {loading && items.length === 0 && <Loading />}
+      {loading && items.length === 0 && <Skeleton rows={6} label="Loading your pile…" />}
       {items.length > 0 && (
         <Results
           items={items}
@@ -1181,7 +1183,7 @@ function BulkBar({
  * and scale with the effective root font size, so Compact + large text never clips.
  */
 const METRICS = {
-  compact: { listRow: 28, gridMinCol: 104, gridText: 84, baseFont: 12.5 },
+  compact: { listRow: 28, gridMinCol: 104, gridText: 136, baseFont: 12.5 },
   normal: { listRow: 36, gridMinCol: 156, gridText: 132, baseFont: 14 },
   spacious: { listRow: 52, gridMinCol: 180, gridText: 168, baseFont: 15 },
 } as const;
@@ -1247,9 +1249,10 @@ function Results({
     view === 'grid' ? Math.max(1, Math.floor(size.width / (m.gridMinCol * Math.min(factor, 1.5)))) : 1;
   const colW = size.width / cols;
   // Grid rows: 2:3 cover from the real column width + the text block; list rows: one line.
+  // The cover is the column minus ~14 px of cell padding, borders and link padding; 12 errs tall.
   const rowH =
     view === 'grid'
-      ? Math.round(Math.max(60, colW - 18) * 1.5 + m.gridText * factor)
+      ? Math.round(Math.max(60, colW - 12) * 1.5 + m.gridText * factor)
       : Math.round(m.listRow * factor);
   const rows = Math.ceil(items.length / cols);
   const firstRow = Math.max(0, Math.floor(scrollTop / rowH) - OVERSCAN);
@@ -1496,7 +1499,7 @@ function ItemCard({
   );
   if (view === 'list')
     return (
-      <div className="item-card item-card-list" title={item.title}>
+      <div className="item-card item-card-list" title={item.title} data-type={item.type}>
         <input
           id={cbId}
           type="checkbox"
@@ -1548,7 +1551,7 @@ function ItemCard({
       </div>
     );
   return (
-    <div className={`item-card item-card-${view}`}>
+    <div className={`item-card item-card-${view}`} data-type={item.type}>
       <input
         id={cbId}
         type="checkbox"

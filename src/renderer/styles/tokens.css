@@ -9,7 +9,181 @@
  * Themes may tune these within validated ranges (domain/themes.ts → --mp-radius-scale,
  * --mp-space-scale, --mp-tune-*). Accessibility floors are enforced here with max():
  * interactive targets never below 24px, text never below 12px.
+ *
+ * 2.5 visual pass: this is also the ONLY file with raw colors, durations and easings
+ * (stylelint maybe-pile/use-tokens forbids them elsewhere). Theme colors below are the
+ * Pile Light first-paint defaults; the theme engine overrides them with setProperty.
+ * Motion: <html data-motion="full|reduced|off"> (domain/look.ts resolveMotion).
  */
+
+/* ---- theme color defaults (Pile Light, Plum accent; mirrors domain/themes.ts PILE_LIGHT) ---- */
+:root {
+  --mp-bg: #f6f3ee;
+  --mp-surface: #fcfaf7;
+  --mp-surface-alt: #ede8e0;
+  --mp-text: #26211d;
+  --mp-text-muted: #62584f;
+  --mp-accent: #7a3e6d;
+  --mp-on-accent: #ffffff;
+  --mp-border: #8c8175;
+  --mp-focus: #7a3e6d;
+  --mp-status-planned: #585566;
+  --mp-status-in-progress: #275b87;
+  --mp-status-completed: #2e6a33;
+  --mp-status-on-hold: #875400;
+  --mp-status-dropped: #a33224;
+  --mp-success: #2e6a33;
+  --mp-warning: #875400;
+  --mp-danger: #a33224;
+  --mp-state-snoozed: #5b4b8a;
+  --mp-state-ignored: #57534b;
+  --mp-state-in-pile: #276b2b;
+  --mp-state-new: #1f5fa6;
+  --mp-accent-hover: #64305a;
+  --mp-accent-subtle: #f1e4ee;
+  --mp-highlight: #e0a100;
+  --mp-on-highlight: #26211d;
+  --mp-info: #275b87;
+  --mp-divider: #ddd5c9;
+  --mp-media-movie: #a63a57;
+  --mp-media-tv: #2a688b;
+  --mp-media-anime: #7a4bae;
+  --mp-media-game: #3a7536;
+  --mp-media-book: #946000;
+  --mp-font-scale: 1;
+  --mp-font-family:
+    'MP Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial,
+    sans-serif;
+  --mp-font-display:
+    'MP Fraunces', 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, Georgia, serif;
+  color-scheme: light;
+
+  /* User list colors (decorative stripe beside the list name; the name is always shown). */
+  --list-slate: #64748b;
+  --list-blue: #2563eb;
+  --list-green: #16a34a;
+  --list-amber: #d97706;
+  --list-red: #dc2626;
+  --list-purple: #7c3aed;
+  --list-teal: #0d9488;
+  --list-pink: #db2777;
+
+  /* Dialog/backdrop scrim. */
+  --scrim: rgb(20 14 18 / 45%);
+}
+
+/* ---- type (2.5) ---- */
+:root {
+  --font-ui: var(--mp-font-family);
+  --font-display: var(--mp-font-display, var(--mp-font-family));
+  --font-mono: ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+  /* Fraunces axes: a modest SOFT, no WONK (subtle, readable). */
+  --display-variation: 'SOFT' 50;
+  --display-weight: 600;
+  --text-display: 1.9rem;
+  --text-h1: 1.6rem;
+  --text-h2: 1.2rem;
+  --text-h3: 1.04rem;
+  --text-body: 1rem;
+  --text-small: max(12px, 0.9rem);
+  --text-caption: max(12px, 0.8rem);
+  --leading-tight: 1.2;
+  /* Reading column on content-heavy screens (≈ 60–75 characters). */
+  --measure: 68ch;
+}
+
+/* ---- motion (2.5; mirrors domain/look.ts DURATIONS / EASINGS) ---- */
+:root {
+  --motion-scale: 1;
+  --dur-instant: calc(90ms * var(--motion-scale));
+  --dur-quick: calc(150ms * var(--motion-scale));
+  --dur-base: calc(220ms * var(--motion-scale));
+  --dur-slow: calc(320ms * var(--motion-scale));
+  --dur-celebrate: calc(900ms * var(--motion-scale));
+  /* Skeleton shimmer cycle (≤ 1.2 s) and the loading spinner (essential feedback). */
+  --dur-shimmer: 1200ms;
+  --dur-spin: 900ms;
+  --stagger: calc(30ms * var(--motion-scale));
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0, 0, 0.2, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-spring-soft: cubic-bezier(0.34, 1.4, 0.64, 1);
+  /* Movement distances (0 when movement is not allowed). */
+  --rise: 6px;
+  --rise-small: 4px;
+  --lift: -1px;
+  --press: 1px;
+}
+html[data-density='compact'] {
+  --motion-scale: 0.75;
+}
+/* Reduced: movement becomes short fades (≤ 120 ms); no celebrations or decorative motion. */
+html[data-motion='reduced'] {
+  --dur-instant: 90ms;
+  --dur-quick: 120ms;
+  --dur-base: 120ms;
+  --dur-slow: 120ms;
+  --dur-celebrate: 0ms;
+  --stagger: 0ms;
+  --rise: 0px;
+  --rise-small: 0px;
+  --lift: 0px;
+  --press: 0px;
+}
+/* Off: state changes are instant. */
+html[data-motion='off'] {
+  --dur-instant: 0ms;
+  --dur-quick: 0ms;
+  --dur-base: 0ms;
+  --dur-slow: 0ms;
+  --dur-celebrate: 0ms;
+  --stagger: 0ms;
+  --rise: 0px;
+  --rise-small: 0px;
+  --lift: 0px;
+  --press: 0px;
+}
+/* Before settings load (no data-motion yet) the OS preference decides. */
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion]) {
+    --dur-quick: 120ms;
+    --dur-base: 120ms;
+    --dur-slow: 120ms;
+    --dur-celebrate: 0ms;
+    --stagger: 0ms;
+    --rise: 0px;
+    --rise-small: 0px;
+    --lift: 0px;
+    --press: 0px;
+  }
+}
+
+/* ---- depth (2.5): 1px border + very soft shadow; lift adds 1–2px, never big blurs ---- */
+:root {
+  --elevation-card: 0 1px 2px rgb(38 33 29 / 6%);
+  --elevation-lift: 0 2px 5px rgb(38 33 29 / 10%);
+  /* Collections only: two offset paper layers behind the card. */
+  --elevation-stack:
+    3px 3px 0 -1px var(--mp-surface), 3px 3px 0 0 var(--mp-divider), 6px 6px 0 -1px var(--mp-surface),
+    6px 6px 0 0 var(--mp-divider);
+  --grain-opacity: 0.03;
+  --dog-ear: 10px;
+  --spine-w: 3px;
+}
+html[data-scheme='dark'] {
+  --elevation-card: 0 1px 2px rgb(0 0 0 / 30%);
+  --elevation-lift: 0 2px 6px rgb(0 0 0 / 40%);
+  --scrim: rgb(0 0 0 / 60%);
+}
+/* High Contrast and Reduce effects: borders only, no texture. */
+html[data-contrast='high'],
+html[data-reduce-effects='true'] {
+  --elevation-card: none;
+  --elevation-lift: none;
+  --elevation-stack: none;
+  --grain-opacity: 0;
+}
+
 :root {
   /* ---- shape: Slight (default) ---- */
   --radius-xs-base: 2px; /* badges, chips, tags */

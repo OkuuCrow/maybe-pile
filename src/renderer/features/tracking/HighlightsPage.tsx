@@ -132,7 +132,7 @@ export function HighlightsPage() {
       </p>
       {error && <ErrorBox error={error} onRetry={() => load(0)} />}
       {!loading && items.length === 0 && !error ? (
-        <EmptyState title="No highlights found">
+        <EmptyState art="search" title="No highlights found">
           Add highlights from an item's page (press H there, or use “Add highlight”).
         </EmptyState>
       ) : (

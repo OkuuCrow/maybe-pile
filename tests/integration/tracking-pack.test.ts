@@ -555,8 +555,8 @@ describe('JSON export formatVersion 6 and CSV aspect columns', () => {
     writeSettings(env.db, { tracking: { gapsIncludeSpecials: true } } as never);
 
     const envl = buildJsonExport(env.db, '2.4.0', new Date('2025-03-10T00:00:00Z'));
-    expect(EXPORT_FORMAT_VERSION).toBe(6);
-    expect(envl.formatVersion).toBe(6);
+    expect(EXPORT_FORMAT_VERSION).toBeGreaterThanOrEqual(6);
+    expect(envl.formatVersion).toBe(EXPORT_FORMAT_VERSION);
     expect(ExportEnvelopeSchema.safeParse(envl).success).toBe(true);
     const sec = Pack24SectionSchema.parse(envl.data.pack24);
     expect(sec.highlights).toHaveLength(1);

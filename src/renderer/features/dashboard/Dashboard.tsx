@@ -1,3 +1,4 @@
+import { HomeGreeting, QuickAddBar } from '../look/HomeGreeting';
 import { NextAiringLine, RandomHighlightCard } from '../tracking/HomeCards';
 import { FavoritesWidget, FinishByInline, LimitsLine, OnThisDayWidget, WaitingWidget } from '../polish/home';
 import type { ReactNode } from 'react';
@@ -24,16 +25,19 @@ export function Dashboard() {
 
   return (
     <div className="page">
+      <HomeGreeting data={q.data} />
       <div className="page-header">
         <h1>{S.dashboard.title}</h1>
         <a className="button" href="#/settings/layout">
           {S.dashboard.customize}
         </a>
       </div>
+      <QuickAddBar />
       {q.loading && !q.data && <Loading />}
       {q.error && <ErrorBox error={q.error} onRetry={q.reload} />}
       {q.data && q.data.total === 0 && (
         <EmptyState
+          art="welcome"
           title={S.dashboard.emptyTitle}
           action={
             <button

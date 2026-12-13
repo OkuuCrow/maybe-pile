@@ -38,6 +38,7 @@ import { SteamSetupForm } from '../import/SteamSetup';
 import { REGIONS } from './regions';
 import { isShown, labelFor } from '../../../shared/feature-registry';
 import { AppearanceExtras } from './AppearanceExtras';
+import { LookControls, LookMore } from '../look/LookSettings';
 import { LinuxIntegrationSection, MarkdownExportSection, PolishSettingsSection } from '../polish/settings';
 import { InterfaceTab } from './InterfaceTab';
 import { AdvancedTab } from './AdvancedTab';
@@ -99,7 +100,21 @@ export function Settings({ tab: requested }: { tab: SettingsTab }) {
         <section className="settings-content" aria-labelledby="settings-heading">
           <h2 id="settings-heading">{label(tab)}</h2>
           {tab === 'appearance' && (level === 'simple' ? <SimpleAppearance /> : <AppearanceTab />)}
-          {tab === 'appearance' && <AppearanceExtras />}
+          {tab === 'appearance' && <LookControls />}
+          {tab === 'appearance' &&
+            (level === 'simple' ? (
+              // Simple Mode keeps Theme, Accent and Motion up top; everything else is one click away.
+              <details className="more-options">
+                <summary>More appearance options</summary>
+                <LookMore />
+                <AppearanceExtras />
+              </details>
+            ) : (
+              <>
+                <LookMore />
+                <AppearanceExtras />
+              </>
+            ))}
           {tab === 'interface' && (
             <>
               <InterfaceTab />
@@ -203,6 +218,24 @@ const COLOR_LABELS: Record<AnyColorToken, string> = {
   success: 'Success',
   warning: 'Warning',
   danger: 'Error / danger',
+  accentHover: 'Accent (hover)',
+  accentSubtle: 'Accent tint (active nav)',
+  highlight: 'Highlight (marigold)',
+  onHighlight: 'Text on highlight',
+  info: 'Info',
+  divider: 'Dividers',
+  movie: 'Media: Movie',
+  tv: 'Media: TV',
+  anime: 'Media: Anime',
+  game: 'Media: Game',
+  book: 'Media: Book',
+};
+const FONT_LABELS: Record<(typeof FONT_FAMILY_OPTIONS)[number], string> = {
+  pile: 'Figtree + Fraunces headings (default)',
+  system: 'System sans',
+  humanist: 'Humanist sans (installed fonts)',
+  serif: 'Serif (installed fonts)',
+  mono: 'Monospace',
 };
 
 function AppearanceTab() {
@@ -469,7 +502,7 @@ function ThemeEditor({
           label="Font"
           value={tokens.fontFamily}
           onChange={(v) => setTokens((t) => ({ ...t, fontFamily: v }))}
-          options={FONT_FAMILY_OPTIONS.map((r) => ({ value: r, label: r }))}
+          options={FONT_FAMILY_OPTIONS.map((r) => ({ value: r, label: FONT_LABELS[r] }))}
         />
         <NumberField
           label={`Text size (${FONT_SCALE_MIN}–${FONT_SCALE_MAX})`}

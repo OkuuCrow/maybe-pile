@@ -14,18 +14,23 @@ import {
   normalizeTokens,
   parseThemeFile,
   resolvedRadii,
+  THEME_SCHEMA_VERSION,
   themeToCssVars,
 } from '../../src/domain/themes';
 
 const css = readFileSync('src/renderer/styles/tokens.css', 'utf8');
-/** Custom properties declared in the first block whose selector matches. */
+/** Custom properties declared in every top-level block with exactly this selector (merged in order). */
 function block(selector: string): Record<string, string> {
-  const i = css.indexOf(`${selector} {`);
+  const out: Record<string, string> = {};
+  const head = `\n${selector} {`;
+  let i = css.indexOf(head);
   expect(i, selector).toBeGreaterThanOrEqual(0);
-  const body = css.slice(i, css.indexOf('}', i));
-  return Object.fromEntries(
-    [...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1] ?? '', (m[2] ?? '').trim()]),
-  );
+  while (i >= 0) {
+    const body = css.slice(i, css.indexOf('}', i));
+    for (const m of body.matchAll(/(--[\w-]+):\s*([^;]+);/g)) out[m[1] ?? ''] = (m[2] ?? '').trim();
+    i = css.indexOf(head, i + 1);
+  }
+  return out;
 }
 
 describe('shape tokens', () => {
@@ -142,7 +147,7 @@ describe('theme schema v2', () => {
     const r = parseThemeFile(v1);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.value.file.schemaVersion).toBe(2);
+    expect(r.value.file.schemaVersion).toBe(THEME_SCHEMA_VERSION);
     expect(r.value.file.tokens.preferred).toEqual({ cornerStyle: 'round', density: 'normal' });
     expect(r.value.warnings[0]).toMatch(/older format/);
     expect(

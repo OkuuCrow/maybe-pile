@@ -119,6 +119,14 @@ export const DEFAULT_SETTINGS: AppSettings = {
     },
   },
   shortcuts: { profile: 'default', singleKeys: true, overrides: {} },
+  look: {
+    accent: 'plum',
+    motion: 'system',
+    celebrations: true,
+    illustrations: true,
+    paperTexture: true,
+    greeting: true,
+  },
   window: null,
 };
 

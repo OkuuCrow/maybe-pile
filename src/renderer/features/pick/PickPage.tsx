@@ -1,7 +1,9 @@
 /**
  * Pick for Me: constraint form, the pick with "why it matched", actions and a
  * short history. The result region is a polite live region so screen readers
- * announce each pick. No animation.
+ * announce each pick immediately. 2.5: with Full motion + Celebrations the card shuffles
+ * out of a little pile and flips over (≤ 700 ms, CSS only); Reduced fades, Off is instant.
+ * The text is in the DOM from the first frame, so nobody waits for the animation.
  */
 import { useEffect, useId, useState } from 'react';
 import { MEDIA_TYPES, type MediaType } from '../../../shared/enums';
@@ -11,6 +13,7 @@ import { useApp } from '../../app/context';
 import { fmtDateTime, typeLabelPlural } from '../../app/strings';
 import { useToast } from '../../app/toast';
 import { Cover, StatusBadge, TypeBadge } from '../../components/Bits';
+import { Illustration } from '../../components/Illustration';
 import { ConfirmDialog } from '../../components/Dialog';
 import { Checkbox } from '../../components/Fields';
 import { TypeIcon } from '../../components/Icons';
@@ -340,6 +343,12 @@ export function PickPanel({ compact }: { compact: boolean }) {
       </fieldset>
 
       <div aria-live="polite" aria-atomic="true" className="pick-result">
+        {!result && !compact && (
+          <div className="pick-idle">
+            <Illustration kind="pick" />
+            <p className="muted">Let’s see what the pile has to say.</p>
+          </div>
+        )}
         {result && !result.pick && (
           <div className="notice notice-info">
             <p>
@@ -360,7 +369,11 @@ export function PickPanel({ compact }: { compact: boolean }) {
           </div>
         )}
         {result?.pick && (
-          <div className="pick-card">
+          <div className="pick-card pick-reveal" key={result.historyId ?? result.pick.id}>
+            <span className="pick-shuffle" aria-hidden="true">
+              <span />
+              <span />
+            </span>
             <Cover
               url={result.pick.thumbUrl}
               title={result.pick.title}
