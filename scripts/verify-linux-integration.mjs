@@ -262,12 +262,31 @@ const work = mkdtempSync(join(tmpdir(), 'mp-verify-'));
   const out = join(work, 'rpm');
   mkdirSync(out);
   // rpm >= 4.17 payloads can exceed cpio's limits: prefer rpm2archive (tar), fall back to rpm2cpio | cpio.
-  let cmd;
-  if (has('rpm2archive')) cmd = 'rpm2archive - < "$1" | tar -xzf -';
-  else if (has('rpm2cpio') && has('cpio')) cmd = 'rpm2cpio "$1" | cpio -idm --quiet';
-  else return record('rpm', 'unpack', 'SKIP', 'rpm2archive / rpm2cpio+cpio not installed');
-  const x = run('sh', ['-c', cmd, 'sh', join(DIR, f)], { cwd: out });
-  if (x.status !== 0) return record('rpm', 'unpack', 'FAIL', x.stderr);
+  let x;
+  if (has('rpm2archive')) {
+    const archive = run('rpm2archive', ['-'], {
+      cwd: out,
+      encoding: null,
+      input: readFileSync(join(DIR, f)),
+    });
+    x =
+      archive.status === 0
+        ? run('tar', ['-xzf', '-', '-C', out], { cwd: out, encoding: 'utf8', input: archive.stdout })
+        : archive;
+  } else if (has('rpm2cpio') && has('cpio')) {
+    const payload = run('rpm2cpio', [join(DIR, f)], { cwd: out, encoding: null });
+    x =
+      payload.status === 0
+        ? run('cpio', ['-idm', '--quiet'], { cwd: out, encoding: 'utf8', input: payload.stdout })
+        : payload;
+  } else return record('rpm', 'unpack', 'SKIP', 'rpm2archive / rpm2cpio+cpio not installed');
+  if (x.status !== 0)
+    return record(
+      'rpm',
+      'unpack',
+      'FAIL',
+      typeof x.stderr === 'string' ? x.stderr : (x.stderr?.toString() ?? 'unpack failed'),
+    );
   record('rpm', `unpack ${f}`, 'PASS');
   checkDesktop('rpm', join(out, 'usr/share/applications', `${ID}.desktop`), {
     expectExecContains: `/opt/${identity.productName}/${ID}`,
