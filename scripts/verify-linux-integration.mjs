@@ -285,7 +285,7 @@ const work = mkdtempSync(join(tmpdir(), 'mp-verify-'));
       'rpm',
       'unpack',
       'FAIL',
-      typeof x.stderr === 'string' ? x.stderr : x.stderr?.toString() ?? 'unpack failed',
+      typeof x.stderr === 'string' ? x.stderr : (x.stderr?.toString() ?? 'unpack failed'),
     );
   record('rpm', `unpack ${f}`, 'PASS');
   checkDesktop('rpm', join(out, 'usr/share/applications', `${ID}.desktop`), {
