@@ -323,3 +323,45 @@ Failures found and fixed during the run:
 - a Windows or macOS window (Device Guard blocks Electron here);
 - idle CPU percentage;
 - a pixel-diff baseline (screenshots were reviewed by eye).
+
+## 3.0.0 (2026-12-13): Part 3, Tauri migration checkpoint
+
+| Check | Where | Result |
+| --- | --- | --- |
+| `npm run lint` (ESLint + stylelint) | Windows 11, Node 27 | pass, 0 warnings |
+| `npm run typecheck` (node, web, ui-tests) | Windows 11 | pass |
+| `npx vitest run` | Windows 11 | 40 files passed, 1 skipped; **1199 tests passed**, 2 skipped |
+| `npm run build` | Windows 11 | pass |
+| `npx playwright test` (Electron: smoke, Simple Mode, Pack 2, layout + axe, startup, visual) | Debian 12 container + xvfb | **6 passed** |
+| `npm run format:check` | Windows 11 | **fails, as before this release:** 90 files, 89 of them untouched by Part 3. The other is `tests/e2e/startup.spec.ts`, which was already unformatted at 2.5.0. All new Part 3 files are formatted |
+| `cargo fmt --all --check` | `mp-rust` container (Debian 12, Rust stable) | pass |
+| `cargo clippy --workspace --all-targets -- -D warnings` | container | pass |
+| `cargo test --workspace` | container | **51 passed**, 3 ignored (the 3 cross-engine suites below) |
+| `npm run test:differential` | Windows 11 (native cargo) | 36,000 cases, 0 mismatches |
+| `npm run test:compat` | Windows 11 | pass: TypeScript libraries (empty, 60, 10,000 items) open in Rust; a Rust library is valid for TypeScript; claims are exclusive both ways |
+| `cargo deny check` (0.22.3) | container | advisories, bans, licenses and sources ok, after moving `rusqlite` 0.37 → 0.41 (RUSTSEC-2026-0459) |
+| `cargo audit` (0.23.0) | container | 0 vulnerabilities; 3 unmaintained warnings (`zbus_names`, `zvariant`, `zvariant_derive`) |
+| `tauri build --bundles deb,rpm,appimage` | container | deb 3.75 MiB, rpm 3.75 MiB, AppImage 95.2 MiB |
+| `verify:linux-packaging --shell tauri` on those bundles | container | **53 passed**, 0 failed, 1 skipped (no tar.gz) |
+| `verify:linux-packaging --strict` on the Electron 3.0.0 bundles | container | **70 passed**, 0 failed, 0 skipped. The rpm unpack ENOBUFS bug was fixed first |
+| `tauri build --debug --bundles nsis` | Windows 11 | `Maybe Pile_3.0.0_x64-setup.exe` 4.30 MiB. The release profile is blocked by App Control |
+| Webview probe (real React bundle, CSS/JS/DOM features, fonts, artwork scheme, 10,000-row scroll, IPC) | WebKitGTK 2.50.6 (container) and WebView2 159 (Windows 11) | every app check passed on both. axe fails only under `freezePrototype`, and passes with no violations without it |
+| Idle memory and startup, Electron vs Tauri | container and Windows 11 | see migration/tauri-decisions.md §8 |
+
+Failures found and fixed during Part 3:
+- The probe hung: a static axe import threw under `freezePrototype`. axe is now loaded lazily.
+- `rafStalls` miscounted.
+- The WebView2 artwork URL form (`maybepile-art://localhost/file/…`) was refused.
+- The HTML5 drag and drop handler was missing (`disable_drag_drop_handler`).
+- `webkit2gtk = "2"` downgraded the Tauri stack. It now uses `"3"`.
+- Tauri desktop file name, icons and maintainer scripts failed the launcher verifier (15 failures). `tauri.linux.conf.json` fixes them.
+- The verifier's rpm payload buffer was too small for the Electron rpm (ENOBUFS).
+- The Windows measurement files were written as UTF-16.
+- ESLint was linting cargo's `target/`.
+
+**Not done here:**
+- a Tauri e2e (`tauri-driver`);
+- a real OS drag-and-drop or clipboard image paste in either webview;
+- macOS;
+- a signed or release-profile Windows build;
+- the upgrade test (Electron → Tauri), because the backend is not ported.

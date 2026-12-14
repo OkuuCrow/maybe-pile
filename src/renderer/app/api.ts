@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MaybePileApi } from '../../shared/ipc-contract';
 import { isResult, type Result, type UserSafeError } from '../../shared/result';
 import type { Status } from '../../shared/enums';
+import { resolveApi } from '../api/backend';
 
 declare global {
   interface Window {
@@ -22,7 +23,7 @@ export class ApiError extends Error {
 }
 
 export function getApi(): MaybePileApi {
-  const api = window.maybePile;
+  const api = resolveApi();
   if (!api)
     throw new ApiError({
       code: 'INTERNAL',

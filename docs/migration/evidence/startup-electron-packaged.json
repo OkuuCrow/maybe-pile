@@ -1,0 +1,18 @@
+{
+  "runs": [
+    {
+      "toH1Ms": 777,
+      "fcpMs": 168
+    },
+    {
+      "toH1Ms": 368,
+      "fcpMs": 136
+    },
+    {
+      "toH1Ms": 343,
+      "fcpMs": 136
+    }
+  ],
+  "medianToH1Ms": 368,
+  "medianFcpMs": 136
+}

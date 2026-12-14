@@ -1,5 +1,55 @@
 # Changelog
 
+## 3.0.0 — The start of the new app engine (2026-12-13)
+
+### What changed for you
+
+Nothing should look or work differently in this version. Your library, settings, themes, views,
+shortcuts and reminders are exactly as you left them, and nothing needs to be redone.
+
+Behind the scenes, work has started on a new engine for Maybe Pile, built on Rust and Tauri.
+It will make the download much smaller (about 4 MB instead of about 100 MB on Linux) and use
+less memory. Until it can do everything the current app does, the current app stays the one
+you download.
+
+When the new engine becomes the regular app (not yet):
+- **you will need to enter your provider API keys again** once. The keys are kept by your
+  operating system's secure storage, and the new engine cannot read the old copies. They were
+  never part of exports or backups.
+- **Nothing else** should look different.
+
+### For testers: Tauri preview builds
+
+- Unsigned preview packages (Linux deb, rpm and AppImage; Windows NSIS) can be built with
+  `npm run tauri:build`. A CI job for them is added, but it has not run on GitHub yet. They
+  open the same interface, but most screens show "This part of Maybe Pile has not moved to the
+  new app engine yet". Use them only to try the new shell.
+- Webview compatibility was checked on WebKitGTK 2.50.6 (Linux) and WebView2 159 (Windows);
+  see docs/migration/webview-compat.md.
+
+### Under the hood
+
+- **Rust workspace:**
+  - `mp-core`: resume points, gaps, tags, aspects, shortcuts, data-folder rules;
+  - `mp-db`: the same SQLite migrations, SQLite 3.54.1;
+  - `mp-notify`: exactly-once reminder claims;
+  - `mp-helper`: a native reminder helper skeleton;
+  - `src-tauri`: the desktop shell.
+- **Tests:**
+  - the shared golden vectors pass in Rust unchanged;
+  - 36,000 differential cases give identical TypeScript and Rust results;
+  - libraries made by either engine open in the other;
+  - reminder claims stay exclusive across both engines and racing processes.
+- **The renderer talks to its backend through one `Api` seam.** Electron uses the preload
+  bridge; Tauri uses one allowlisted, size-capped command.
+- **Supply chain:** `cargo deny` (license allowlist, advisories, bans) and `cargo audit` in CI.
+  Rust third-party notices are in `THIRD_PARTY_LICENSES-RUST.md`.
+- **Security fix in the new engine before release:** the Rust SQLite build was moved from
+  3.50.2 to 3.54.1 because of RUSTSEC-2026-0459. The current app was not affected; it already
+  used 3.54.1.
+- **Version:** 3.0.0 marks the start of the Rust/Tauri line. The shipping app is still the
+  Electron build.
+
 ## 2.5.0 — Visual pass (2026-12-13)
 
 ### New

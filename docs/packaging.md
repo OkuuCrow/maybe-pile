@@ -91,3 +91,24 @@ It builds on GitHub's runners: Windows (`Maybe-Pile-Setup-<v>.exe`, `Maybe-Pile-
   troubleshooting: [linux-integration.md](linux-integration.md).
 - Local Linux builds on a Windows machine: run `npm ci && npm run dist:linux` inside a Linux container
   (e.g. `node:24-bookworm` + `rpm rpm2cpio cpio desktop-file-utils`), as done for 2.3.0.
+
+## 3.0: Tauri preview bundles (Part 3)
+
+Prerequisites per OS are in [building.md](building.md). `npm run tauri:build` produces unsigned
+bundles:
+- Linux: deb, rpm, AppImage (`src-tauri/tauri.linux.conf.json` adds the launcher integration);
+- Windows: NSIS (per-user, WebView2 bootstrapper).
+
+CI's `tauri-bundle` job builds them on all three OSes. It also runs
+`verify:linux-packaging --shell tauri` and the WebKitGTK probe on Linux, and uploads the
+results. Nothing is signed or published.
+
+Sizes measured here are in migration/tauri-decisions.md §8:
+- Linux deb: 3.75 MiB (Electron: 97.2 MiB);
+- AppImage: 95.2 MiB (Electron: 121.1 MiB);
+- Windows NSIS (debug profile): 4.30 MiB.
+
+Not produced yet:
+- the Linux tar.gz with install script;
+- the Windows portable ZIP;
+- macOS dmg.

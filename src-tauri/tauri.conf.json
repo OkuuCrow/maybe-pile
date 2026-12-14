@@ -1,0 +1,78 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Maybe Pile",
+  "mainBinaryName": "maybe-pile",
+  "version": "3.0.0",
+  "identifier": "app.maybepile.desktop",
+  "build": {
+    "frontendDist": "../dist/renderer",
+    "beforeBuildCommand": "npm run build:renderer"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [],
+    "security": {
+      "csp": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: maybepile-art: http://maybepile-art.localhost; font-src 'self'; connect-src 'self' ipc: http://ipc.localhost; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'; media-src 'none'; worker-src 'none'",
+      "freezePrototype": true,
+      "dangerousDisableAssetCspModification": false
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["deb", "rpm", "appimage", "nsis"],
+    "category": "Utility",
+    "shortDescription": "Someday, maybe. Now organized.",
+    "longDescription": "Maybe Pile keeps track of the movies, shows, anime, games and books you might get to someday.",
+    "copyright": "Licensed under PolyForm Noncommercial 1.0.0",
+    "license": "LicenseRef-PolyForm-Noncommercial-1.0.0",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png",
+      "icons/icon.ico"
+    ],
+    "fileAssociations": [
+      {
+        "ext": ["mpbackup"],
+        "name": "Maybe Pile backup",
+        "role": "Editor",
+        "mimeType": "application/x-maybepile-backup"
+      },
+      {
+        "ext": ["mptheme.json"],
+        "name": "Maybe Pile theme",
+        "role": "Viewer",
+        "mimeType": "application/x-maybepile-theme+json"
+      },
+      {
+        "ext": ["mplayout.json"],
+        "name": "Maybe Pile layout",
+        "role": "Viewer",
+        "mimeType": "application/x-maybepile-layout+json"
+      }
+    ],
+    "linux": {
+      "deb": {
+        "depends": []
+      },
+      "appimage": {
+        "bundleMediaFramework": false
+      }
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    },
+    "resources": {
+      "../LICENSE": "licenses/LICENSE",
+      "../THIRD_PARTY_LICENSES.md": "licenses/THIRD_PARTY_LICENSES.md",
+      "../THIRD_PARTY_LICENSES-RUST.md": "licenses/THIRD_PARTY_LICENSES-RUST.md"
+    }
+  }
+}

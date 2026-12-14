@@ -9,7 +9,9 @@
 //
 // Results are PASS / FAIL / SKIP. SKIP means a tool or artifact was missing — it is never
 // reported as a pass. --strict turns SKIPs into failures (used in CI on ubuntu).
-// Usage: node scripts/verify-linux-integration.mjs [--dir release] [--strict] [--version X]
+// Usage: node scripts/verify-linux-integration.mjs [--dir release] [--strict] [--version X] [--shell electron|tauri]
+// --shell tauri checks the Tauri preview bundles (Part 3): same desktop id, icons and scripts;
+// Exec is /usr/bin/maybe-pile and the GTK WM_CLASS instance is "maybe-pile" (seen with xprop).
 import { spawnSync } from 'node:child_process';
 import {
   existsSync,
@@ -40,6 +42,9 @@ const identity = JSON.parse(readFileSync(join(root, 'src/shared/app-identity.jso
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const VERSION = opt('--version', pkg.version);
 const ID = identity.id;
+const TAURI = opt('--shell', 'electron') === 'tauri';
+const EXEC = TAURI ? ID : `/opt/${identity.productName}/${ID}`;
+const WM_CLASS = TAURI ? ID : identity.productName;
 
 const results = [];
 const record = (artifact, check, status, detail = '') => {
@@ -60,6 +65,7 @@ const has = (tool) =>
         return false;
       }
     });
+const PAYLOAD_MAX = 1024 * 1024 * 1024;
 const run = (cmd, a, o = {}) => spawnSync(cmd, a, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, ...o });
 
 /* ------------------------------------------------------------------ helpers */
@@ -134,8 +140,8 @@ function checkDesktop(artifact, file, { expectExecContains }) {
   record(artifact, 'Type/Terminal', e.Type === 'Application' && e.Terminal === 'false' ? 'PASS' : 'FAIL');
   record(
     artifact,
-    `StartupWMClass=${identity.productName} (Electron X11 WM_CLASS)`,
-    e.StartupWMClass === identity.productName ? 'PASS' : 'FAIL',
+    `StartupWMClass=${WM_CLASS} (${TAURI ? 'Tauri/GTK' : 'Electron'} X11 WM_CLASS)`,
+    e.StartupWMClass === WM_CLASS ? 'PASS' : 'FAIL',
     `found ${e.StartupWMClass}`,
   );
   const mimes = (e.MimeType ?? '').split(';').filter(Boolean);
@@ -212,13 +218,23 @@ record(
   pkg.desktopName === `${ID}.desktop` ? 'PASS' : 'FAIL',
   pkg.desktopName,
 );
-const mainSrc = readFileSync(join(root, 'src/main/main.ts'), 'utf8');
-record(
-  'source',
-  'main sets app.setDesktopName(DESKTOP_FILE) on Linux',
-  /app\.setDesktopName\(DESKTOP_FILE\)/.test(mainSrc) ? 'PASS' : 'FAIL',
-);
-record('source', 'main keeps the BrowserWindow icon', /icon: iconPath/.test(mainSrc) ? 'PASS' : 'FAIL');
+if (TAURI) {
+  const conf = JSON.parse(readFileSync(join(root, 'src-tauri/tauri.linux.conf.json'), 'utf8'));
+  record(
+    'source',
+    'tauri.linux.conf.json productName == identity id',
+    conf.productName === ID ? 'PASS' : 'FAIL',
+    conf.productName,
+  );
+} else {
+  const mainSrc = readFileSync(join(root, 'src/main/main.ts'), 'utf8');
+  record(
+    'source',
+    'main sets app.setDesktopName(DESKTOP_FILE) on Linux',
+    /app\.setDesktopName\(DESKTOP_FILE\)/.test(mainSrc) ? 'PASS' : 'FAIL',
+  );
+  record('source', 'main keeps the BrowserWindow icon', /icon: iconPath/.test(mainSrc) ? 'PASS' : 'FAIL');
+}
 
 /* ------------------------------------------------------------------ artifacts */
 
@@ -239,7 +255,7 @@ const work = mkdtempSync(join(tmpdir(), 'mp-verify-'));
   run('dpkg-deb', ['-e', join(DIR, f), ctl]);
   record('deb', `unpack ${f}`, 'PASS');
   checkDesktop('deb', join(out, 'usr/share/applications', `${ID}.desktop`), {
-    expectExecContains: `/opt/${identity.productName}/${ID}`,
+    expectExecContains: EXEC,
   });
   const svg = checkHicolor('deb', join(out, 'usr/share/icons/hicolor'));
   record('deb', 'hicolor scalable SVG', existsSync(svg) ? 'PASS' : 'FAIL');
@@ -264,17 +280,24 @@ const work = mkdtempSync(join(tmpdir(), 'mp-verify-'));
   // rpm >= 4.17 payloads can exceed cpio's limits: prefer rpm2archive (tar), fall back to rpm2cpio | cpio.
   let x;
   if (has('rpm2archive')) {
+    // The payload of the Electron rpm is >100 MB, past run()'s default 64 MiB buffer (ENOBUFS).
     const archive = run('rpm2archive', ['-'], {
       cwd: out,
       encoding: null,
+      maxBuffer: PAYLOAD_MAX,
       input: readFileSync(join(DIR, f)),
     });
     x =
       archive.status === 0
-        ? run('tar', ['-xzf', '-', '-C', out], { cwd: out, encoding: 'utf8', input: archive.stdout })
+        ? run('tar', ['-xzf', '-', '-C', out], {
+            cwd: out,
+            encoding: 'utf8',
+            input: archive.stdout,
+            maxBuffer: PAYLOAD_MAX,
+          })
         : archive;
   } else if (has('rpm2cpio') && has('cpio')) {
-    const payload = run('rpm2cpio', [join(DIR, f)], { cwd: out, encoding: null });
+    const payload = run('rpm2cpio', [join(DIR, f)], { cwd: out, encoding: null, maxBuffer: PAYLOAD_MAX });
     x =
       payload.status === 0
         ? run('cpio', ['-idm', '--quiet'], { cwd: out, encoding: 'utf8', input: payload.stdout })
@@ -289,7 +312,7 @@ const work = mkdtempSync(join(tmpdir(), 'mp-verify-'));
     );
   record('rpm', `unpack ${f}`, 'PASS');
   checkDesktop('rpm', join(out, 'usr/share/applications', `${ID}.desktop`), {
-    expectExecContains: `/opt/${identity.productName}/${ID}`,
+    expectExecContains: EXEC,
   });
   const svg = checkHicolor('rpm', join(out, 'usr/share/icons/hicolor'));
   record('rpm', 'hicolor scalable SVG', existsSync(svg) ? 'PASS' : 'FAIL');
@@ -336,6 +359,7 @@ const work = mkdtempSync(join(tmpdir(), 'mp-verify-'));
   checkHicolor('AppImage', join(sq, 'usr/share/icons/hicolor'));
   const ex = join(sq, 'usr/share/icons/hicolor');
   record('AppImage', 'hicolor tree at AppDir', existsSync(ex) ? 'PASS' : 'FAIL');
+  if (TAURI) return; // "Add to application menu" reads icons from app.asar (Electron only).
   const asar = join(sq, 'resources/app.asar');
   record(
     'AppImage',

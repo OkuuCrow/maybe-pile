@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=Maybe Pile
+GenericName=Media backlog
+Comment=Someday, maybe. Now organized.
+Exec=maybe-pile %U
+Icon=maybe-pile
+Terminal=false
+Type=Application
+Categories=Utility;
+Keywords=backlog;movies;tv;games;books;tracker;
+StartupWMClass=maybe-pile
+StartupNotify=true
+MimeType=application/x-maybepile-backup;x-scheme-handler/maybepile;

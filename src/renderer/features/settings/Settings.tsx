@@ -1347,6 +1347,15 @@ const THIRD_PARTY = [
   ['SQLite (via Node.js node:sqlite)', 'Public domain'],
   ['Chromium & Node.js (bundled with Electron)', 'BSD-3-Clause / MIT and others'],
 ];
+/** The Tauri preview (Part 3), recognized by its empty Electron version in app info. */
+const THIRD_PARTY_TAURI = [
+  ['Tauri', 'MIT / Apache-2.0'],
+  ['React / React DOM', 'MIT'],
+  ['Zod', 'MIT'],
+  ['SQLite (bundled by rusqlite)', 'Public domain'],
+  ['Rust crates (full list in THIRD_PARTY_LICENSES-RUST.md)', 'MIT / Apache-2.0 and others'],
+  ['System web view (WebView2, WebKitGTK or WKWebView)', 'Provided by your operating system'],
+];
 
 function AboutTab() {
   const app = useApp();
@@ -1364,12 +1373,19 @@ function AboutTab() {
           <dt>Version</dt>
           <dd>{i.version}</dd>
         </div>
-        <div>
-          <dt>Electron / Chromium / Node</dt>
-          <dd>
-            {i.electron} / {i.chrome} / {i.node}
-          </dd>
-        </div>
+        {i.electron ? (
+          <div>
+            <dt>Electron / Chromium / Node</dt>
+            <dd>
+              {i.electron} / {i.chrome} / {i.node}
+            </dd>
+          </div>
+        ) : (
+          <div>
+            <dt>Web view</dt>
+            <dd>{i.chrome}</dd>
+          </div>
+        )}
         <div>
           <dt>SQLite / library schema</dt>
           <dd>
@@ -1410,12 +1426,16 @@ function AboutTab() {
       </p>
       <p>It includes third-party software:</p>
       <ul className="plain-list">
-        {THIRD_PARTY.map(([n, l]) => (
+        {(i.electron ? THIRD_PARTY : THIRD_PARTY_TAURI).map(([n, l]) => (
           <li key={n}>
             {n} — {l}
           </li>
         ))}
       </ul>
+      <p className="muted">
+        Full notices are in the licenses folder next to the app: THIRD_PARTY_LICENSES.md
+        {i.electron ? '' : ' and THIRD_PARTY_LICENSES-RUST.md'}.
+      </p>
       <p className="muted">
         Online sources are only contacted when you search, import, refresh or check availability.
       </p>

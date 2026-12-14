@@ -1,0 +1,65 @@
+[
+  {
+    "version": 1,
+    "name": "core",
+    "file": "0001_core.sql",
+    "checksum": "9ffa93ee6abaaaaac9785282585a442b325121b479cd975324ffa40b20fa2f97",
+    "foreignKeysOff": false
+  },
+  {
+    "version": 2,
+    "name": "search_and_audit",
+    "file": "0002_search_and_audit.sql",
+    "checksum": "efb3e8ee61d5c7cf322cad9d0c7b5327086d7ff58e2fdd47031df08d97991bf3",
+    "foreignKeysOff": false
+  },
+  {
+    "version": 3,
+    "name": "up_next_and_ids",
+    "file": "0003_up_next_and_ids.sql",
+    "checksum": "7ce2d6c42a1fb75b721e77c73aaff4c22f9b9554c8feaa411978ca3058af1417",
+    "foreignKeysOff": false
+  },
+  {
+    "version": 4,
+    "name": "feature_pack",
+    "file": "0004_feature_pack.sql",
+    "checksum": "c4a0981dcea6c5e038a155e658e96720ce145997e42cdd1828701981823082b7",
+    "foreignKeysOff": false
+  },
+  {
+    "version": 5,
+    "name": "expansion_two",
+    "file": "0005_expansion_two.sql",
+    "checksum": "0986174d6fb6d6962527751968732347b00cce4740cd72ca5224b55e8204aa82",
+    "foreignKeysOff": true
+  },
+  {
+    "version": 6,
+    "name": "sync",
+    "file": "0006_sync.sql",
+    "checksum": "287c507bd43a21d7ced9e26dee40354d680d45ef88ec24c40f1777cd5a8cabd6",
+    "foreignKeysOff": false
+  },
+  {
+    "version": 7,
+    "name": "notifications_pack",
+    "file": "0007_notifications_pack.sql",
+    "checksum": "42504ced7ae5e7c9c2ec0fe29864d8ebcd2a544ef6fc83de881ac0313f2fe912",
+    "foreignKeysOff": false
+  },
+  {
+    "version": 8,
+    "name": "polish_pack",
+    "file": "0008_polish_pack.sql",
+    "checksum": "6bafe2c6e18e151f99c5046638f06348ba5bbf897fb91f7eb72b23454b216a79",
+    "foreignKeysOff": false
+  },
+  {
+    "version": 9,
+    "name": "tracking_pack",
+    "file": "0009_tracking_pack.sql",
+    "checksum": "e76db5e3dab0ec6faf3b23d154fe506e9f5338c2375ffe3c907c0b7309b5a28f",
+    "foreignKeysOff": false
+  }
+]

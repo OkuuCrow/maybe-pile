@@ -1,0 +1,1 @@
+{ "shell": "tauri", "idleSeconds": 60, "processes": 3, "pssMiB": 240.1, "rssMiB": 407.3 }

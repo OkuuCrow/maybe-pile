@@ -165,3 +165,21 @@ CSV export adds one `aspect: <Name>` column per active aspect (current run, star
 columns are ignored on CSV import. The **airing cache is never exported or backed up** (full backups
 delete it from their snapshot) because it is regenerable; refresh the schedule after restoring.
 Shortcut profiles can also be moved on their own as `.mpkeys.json` (Settings → Keyboard).
+
+## 3.0: the Rust/Tauri engine (Part 3)
+
+Nothing changes for backups in 3.0: the shipping app is still the Electron build.
+`.mpbackup`, JSON (formatVersion 7), CSV, Markdown and theme/layout/view/template/keys files are
+written and read exactly as in 2.5.
+
+For the Tauri engine (preview):
+- **Libraries:** the same file in the same folder. Tauri's `config_dir()` equals Electron's
+  `appData` on every OS, and portable `MaybePileData/` detection follows the same rules
+  (`mp_core::paths`). Libraries open in both directions (data-model.md).
+- **Backups and exports:** not ported yet (`mp-io`). When they are, `.mpbackup` must stay
+  byte-compatible in both directions, older files are imported on a copy, and newer files are
+  refused with a clear message. Round-trip tests across both engines are a cutover requirement.
+- **Provider API keys:** they were never in backups or exports, and they are not carried over
+  to the Tauri engine either. Electron's `safeStorage` ciphertext cannot be read by it. The
+  first run of the Tauri build asks you to **re-enter your API keys** once; nothing else is
+  lost.

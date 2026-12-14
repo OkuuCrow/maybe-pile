@@ -200,3 +200,20 @@ by fixtures over `FakeHttp` (`tests/unit/tracking-domain.test.ts`,
 `tests/integration/tracking-pack.test.ts`). Manual check: follow an In Progress show that has a
 TVmaze id, open **Airing this week**, press **Refresh schedule**, and compare one episode with
 tvmaze.com.
+
+## 3.0: providers and the Rust engine (Part 3)
+
+Providers are unchanged in 3.0: every request is still made by the Electron main process as
+described above. No terms, keys, rate limits or attribution changed, so nothing was re-checked
+for this release; the dates above stand.
+
+The Tauri preview makes **no network requests at all**: there are no HTTP plugins and no
+`reqwest`, and `openssl-sys` is banned in `deny.toml`. The planned `mp-providers` crate will
+port the same sources with:
+- `reqwest` + rustls;
+- HTTPS only;
+- the same redirect allowlists and rate limiter;
+- an injectable client with recorded fixtures.
+
+Each provider's terms will be re-read and dated when it is ported. Until then their status is
+"Not ported" in migration/parity-matrix.md.

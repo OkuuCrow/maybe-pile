@@ -14,6 +14,10 @@ export default tseslint.config(
       'test-results/**',
       'playwright-report/**',
       'tests/unit/__snapshots__/**',
+      // Rust build output (cargo writes generated JS assets under target/).
+      'target/**',
+      'src-tauri/target/**',
+      'src-tauri/gen/**',
     ],
   },
   js.configs.recommended,
@@ -54,6 +58,10 @@ export default tseslint.config(
             },
             { group: ['electron'], message: 'Renderer code cannot import Electron.' },
             {
+              group: ['@tauri-apps/*'],
+              message: 'Only src/renderer/api/tauri-api.ts may talk to Tauri; use getApi() instead.',
+            },
+            {
               group: ['**/main/**', '**/db/**', '**/providers/**'],
               message: 'Renderer must not import main-process modules.',
             },
@@ -77,6 +85,22 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // The modules allowed to import @tauri-apps/api: the Tauri backend of the renderer Api, and
+    // the webview compatibility probe (compat.html; built only with MP_COMPAT=1).
+    files: ['src/renderer/api/tauri-api.ts', 'src/renderer/compat/compat.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { group: ['node:*', 'electron'], message: 'Renderer code cannot use Node or Electron.' },
+          ],
+        },
+      ],
+    },
+  },
+
   {
     files: ['src/shared/**/*.ts', 'src/domain/**/*.ts'],
     rules: {

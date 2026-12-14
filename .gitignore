@@ -7,3 +7,8 @@ playwright-report/
 *.log
 .env
 provider-keys.local.json
+
+# Rust
+/target/
+# Tauri regenerates these on every build
+/src-tauri/gen/schemas/

@@ -173,3 +173,29 @@ desktop here, only containers without a session.
    deb and rpm. For AppImage or tar.gz with such a launcher, copy `icons/256x256.png` to
    `~/.local/share/pixmaps/maybe-pile.png` if your launcher looks there.
 5. Still blank after all that: log out and back in. Some shells cache menus per session.
+
+## 9. Tauri preview bundles (3.0, Part 3)
+
+The Tauri deb, rpm and AppImage use the same desktop id and icon name as Electron (`maybe-pile`),
+so launcher integration works the same way:
+
+| | Electron | Tauri |
+| --- | --- | --- |
+| Desktop file | `/usr/share/applications/maybe-pile.desktop` | the same (`productName` is `maybe-pile` in `src-tauri/tauri.linux.conf.json`; the template is `src-tauri/linux/maybe-pile.desktop`) |
+| `Exec=` | `/opt/Maybe Pile/maybe-pile %U` | `maybe-pile %U` (`/usr/bin/maybe-pile`) |
+| `StartupWMClass=` | `Maybe Pile` | `maybe-pile`: the GTK window reports `WM_CLASS("maybe-pile", "Maybe-pile")`, checked with `xprop` under Xvfb |
+| Icons | hicolor 16–512 + scalable SVG + `/usr/share/pixmaps/maybe-pile.png` | the same (Tauri's own sizes, plus `files` entries from `build/icons` and `build/maybe-pile.svg`) |
+| Maintainer scripts | refresh desktop, MIME and icon caches; never fail | `src-tauri/linux/postinst.sh` / `postrm.sh`: the same refreshes, best-effort, `exit 0` |
+| Runtime dependency | none (Chromium bundled) | `libwebkit2gtk-4.1-0`, `libgtk-3-0` (deb `Depends`); the AppImage bundles them |
+
+**Verification:** `npm run verify:linux-packaging -- --dir <folder with the bundles> --shell tauri`
+was run on the 3.0.0 bundles in the `mp-rust` container: **53 passed, 0 failed, 1 skipped**
+(there is no Tauri tar.gz yet). The same script on the Electron 3.0.0 bundles in strict mode:
+**70 passed, 0 failed, 0 skipped**.
+
+The rpm payload unpack had been failing with ENOBUFS on the >100 MB Electron rpm since the
+"no shell" change. It now gets a 1 GiB buffer.
+
+**Not verified here** (needs a real desktop): the icon appearing in GNOME, KDE and XFCE menus
+after installing the Tauri deb or rpm, and AppImage menu integration. The Electron-only "Add to
+application menu" action is not ported (parity-matrix.md).

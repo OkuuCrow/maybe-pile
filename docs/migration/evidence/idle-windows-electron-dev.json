@@ -1,0 +1,8 @@
+{
+  "shell": "electron-dev",
+  "os": "windows",
+  "idleSeconds": 60,
+  "processes": 4,
+  "workingSetMiB": 460.1,
+  "privateMiB": 252.5
+}

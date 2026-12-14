@@ -40,6 +40,9 @@ Maybe Pile is a local-first desktop app for the movies, TV shows, anime, video g
 
 There are no native modules: SQLite comes from Electron's built-in `node:sqlite`.
 
+The Rust/Tauri engine (Part 3, preview) also needs Rust 1.89+ and the system web view's
+development files. See [docs/building.md](docs/building.md).
+
 ## Setup and development
 
 ```bash
@@ -61,6 +64,9 @@ npm start              # production build + launch
 | Benchmark (10k items / 100k episodes / 100k history rows, stats, pile health, 10k-row import review) | `npm run bench` |
 | Live check of keyless providers (network) | `npm run smoke:providers` |
 | Regenerate the app icon | `npm run icons` |
+| Rust workspace: fmt, clippy `-D warnings`, tests | `npm run rust:check` (needs Rust; see [docs/building.md](docs/building.md)) |
+| TypeScript ↔ Rust differential corpus / cross-engine database checks | `npm run test:differential` / `npm run test:compat` |
+| Tauri preview bundle / webview probe (Linux) | `npm run tauri:build` / `npm run tauri:probe` |
 
 Tests never touch the network or your real data: they use temporary folders and fake HTTP.
 
@@ -104,6 +110,28 @@ Press `?` at any time for keyboard shortcuts; change them in Settings → **Keyb
 <sub>Show posters and data come from TVmaze through the app's normal keyless lookup; movie posters
 (Wikipedia) and game covers (Steam) were added with “Use my own image”. All cover art © its
 respective owners, shown only to illustrate the app.</sub>
+
+## What's new in 3.0
+
+Nothing changes on screen. Version 3.0 starts the move to a new, much smaller app engine (Rust
+and Tauri, using your system's web view). It ships alongside the current app, which stays the
+one you download until the new engine can do everything. When the new engine becomes the
+regular app, you will need to re-enter your provider API keys once. Nothing else should look
+different. Details: [CHANGELOG.md](CHANGELOG.md) and
+[docs/migration/](docs/migration/tauri-decisions.md).
+
+## Compatibility
+
+| | Current app (Electron, shipping) | New engine (Tauri preview) |
+| --- | --- | --- |
+| Windows | Windows 10/11 x64 | Windows 10/11 x64 with the WebView2 runtime (built into Windows 11; the installer downloads it if missing). Probe on WebView2 159: every app feature check passed |
+| Linux | AppImage, deb, rpm, tar.gz (x64) | deb and rpm need WebKitGTK 4.1 (`libwebkit2gtk-4.1-0`, 2.44+ recommended); the AppImage bundles it. Probe on WebKitGTK 2.50.6: every app feature check passed |
+| macOS | dmg and zip, best effort | Best effort, not built or tested yet |
+| Data | Same library, same folder, same backups | Same library, same folder and schema (tested both ways). Provider keys must be re-entered |
+
+The full matrix is in [docs/migration/webview-compat.md](docs/migration/webview-compat.md), and
+the feature-by-feature status is in
+[docs/migration/parity-matrix.md](docs/migration/parity-matrix.md).
 
 ## What's new in 2.5
 
@@ -159,6 +187,8 @@ missing? See [docs/linux-integration.md](docs/linux-integration.md).
 | [accessibility.md](docs/accessibility.md) | Keyboard map, tested behaviours, known gaps |
 | [troubleshooting.md](docs/troubleshooting.md) | Installation, network, database, import and recovery problems |
 | [packaging.md](docs/packaging.md) | Builds, installers, signing, CI |
+| [building.md](docs/building.md) | Prerequisites per OS for the Electron app and the Rust/Tauri engine |
+| [migration/](docs/migration/tauri-decisions.md) | Electron → Tauri: decisions, inventory, webview compatibility, parity matrix, Android reuse |
 | [linux-integration.md](docs/linux-integration.md) | Linux launcher icon, menu entries (deb/rpm/AppImage/tar.gz), troubleshooting |
 | [verification-log.md](docs/verification-log.md) | Exactly what was run for this build, and the results |
 | [steam-import.md](docs/steam-import.md) | Steam key setup, privacy settings, review/import/re-sync/undo, troubleshooting |

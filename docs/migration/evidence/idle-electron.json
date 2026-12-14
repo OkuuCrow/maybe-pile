@@ -1,0 +1,1 @@
+{ "shell": "electron", "idleSeconds": 60, "processes": 6, "pssMiB": 337.0, "rssMiB": 655.5 }

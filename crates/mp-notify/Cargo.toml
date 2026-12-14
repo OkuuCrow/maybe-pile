@@ -1,0 +1,15 @@
+[package]
+name = "mp-notify"
+description = "Maybe Pile notification state (notify-state.sqlite): exactly-once claims, retries with backoff, leases. Shared by the app and the reminder helper."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+mp-core = { path = "../mp-core" }
+rusqlite.workspace = true
+
+[lints]
+workspace = true

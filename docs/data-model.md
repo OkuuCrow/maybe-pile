@@ -191,3 +191,22 @@ run since v5; NULL is allowed so a port without runs can store "the item"). Uniq
 Settings keys: `tracking` (gapsIncludeSpecials, randomHighlightCard, aspectSuggestion, airing:
 refreshOnStart, sourceOrder, weekStart, include, view) and `shortcuts` (profile, singleKeys,
 overrides). Notification category `episodeAired` (off by default).
+
+## 3.0: compatibility with the Rust engine (Part 3)
+
+The schema is **unchanged** at v9. The Rust crate `mp-db` embeds the same nine migration files
+(generated into `crates/mp-db/migrations`, with a staleness test), applies the same pragmas,
+and checks the same CRLF-normalized SHA-256 checksums in `schema_migrations`. Both engines use
+SQLite **3.54.1**: `node:sqlite` in Electron, and `rusqlite` 0.41 `bundled` in Rust.
+
+`npm run test:compat` proves both directions:
+- empty, typical (60 items) and large (10,000 items) libraries made by the TypeScript services
+  open in Rust, read-only and read-write, with identical schema dumps and per-table counts, and
+  FTS works;
+- a library created by Rust opens in TypeScript (v9 accepted, integrity ok), takes a new item
+  and finds it with FTS.
+
+`notify-state.sqlite` is shared too. A claim made by either engine blocks the other.
+
+Until a documented schema bump, both engines keep the database readable by the last Electron
+release, which is the rollback path.

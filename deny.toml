@@ -1,0 +1,48 @@
+# cargo-deny policy for the Rust workspace (Part 3). Run: scripts/cargo-docker.sh "deny check"
+# Our own crates are PolyForm Noncommercial and unpublished (publish = false): skipped below.
+
+[graph]
+all-features = true
+
+[advisories]
+# RustSec advisories are errors; unmaintained notices are reported for direct dependencies.
+unmaintained = "workspace"
+yanked = "deny"
+ignore = []
+
+[licenses]
+# Permissive licenses (and MPL-2.0, file-level copyleft, used by Servo's CSS crates that
+# Tauri's HTML tooling pulls in). Anything else fails the check until reviewed here.
+allow = [
+  "MIT",
+  "MIT-0",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-3-Clause",
+  "Zlib",
+  "Unicode-3.0",
+  "CC0-1.0",
+  "MPL-2.0",
+  "Unlicense",
+  "0BSD",
+]
+confidence-threshold = 0.9
+
+[licenses.private]
+ignore = true
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+deny = [
+  # No shell plugin: the renderer can never run programs (security.md, Part 3).
+  { name = "tauri-plugin-shell" },
+  # No TLS stack in the desktop shell yet: no network from Rust until providers are ported.
+  { name = "openssl-sys" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

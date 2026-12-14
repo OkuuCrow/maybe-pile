@@ -438,3 +438,17 @@ Schema 7 → **8**. JSON export `formatVersion` 4 → **5**. Theme `schemaVersio
   `tests/e2e/visual.spec.ts` asserts both in all ten configurations.
 - **Format versions:** theme schema 3; JSON `formatVersion` 7 (`appearance`). The database
   schema is unchanged (v9).
+
+## 3.0 — Migration checkpoint (Part 3: Electron → Tauri)
+
+- **Version 3.0.0 at the maintainer's request.** It marks the start of the Rust/Tauri line. The
+  shipping app is still Electron, unchanged from 2.5.0 apart from the version.
+- **No cutover.** The parity rule (every feature "Ported & verified" or a documented exception)
+  is far from met: 1 of 394 channels is served by Rust. Electron is kept, and the Tauri build is
+  a labeled preview whose unported screens say so calmly.
+- **What changes for users at cutover:** a much smaller download, and provider API keys
+  re-entered once. Nothing else should look different. The user-facing note is the 3.0.0
+  CHANGELOG entry, which the in-app "What's new" shows.
+- **About adapts to the engine.** It shows the web view version and the Tauri/Rust notices
+  when running on Tauri, and the Electron/Chromium/Node versions otherwise.
+- Every other decision is in [migration/tauri-decisions.md](migration/tauri-decisions.md).

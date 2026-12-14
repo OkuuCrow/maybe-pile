@@ -93,3 +93,43 @@ Portable builds use `<exe dir>/MaybePileData/`; see [backup-and-transfer.md](bac
 ## Performance
 
 `npm run bench` (dev only) builds 10,000 items with 100,000 episode rows and times common queries. Results are in [verification-log.md](verification-log.md). Library lists are virtualized: only visible rows plus overscan are rendered, and pages of 200 are fetched as you scroll. Grid images use 320px thumbnails generated at import.
+
+## 3.0: the Rust workspace and the Tauri shell (Part 3, strangler migration)
+
+The Electron app above is still the shipping build. Alongside it:
+
+```
+src/renderer ── Api (MaybePileApi, 394 channels) ── resolveApi()
+                    ├── Electron: window.maybePile (preload bridge)       ← shipping
+                    └── Tauri:    invoke('mp_call', {channel, payload})   ← preview
+src-tauri (mp-app)   thin shell: window, CSP, capabilities, mp_call, maybepile-art scheme
+crates/mp-core       pure logic, no I/O: resume points, gaps, tags, aspects, shortcuts,
+                     data-folder rules, JS-compatible number/whitespace semantics, errors
+crates/mp-db         rusqlite (SQLite 3.54.1): same migrations, checksums, pragmas, read-only mode
+crates/mp-notify     notify-state.sqlite: exactly-once claims, retries, leases
+crates/mp-helper     native --reminder-check helper (planner not ported yet)
+```
+
+**IPC contract:**
+- The renderer only talks to its backend through the `Api` interface
+  (`src/renderer/api/backend.ts`). `detectBackend()` picks Tauri when `__TAURI_INTERNALS__`
+  exists, and Electron otherwise.
+- On Tauri, every call is `mp_call(channel, payload)`. Rust:
+  - rejects channels missing from `src-tauri/channels.json` (generated from `API_SHAPE`);
+  - rejects payloads over 2 MiB;
+  - answers `{ ok: true, value }` or `{ ok: false, error: { code, message, recovery? } }`,
+    the same shape as Electron.
+- Events (`menu:command`, `notifications:inApp`, `quick:capture`) go through `listen()` and the
+  same guards as the preload (`src/shared/event-guards.ts`).
+
+**Generated inputs:** Rust embeds files generated from the TypeScript sources by
+`npm run rust:data`:
+- migrations and their manifest;
+- the `notify-state` schema;
+- the shortcut command table;
+- the channel allowlist.
+
+`tests/unit/rust-data.test.ts` fails if any of them is stale.
+
+The status of every feature is in [migration/parity-matrix.md](migration/parity-matrix.md),
+and the decisions are in [migration/tauri-decisions.md](migration/tauri-decisions.md).

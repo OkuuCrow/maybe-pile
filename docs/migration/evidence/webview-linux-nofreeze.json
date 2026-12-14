@@ -1,0 +1,141 @@
+{
+  "done": true,
+  "metrics": {
+    "appFirstRenderMs": 184,
+    "domContentLoadedMs": 37,
+    "rafStalls": 0,
+    "stage": "done",
+    "totalMs": 4348,
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/60.5 Safari/605.1.15",
+    "virtualList10k": {
+      "frames": 240,
+      "max": 72,
+      "p50": 16,
+      "p95": 17
+    }
+  },
+  "results": {
+    "a11y.axe-sample": {
+      "detail": "no violations",
+      "ok": true
+    },
+    "app.real-bundle-renders": {
+      "detail": "Skip to main content Maybe Pile Dashboard Library Pile Settings More Search & commands Add item Preview: this build runs on Tauri. Most features still need the ",
+      "ok": true
+    },
+    "css.aspect-ratio": {
+      "ok": true
+    },
+    "css.backdrop-filter": {
+      "detail": "backdrop-filter",
+      "ok": true
+    },
+    "css.color-mix": {
+      "ok": true
+    },
+    "css.container-queries": {
+      "ok": true
+    },
+    "css.font-variation-settings": {
+      "ok": true
+    },
+    "css.forced-colors-media": {
+      "ok": true
+    },
+    "css.has": {
+      "ok": true
+    },
+    "css.scrollbar-gutter": {
+      "ok": true
+    },
+    "css.text-wrap-balance": {
+      "ok": true
+    },
+    "css.tokens-applied": {
+      "detail": "--dur-base = calc(.22s * 1)",
+      "ok": true
+    },
+    "css.variables": {
+      "ok": true
+    },
+    "css.view-transition-name": {
+      "ok": true
+    },
+    "dom.IntersectionObserver": {
+      "ok": true
+    },
+    "dom.ResizeObserver": {
+      "ok": true
+    },
+    "dom.ViewTransitions": {
+      "ok": true
+    },
+    "dom.clipboard": {
+      "detail": "writeText=true read=true ClipboardItem=true",
+      "ok": true
+    },
+    "dom.dialog.showModal": {
+      "detail": "opens modally and focuses inside",
+      "ok": true
+    },
+    "dom.drag-and-drop-files": {
+      "detail": "DataTransfer with File works (synthetic)",
+      "ok": true
+    },
+    "fonts.MP Figtree": {
+      "ok": true
+    },
+    "fonts.MP Fraunces": {
+      "ok": true
+    },
+    "fonts.dyslexia-friendly stack": {
+      "detail": "falls back to the generic sans-serif",
+      "ok": true
+    },
+    "ipc.mp_call app:info": {
+      "detail": "2.50.6",
+      "ok": true
+    },
+    "ipc.unknown channel refused": {
+      "ok": true
+    },
+    "js.Array.findLast/toSorted": {
+      "ok": true
+    },
+    "js.Intl.Segmenter": {
+      "ok": true
+    },
+    "js.Object.groupBy": {
+      "ok": true
+    },
+    "js.Promise.withResolvers": {
+      "ok": true
+    },
+    "js.structuredClone": {
+      "ok": true
+    },
+    "media.prefers-color-scheme": {
+      "detail": "supported (dark=false)",
+      "ok": true
+    },
+    "media.prefers-contrast": {
+      "ok": true
+    },
+    "media.prefers-reduced-motion": {
+      "detail": "supported (reduce=false)",
+      "ok": true
+    },
+    "scheme.maybepile-art": {
+      "detail": "maybepile-art://file/compat123.png loads (1024×1024)",
+      "ok": true
+    },
+    "scheme.maybepile-art traversal blocked": {
+      "ok": true
+    }
+  },
+  "shell": {
+    "msSinceProcessStart": 5194,
+    "os": "linux",
+    "webview": "2.50.6"
+  }
+}

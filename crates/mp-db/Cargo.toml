@@ -1,0 +1,18 @@
+[package]
+name = "mp-db"
+description = "Maybe Pile library database: rusqlite (bundled, FTS5, WAL), the same ordered migrations as the TypeScript app, integrity checks and read-only opening."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+mp-core = { path = "../mp-core" }
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+
+[lints]
+workspace = true

@@ -42,6 +42,93 @@ jobs:
           name: e2e-traces-${{ matrix.os }}
           path: test-results/
 
+  # Part 3 (Tauri migration): the Rust workspace. Golden vectors, property tests, the
+  # TypeScript↔Rust differential corpus and the cross-implementation database checks.
+  rust:
+    name: Rust (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: WebKitGTK and tray libraries (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev libayatana-appindicator3-dev librsvg2-dev
+      - run: npm ci
+      # tauri::generate_context! embeds the frontend at compile time.
+      - run: npm run build:renderer
+      - run: npm run rust:check
+      - run: npm run test:differential
+      - run: npm run test:compat
+      - name: Supply chain (licenses, advisories, bans, sources)
+        if: runner.os == 'Linux'
+        uses: EmbarkStudios/cargo-deny-action@v2
+      - name: RustSec audit
+        if: runner.os == 'Linux'
+        run: cargo install cargo-audit --locked && cargo audit
+
+  tauri-bundle:
+    name: Tauri preview bundle (${{ matrix.os }})
+    needs: rust
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            bundles: deb,rpm,appimage
+          - os: windows-latest
+            bundles: nsis
+          - os: macos-latest
+            bundles: app,dmg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: WebKitGTK and tray libraries (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev libayatana-appindicator3-dev librsvg2-dev xvfb
+      - run: npm ci
+      # Unsigned preview bundles only: nothing is published or signed here.
+      - run: npm run tauri:build -- --ci --bundles ${{ matrix.bundles }}
+      - name: Verify Linux launcher integration of the Tauri bundles
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y rpm rpm2cpio cpio desktop-file-utils
+          mkdir -p target/tauri-linux
+          cp target/release/bundle/deb/*.deb target/release/bundle/rpm/*.rpm target/release/bundle/appimage/*.AppImage target/tauri-linux/
+          npm run verify:linux-packaging -- --dir target/tauri-linux --shell tauri
+      - name: Webview compatibility probe (Linux, WebKitGTK)
+        if: runner.os == 'Linux'
+        run: |
+          MP_COMPAT=1 npm run build:renderer
+          npm run tauri:probe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maybe-pile-tauri-preview-${{ runner.os }}
+          path: |
+            target/release/bundle/**/*.deb
+            target/release/bundle/**/*.rpm
+            target/release/bundle/**/*.AppImage
+            target/release/bundle/**/*.exe
+            target/release/bundle/**/*.dmg
+            target/compat/webview-*.json
+          if-no-files-found: warn
+
   package:
     name: Package (${{ matrix.os }})
     needs: test

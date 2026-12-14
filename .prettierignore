@@ -5,3 +5,10 @@ node_modules
 package-lock.json
 tests/unit/__snapshots__
 *.md
+# Generated (npm run rust:data / tauri build): exact bytes are checked by tests
+crates/mp-core/data
+crates/mp-db/migrations
+crates/mp-notify/sql
+src-tauri/channels.json
+src-tauri/gen
+target

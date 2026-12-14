@@ -32,7 +32,7 @@ export const OUTCOMES = [
 ] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 
-const STATE_MIGRATIONS: { version: number; sql: string }[] = [
+export const STATE_MIGRATIONS: { version: number; sql: string }[] = [
   {
     version: 1,
     sql: `

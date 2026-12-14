@@ -547,3 +547,52 @@ then escaped per channel (toast XML, GVariant strings, body markup when the daem
   privacy level ("A new episode of something you follow has aired." at the private level).
 - **Tag undo** snapshots stay in main-process memory for the session only (at most 20) and are
   addressed by random UUID tokens.
+
+## 3.0 additions: the Tauri shell (Part 3)
+
+The Tauri build is a preview; Electron stays the shipping build. Its threat model is the same
+as above (local attacker with file access is out of scope; untrusted inputs are provider data,
+imported files and anything the renderer sends), with these controls:
+
+- **One entry point.**
+  - The renderer can call `mp_call` only. The probe-only `compat_mode` and `compat_report` do
+    nothing unless `MP_COMPAT_OUT` was set at startup.
+  - Unknown channels get `VALIDATION`, payloads over 2 MiB get `TOO_LARGE`, and unported
+    channels get a calm `INTERNAL` with a recovery hint.
+  - No stack traces or paths appear in errors.
+  - Tests: `src-tauri` `hostile_calls_get_structured_errors`, and the probe on both webviews.
+- **Capabilities:**
+  - windows `main` and `compat` only;
+  - permissions `core:event:allow-listen` and `core:event:allow-unlisten`;
+  - no fs, http, shell or opener plugin.
+  - `cargo deny` bans `tauri-plugin-shell`.
+- **CSP:** Electron's `PROD_CSP` plus `ipc:`, `http://ipc.localhost`, `maybepile-art:` and
+  `http://maybepile-art.localhost`. There is no `unsafe-eval` or `unsafe-inline`, and no remote
+  scripts, styles or frames.
+- **Other hardening:**
+  - `withGlobalTauri: false`;
+  - `freezePrototype: true`, stricter than Electron;
+  - the isolation pattern is not enabled yet (reason in migration/tauri-decisions.md §4.2).
+- **Artwork scheme:**
+  - read-only, `GET` only;
+  - names are `^[0-9a-z.]{1,80}$` without `..`;
+  - files come only from `<data>/artwork/`, served with `nosniff`;
+  - any other host or path answers 404.
+
+  Traversal, encoded slashes, uppercase, other hosts and POST are unit-tested.
+- **Helper:**
+  - `mp-helper` opens the library read-only and requires the exact schema version;
+  - it never uses the network;
+  - it delivers on Linux through `notify-send` with an argument array (no shell);
+  - its error reasons are sanitized (`safe_reason`).
+- **Supply chain:**
+  - `deny.toml`: license allowlist, crates.io only, bans;
+  - `cargo audit` in CI;
+  - both lockfiles are committed.
+
+  At release: deny ok; audit reports 0 vulnerabilities and 3 "unmaintained" warnings (zbus
+  helpers, transitive).
+- **Secrets:** not handled by the Tauri build yet. At cutover, keys move to the OS keychain
+  (`keyring`). Electron `safeStorage` ciphertext is not migrated, so users re-enter keys once.
+- **Fixed before release:** the Rust SQLite build moved from 3.50.2 to 3.54.1
+  (RUSTSEC-2026-0459).

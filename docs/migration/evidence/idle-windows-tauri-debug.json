@@ -1,0 +1,8 @@
+{
+  "shell": "tauri-debug",
+  "os": "windows",
+  "idleSeconds": 60,
+  "processes": 8,
+  "workingSetMiB": 404.3,
+  "privateMiB": 176.3
+}

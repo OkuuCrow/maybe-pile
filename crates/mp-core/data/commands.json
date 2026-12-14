@@ -1,0 +1,240 @@
+[
+  {
+    "id": "new-item",
+    "scope": "app",
+    "defaults": [
+      "Mod+N",
+      "N"
+    ],
+    "fewer": [
+      "Mod+N"
+    ],
+    "fixed": false
+  },
+  {
+    "id": "command-palette",
+    "scope": "app",
+    "defaults": [
+      "Mod+K"
+    ],
+    "fewer": [
+      "Mod+K"
+    ],
+    "fixed": false
+  },
+  {
+    "id": "quick-capture",
+    "scope": "app",
+    "defaults": [
+      "Mod+Shift+N"
+    ],
+    "fewer": [
+      "Mod+Shift+N"
+    ],
+    "fixed": false
+  },
+  {
+    "id": "pick-for-me",
+    "scope": "app",
+    "defaults": [
+      "Mod+Shift+P"
+    ],
+    "fewer": [],
+    "fixed": false
+  },
+  {
+    "id": "focus-search",
+    "scope": "app",
+    "defaults": [
+      "Mod+F",
+      "/"
+    ],
+    "fewer": [
+      "Mod+F"
+    ],
+    "fixed": false
+  },
+  {
+    "id": "go-dashboard",
+    "scope": "app",
+    "defaults": [
+      "Mod+1",
+      "G D"
+    ],
+    "fewer": [
+      "Mod+1"
+    ],
+    "fixed": false
+  },
+  {
+    "id": "go-library",
+    "scope": "app",
+    "defaults": [
+      "Mod+2",
+      "G L"
+    ],
+    "fewer": [
+      "Mod+2"
+    ],
+    "fixed": false
+  },
+  {
+    "id": "go-settings",
+    "scope": "app",
+    "defaults": [
+      "Mod+,",
+      "G S"
+    ],
+    "fewer": [
+      "Mod+,"
+    ],
+    "fixed": false
+  },
+  {
+    "id": "go-airing",
+    "scope": "app",
+    "defaults": [
+      "G A"
+    ],
+    "fewer": [],
+    "fixed": false
+  },
+  {
+    "id": "go-highlights",
+    "scope": "app",
+    "defaults": [
+      "G H"
+    ],
+    "fewer": [],
+    "fixed": false
+  },
+  {
+    "id": "show-shortcuts",
+    "scope": "app",
+    "defaults": [
+      "?"
+    ],
+    "fewer": [
+      "?"
+    ],
+    "fixed": false
+  },
+  {
+    "id": "library.select",
+    "scope": "library",
+    "defaults": [
+      "X"
+    ],
+    "fewer": [],
+    "fixed": false
+  },
+  {
+    "id": "library.quickLook",
+    "scope": "library",
+    "defaults": [
+      "Space"
+    ],
+    "fewer": [],
+    "fixed": false
+  },
+  {
+    "id": "library.favorite",
+    "scope": "library",
+    "defaults": [
+      "F"
+    ],
+    "fewer": [],
+    "fixed": false
+  },
+  {
+    "id": "item.favorite",
+    "scope": "item",
+    "defaults": [
+      "F"
+    ],
+    "fewer": [],
+    "fixed": false
+  },
+  {
+    "id": "item.addHighlight",
+    "scope": "item",
+    "defaults": [
+      "H"
+    ],
+    "fewer": [],
+    "fixed": false
+  },
+  {
+    "id": "item.resumePoint",
+    "scope": "item",
+    "defaults": [
+      "R"
+    ],
+    "fewer": [],
+    "fixed": false
+  },
+  {
+    "id": "dialog.save",
+    "scope": "dialog",
+    "defaults": [
+      "Mod+S"
+    ],
+    "fewer": [
+      "Mod+S"
+    ],
+    "fixed": false
+  },
+  {
+    "id": "fixed.cancel",
+    "scope": "dialog",
+    "defaults": [
+      "Escape"
+    ],
+    "fewer": [
+      "Escape"
+    ],
+    "fixed": true
+  },
+  {
+    "id": "fixed.move",
+    "scope": "library",
+    "defaults": [
+      "ArrowUp",
+      "ArrowDown",
+      "ArrowLeft",
+      "ArrowRight"
+    ],
+    "fewer": [
+      "ArrowUp",
+      "ArrowDown",
+      "ArrowLeft",
+      "ArrowRight"
+    ],
+    "fixed": true
+  },
+  {
+    "id": "fixed.open",
+    "scope": "library",
+    "defaults": [
+      "Enter"
+    ],
+    "fewer": [
+      "Enter"
+    ],
+    "fixed": true
+  },
+  {
+    "id": "fixed.rate",
+    "scope": "library",
+    "defaults": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "0"
+    ],
+    "fewer": [],
+    "fixed": true
+  }
+]

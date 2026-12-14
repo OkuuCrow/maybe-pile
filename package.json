@@ -2,7 +2,7 @@
   "name": "maybe-pile",
   "productName": "Maybe Pile",
   "desktopName": "maybe-pile.desktop",
-  "version": "2.5.0",
+  "version": "3.0.0",
   "description": "Someday, maybe. Now organized. A local-first desktop media backlog.",
   "private": true,
   "license": "PolyForm-Noncommercial-1.0.0",
@@ -15,6 +15,7 @@
   "devDependencies": {
     "@eslint/js": "9.39.5",
     "@playwright/test": "1.65.1",
+    "@tauri-apps/cli": "2.13.1",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.13",
@@ -77,8 +78,15 @@
     "dist:mac": "npm run build && electron-builder --publish never --mac dmg zip --config electron-builder.config.cjs",
     "dist:linux": "npm run build && electron-builder --publish never --linux AppImage deb rpm tar.gz --config electron-builder.config.cjs",
     "licenses": "node scripts/licenses.mjs",
+    "licenses:rust": "node scripts/rust-licenses.mjs",
+    "rust:check": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace",
+    "tauri:build": "tauri build",
+    "tauri:probe": "bash scripts/tauri-probe.sh",
     "verify:linux-packaging": "node scripts/verify-linux-integration.mjs",
-    "lint:css": "stylelint \"src/renderer/styles/**/*.css\""
+    "lint:css": "stylelint \"src/renderer/styles/**/*.css\"",
+    "rust:data": "node scripts/run-ts.mjs scripts/rust-data-write.ts",
+    "test:differential": "node scripts/run-ts.mjs scripts/differential-corpus.ts && cargo test -p mp-core --test differential -- --ignored",
+    "test:compat": "node scripts/run-ts.mjs scripts/compat-fixtures.ts make && cargo test -p mp-db -p mp-notify --test compat -- --ignored && node scripts/run-ts.mjs scripts/compat-fixtures.ts check-rust"
   },
   "homepage": "https://github.com/OkuuCrow/maybe-pile",
   "overrides": {
@@ -99,5 +107,8 @@
         "minimatch": "^5.1.9"
       }
     }
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.13.0"
   }
 }

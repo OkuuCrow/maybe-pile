@@ -1,0 +1,19 @@
+{
+  "selector": "nav[aria-label=\"Main\"]",
+  "runs": [
+    {
+      "toH1Ms": 547,
+      "fcpMs": 192
+    },
+    {
+      "toH1Ms": 432,
+      "fcpMs": 192
+    },
+    {
+      "toH1Ms": 445,
+      "fcpMs": 176
+    }
+  ],
+  "medianToH1Ms": 445,
+  "medianFcpMs": 192
+}
