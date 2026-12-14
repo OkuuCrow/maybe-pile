@@ -166,7 +166,7 @@ app, the 5,000-row CSV import, and backup/restore all need the Rust backend. The
   - three crates are flagged "unmaintained" (zbus helpers), with no fix available yet.
 - **This machine:** App Control intermittently blocks freshly built binaries, so Windows
   numbers come from development builds.
-- **CI not run:** the CI workflow changes have not run on GitHub.
+- **CI:** the new Rust and Tauri preview bundle jobs passed on GitHub on all three OSes.
 - **Formatting:** `format:check` failed in CI on the first 3.0.0 push and was fixed in a follow-up commit.
 
 ## 8. Suggested next steps

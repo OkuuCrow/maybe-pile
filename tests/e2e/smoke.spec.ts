@@ -146,7 +146,7 @@ test('Maybe Pile end-to-end smoke', async () => {
   await page.getByLabel('Sort by').selectOption('title');
 
   // 5b. Feature pack in the real app: command palette, lists, Pick for Me, Stats, game-list review.
-  await page.keyboard.press('Control+K');
+  await page.keyboard.press('ControlOrMeta+K');
   const palette = page.getByRole('dialog', { name: 'Command palette' });
   await palette.getByRole('combobox').fill('hades');
   await palette.getByRole('combobox').press('Enter');

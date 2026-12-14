@@ -94,7 +94,7 @@ container uses software rendering.
 - macOS was not tested.
 - Windows release builds could not be made on this machine (App Control).
 - `format:check` failed in CI on the first push (fixed in a follow-up commit).
-- The CI changes have not run on GitHub.
+- The new Rust and Tauri bundle CI jobs passed on GitHub (Linux, macOS, Windows).
 
 **Open questions for the maintainer:**
 - **Signing:** who holds the Authenticode certificate and the Apple Developer ID?
