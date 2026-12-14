@@ -101,15 +101,16 @@ Press `?` at any time for keyboard shortcuts; change them in Settings → **Keyb
 
 | Home | Quick look (Space) |
 | --- | --- |
-| ![Home: library counts, Up Next, Pick for Me, Continue with Doctor Who and Kamen Rider](docs/screenshots/home.png) | ![Quick look over the library grid showing Hannibal](docs/screenshots/quick-look.png) |
-| **Item page** — favorite, “waiting for more” | **Compact density, Square corners, dark theme** |
-| ![Hannibal item page with Favorite and Waiting for: Next season](docs/screenshots/item.png) | ![Library list in Compact density with single-line rows](docs/screenshots/library-compact-dark.png) |
-| **Plan my weekend** | **Appearance: Density and Corner style** |
-| ![Plan my weekend fitting The Odyssey and Goldfinger into 8 hours](docs/screenshots/weekend.png) | ![Appearance settings with the density and corner style choices and a live preview](docs/screenshots/appearance.png) |
+| ![Home: greeting, quick add, library counts, Up Next, Pick for Me, and Continue with Hollow Knight, Project Hail Mary, Frieren and Doctor Who](docs/screenshots/home.png) | ![Quick look over the library grid showing Cowboy Bebop](docs/screenshots/quick-look.png) |
+| **Item page**: favorite, “waiting for more” | **Compact density, Square corners, dark theme** |
+| ![Hannibal item page with Favorite and Waiting for: Next season](docs/screenshots/item.png) | ![Library list in Compact density with Square corners in the Pile Dark theme](docs/screenshots/library-compact-dark.png) |
+| **Plan my weekend** | **Appearance: theme, accent and motion** |
+| ![Plan my weekend fitting Severance and Charade into 8 hours](docs/screenshots/weekend.png) | ![Appearance settings with the theme, accent color, motion and personality options](docs/screenshots/appearance.png) |
 
-<sub>Show posters and data come from TVmaze through the app's normal keyless lookup; movie posters
-(Wikipedia) and game covers (Steam) were added with “Use my own image”. All cover art © its
-respective owners, shown only to illustrate the app.</sub>
+<sub>Show, anime, book and film data and covers come from TVmaze, Kitsu, Open Library and Wikimedia
+Commons through the app's normal keyless lookups; game covers (Steam) were added with “Use my own
+image”. All cover art © its respective owners, shown only to illustrate the app. To retake these,
+run `npm run build`, then `node scripts/readme-screenshots.mjs`.</sub>
 
 ## What's new in 3.0
 
