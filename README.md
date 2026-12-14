@@ -133,6 +133,30 @@ The full matrix is in [docs/migration/webview-compat.md](docs/migration/webview-
 the feature-by-feature status is in
 [docs/migration/parity-matrix.md](docs/migration/parity-matrix.md).
 
+## Installing on Linux
+
+The release builds bring their own browser engine, so they do not need WebKit. They do use a few
+common system libraries, which most desktop distros already have.
+
+| Package | Install with | Needs |
+| --- | --- | --- |
+| `.deb` (Debian, Ubuntu, Mint) | `sudo apt install ./Maybe-Pile-3.0.0-amd64.deb` | `libgtk-3-0`, `libnss3`, `libxss1`, `libxtst6`, `xdg-utils`, `libatspi2.0-0`, `libuuid1`, `libsecret-1-0` (recommends `libappindicator3-1` for the tray icon). apt installs these for you |
+| `.rpm` (Fedora, RHEL, openSUSE) | `sudo dnf install ./Maybe-Pile-3.0.0-x86_64.rpm` | `gtk3`, `nss`, `libXScrnSaver`, `libXtst`, `at-spi2-core`, `libsecret`, `libuuid`, `xdg-utils`. dnf installs these for you |
+| AppImage | `chmod +x Maybe-Pile-3.0.0-x86_64.AppImage`, then run it | FUSE 2: `libfuse2` (Ubuntu 22.04) or `libfuse2t64` (Ubuntu 24.04 and newer). Other libraries are bundled |
+| `.tar.gz` | Extract and run `maybe-pile` | The same libraries as the deb/rpm, installed by hand |
+
+Optional, for every format:
+
+- **Reminders while the app is closed:** `libnotify-bin` (Debian/Ubuntu) or `libnotify` (Fedora),
+  which provides `notify-send`.
+- **Secure storage for provider keys:** a Secret Service keyring, such as GNOME Keyring or KWallet.
+  Without one, keys are saved unencrypted in a file only your user can read.
+
+The Tauri preview builds are not part of the release. If you build them yourself, the deb and rpm
+also need WebKitGTK 4.1 (`libwebkit2gtk-4.1-0` / `webkit2gtk4.1`).
+
+For menu icons and troubleshooting, see [docs/linux-integration.md](docs/linux-integration.md).
+
 ## What's new in 2.5
 
 A visual pass called **paper and ink**:
