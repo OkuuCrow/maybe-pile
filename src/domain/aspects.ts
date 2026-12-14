@@ -17,8 +17,14 @@ export function aspectNameKey(name: string): string {
 }
 
 export function cleanAspectName(name: string): string {
-  // eslint-disable-next-line no-control-regex
-  return name.normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, '').trim().replace(/\s+/g, ' ');
+  return (
+    name
+      .normalize('NFC')
+      // eslint-disable-next-line no-control-regex
+      .replace(/[\u0000-\u001f\u007f]/g, '')
+      .trim()
+      .replace(/\s+/g, ' ')
+  );
 }
 
 /** Mean of the present values (null when none); missing values are ignored, never zero. */

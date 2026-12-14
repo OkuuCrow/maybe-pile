@@ -3,7 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { createMatcher } from '../../src/renderer/app/keymap';
 import { DEFAULT_SHORTCUT_SETTINGS, resolveBindings } from '../../src/domain/shortcuts';
 
-const key = (k: string, over: Partial<{ ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean; code: string }> = {}) => ({
+const key = (
+  k: string,
+  over: Partial<{
+    ctrlKey: boolean;
+    metaKey: boolean;
+    shiftKey: boolean;
+    altKey: boolean;
+    code: string;
+  }> = {},
+) => ({
   key: k,
   code: over.code ?? (k.length === 1 && /[a-z]/i.test(k) ? `Key${k.toUpperCase()}` : k),
   ctrlKey: false,
@@ -54,11 +63,16 @@ describe('key matcher', () => {
   });
 
   it('respects remaps and the single-key switch', () => {
-    const remapped = resolveBindings({ ...DEFAULT_SHORTCUT_SETTINGS, overrides: { 'new-item': ['Mod+Shift+A'] } });
+    const remapped = resolveBindings({
+      ...DEFAULT_SHORTCUT_SETTINGS,
+      overrides: { 'new-item': ['Mod+Shift+A'] },
+    });
     const m = createMatcher(remapped, ids, { mac: false });
     expect(m.feed(key('n'))).toBeNull();
     expect(m.feed(key('A', { ctrlKey: true, shiftKey: true, code: 'KeyA' }))).toBe('new-item');
-    const off = createMatcher(resolveBindings({ ...DEFAULT_SHORTCUT_SETTINGS, singleKeys: false }), ids, { mac: false });
+    const off = createMatcher(resolveBindings({ ...DEFAULT_SHORTCUT_SETTINGS, singleKeys: false }), ids, {
+      mac: false,
+    });
     expect(off.feed(key('n'))).toBeNull();
     expect(off.feed(key('n', { ctrlKey: true }))).toBe('new-item');
   });

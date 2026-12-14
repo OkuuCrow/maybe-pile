@@ -358,7 +358,9 @@ export function ItemPage({ id }: { id: string }) {
             onChanged={() =>
               void call(getApi().items.get({ id: item.id })).then((d) => (q.setData(d), app.bumpData()))
             }
-            onAddHighlight={isShown('item.highlights', app.level) ? () => setHighlightSignal((n) => n + 1) : null}
+            onAddHighlight={
+              isShown('item.highlights', app.level) ? () => setHighlightSignal((n) => n + 1) : null
+            }
             onResume={showResume ? () => setResumeSignal((n) => n + 1) : null}
           />
           {item.meta.altTitles.length > 0 && (
@@ -420,7 +422,9 @@ export function ItemPage({ id }: { id: string }) {
             </div>
           </div>
           <ProgressBar percent={item.progress.percent} label={item.progress.label} />
-          {isShown('item.gapBadge', app.level) && <GapBadge count={gapsQ.data?.gaps.length ?? 0} linked={isShown('item.gaps', app.level)} />}
+          {isShown('item.gapBadge', app.level) && (
+            <GapBadge count={gapsQ.data?.gaps.length ?? 0} linked={isShown('item.gaps', app.level)} />
+          )}
           {item.personal.status !== 'completed' && <FinishByLine itemId={item.id} />}
           <DropReasonsLine itemId={item.id} title={item.meta.title} status={item.personal.status} />
           {(item.lists.length > 0 || item.snoozedUntil || item.goneFromSources.length > 0) && (
@@ -597,12 +601,17 @@ export function ItemPage({ id }: { id: string }) {
                 />
               </section>
             )}
-            {isShown('item.gaps', app.level) && (item.type === 'tv' || item.type === 'anime' || (gapsQ.data?.gaps.length ?? 0) > 0) && (
-              <section className="card" id="sec-gaps" aria-labelledby="sec-gaps-h" tabIndex={-1}>
-                <h2 id="sec-gaps-h">Gaps</h2>
-                <GapsPanel item={item} readOnly={readOnly} onChanged={() => (setGapTick((t) => t + 1), q.reload())} />
-              </section>
-            )}
+            {isShown('item.gaps', app.level) &&
+              (item.type === 'tv' || item.type === 'anime' || (gapsQ.data?.gaps.length ?? 0) > 0) && (
+                <section className="card" id="sec-gaps" aria-labelledby="sec-gaps-h" tabIndex={-1}>
+                  <h2 id="sec-gaps-h">Gaps</h2>
+                  <GapsPanel
+                    item={item}
+                    readOnly={readOnly}
+                    onChanged={() => (setGapTick((t) => t + 1), q.reload())}
+                  />
+                </section>
+              )}
             {isShown('item.aspects', app.level) && (
               <section className="card" aria-labelledby="sec-aspects">
                 <h2 id="sec-aspects">Rate aspects</h2>

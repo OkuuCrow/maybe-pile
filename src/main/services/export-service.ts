@@ -161,11 +161,15 @@ export function libraryCounts(db: Db): CountsView {
     sourceEntries: n('SELECT count(*) AS n FROM library_source_entries'),
     importBatches: n('SELECT count(*) AS n FROM import_batches'),
     mappingProfiles: n('SELECT count(*) AS n FROM csv_mapping_profiles'),
-    highlights: n('SELECT count(*) AS n FROM highlights h JOIN items i ON i.id = h.item_id WHERE i.deleted_at IS NULL'),
+    highlights: n(
+      'SELECT count(*) AS n FROM highlights h JOIN items i ON i.id = h.item_id WHERE i.deleted_at IS NULL',
+    ),
     aspectRatings: n(
       'SELECT count(*) AS n FROM item_aspect_ratings a JOIN items i ON i.id = a.item_id WHERE i.deleted_at IS NULL',
     ),
-    experiences: n('SELECT count(*) AS n FROM run_experiences e JOIN items i ON i.id = e.item_id WHERE i.deleted_at IS NULL'),
+    experiences: n(
+      'SELECT count(*) AS n FROM run_experiences e JOIN items i ON i.id = e.item_id WHERE i.deleted_at IS NULL',
+    ),
     // Movies whose latest position event (current run) is a set position, not a "Start over".
     resumePoints: n(
       `SELECT count(*) AS n FROM items i WHERE i.deleted_at IS NULL AND i.type = 'movie' AND i.status <> 'completed'
@@ -416,7 +420,9 @@ export function buildCsvExport(db: Db, bom: boolean): string {
   const aspectNames = [
     ...new Set(
       db
-        .all<{ name: string }>('SELECT name FROM rating_aspects WHERE archived_at IS NULL ORDER BY media_type, position')
+        .all<{ name: string }>(
+          'SELECT name FROM rating_aspects WHERE archived_at IS NULL ORDER BY media_type, position',
+        )
         .map((r) => r.name),
     ),
   ];

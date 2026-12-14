@@ -333,7 +333,7 @@ Failures found and fixed during the run:
 | `npx vitest run` | Windows 11 | 40 files passed, 1 skipped; **1199 tests passed**, 2 skipped |
 | `npm run build` | Windows 11 | pass |
 | `npx playwright test` (Electron: smoke, Simple Mode, Pack 2, layout + axe, startup, visual) | Debian 12 container + xvfb | **6 passed** |
-| `npm run format:check` | Windows 11 | **fails, as before this release:** 90 files, 89 of them untouched by Part 3. The other is `tests/e2e/startup.spec.ts`, which was already unformatted at 2.5.0. All new Part 3 files are formatted |
+| `npm run format:check` | Windows 11 | **fixed after release:** the 3.0.0 push failed `format:check` in CI on 65 files, most from 2.4.0/2.5.0 changes that had never run through CI (an earlier note here wrongly called this pre-existing; CI passed it at 2.3.x). `prettier --write .` fixed it; lint, typecheck, Vitest and the Rust golden tests pass after formatting |
 | `cargo fmt --all --check` | `mp-rust` container (Debian 12, Rust stable) | pass |
 | `cargo clippy --workspace --all-targets -- -D warnings` | container | pass |
 | `cargo test --workspace` | container | **51 passed**, 3 ignored (the 3 cross-engine suites below) |

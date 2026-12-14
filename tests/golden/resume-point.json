@@ -30,9 +30,27 @@
     { "seconds": 86400, "text": "24:00:00" }
   ],
   "progress": [
-    { "seconds": 4350, "runtimeMinutes": 125, "percent": 58, "remainingSeconds": 3150, "beyondRuntime": false },
-    { "seconds": 4350, "runtimeMinutes": null, "percent": null, "remainingSeconds": null, "beyondRuntime": false },
-    { "seconds": 4350, "runtimeMinutes": 0, "percent": null, "remainingSeconds": null, "beyondRuntime": false },
+    {
+      "seconds": 4350,
+      "runtimeMinutes": 125,
+      "percent": 58,
+      "remainingSeconds": 3150,
+      "beyondRuntime": false
+    },
+    {
+      "seconds": 4350,
+      "runtimeMinutes": null,
+      "percent": null,
+      "remainingSeconds": null,
+      "beyondRuntime": false
+    },
+    {
+      "seconds": 4350,
+      "runtimeMinutes": 0,
+      "percent": null,
+      "remainingSeconds": null,
+      "beyondRuntime": false
+    },
     { "seconds": 8000, "runtimeMinutes": 120, "percent": 100, "remainingSeconds": 0, "beyondRuntime": true },
     { "seconds": 0, "runtimeMinutes": 90, "percent": 0, "remainingSeconds": 5400, "beyondRuntime": false }
   ],

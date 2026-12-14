@@ -39,7 +39,9 @@ export const Pack24SectionSchema = z.object({
     )
     .max(1000),
   aspectRatings: z
-    .array(z.object({ itemId: IdSchema, runNumber, aspectId: IdSchema, value: z.number().int().min(1).max(10) }))
+    .array(
+      z.object({ itemId: IdSchema, runNumber, aspectId: IdSchema, value: z.number().int().min(1).max(10) }),
+    )
     .max(N),
   highlights: z
     .array(
@@ -82,9 +84,7 @@ export const Pack24SectionSchema = z.object({
       }),
     )
     .max(N),
-  dismissedGaps: z
-    .array(z.object({ itemId: IdSchema, runNumber, key: z.string().min(1).max(80) }))
-    .max(N),
+  dismissedGaps: z.array(z.object({ itemId: IdSchema, runNumber, key: z.string().min(1).max(80) })).max(N),
   settings: z.object({ tracking: z.unknown().optional(), shortcuts: z.unknown().optional() }),
 });
 export type Pack24Section = z.infer<typeof Pack24SectionSchema>;
@@ -105,10 +105,22 @@ export function exportPack24(db: Db): Pack24Section {
   const live = 'JOIN items i ON i.id = x.item_id LEFT JOIN item_runs r ON r.id = x.run_id';
   return {
     aspects: db
-      .all<{ id: string; media_type: Pack24Section['aspects'][number]['type']; name: string; position: number; archived_at: string | null }>(
+      .all<{
+        id: string;
+        media_type: Pack24Section['aspects'][number]['type'];
+        name: string;
+        position: number;
+        archived_at: string | null;
+      }>(
         'SELECT id, media_type, name, position, archived_at FROM rating_aspects ORDER BY media_type, position',
       )
-      .map((r) => ({ id: r.id, type: r.media_type, name: r.name, position: r.position, archived: r.archived_at !== null })),
+      .map((r) => ({
+        id: r.id,
+        type: r.media_type,
+        name: r.name,
+        position: r.position,
+        archived: r.archived_at !== null,
+      })),
     aspectRatings: db
       .all<{ item_id: string; run_number: number | null; aspect_id: string; value: number }>(
         `SELECT x.item_id, r.run_number, x.aspect_id, x.value FROM item_aspect_ratings x ${live}`,
@@ -153,7 +165,9 @@ export function exportPack24(db: Db): Pack24Section {
         position: number;
         builtin_key: 'cinema' | 'steam-deck' | null;
         archived_at: string | null;
-      }>('SELECT id, media_type, kind, name, position, builtin_key, archived_at FROM experience_options ORDER BY media_type, kind, position')
+      }>(
+        'SELECT id, media_type, kind, name, position, builtin_key, archived_at FROM experience_options ORDER BY media_type, kind, position',
+      )
       .map((r) => ({
         id: r.id,
         type: r.media_type,
@@ -164,7 +178,13 @@ export function exportPack24(db: Db): Pack24Section {
         archived: r.archived_at !== null,
       })),
     experiences: db
-      .all<{ item_id: string; run_number: number | null; platform_id: string | null; format_id: string | null; venue_note: string | null }>(
+      .all<{
+        item_id: string;
+        run_number: number | null;
+        platform_id: string | null;
+        format_id: string | null;
+        venue_note: string | null;
+      }>(
         `SELECT x.item_id, r.run_number, x.platform_id, x.format_id, x.venue_note FROM run_experiences x ${live}`,
       )
       .map((r) => ({
@@ -187,9 +207,12 @@ export function exportPack24(db: Db): Pack24Section {
 }
 
 /** Counts shown in the import preview. */
-export function pack24Counts(
-  s: Pack24Section | undefined,
-): { highlights: number; aspectRatings: number; experiences: number; dismissedGaps: number } {
+export function pack24Counts(s: Pack24Section | undefined): {
+  highlights: number;
+  aspectRatings: number;
+  experiences: number;
+  dismissedGaps: number;
+} {
   return {
     highlights: s?.highlights.length ?? 0,
     aspectRatings: s?.aspectRatings.length ?? 0,
@@ -209,7 +232,8 @@ export function importPack24(db: Db, s: Pack24Section, idMap: Map<string, string
     if (pass === undefined) return null;
     const want = num !== null && num <= pass ? num : pass;
     const find = () =>
-      db.get<{ id: string }>('SELECT id FROM item_runs WHERE item_id = ? AND run_number = ?', [itemId, want])?.id ?? null;
+      db.get<{ id: string }>('SELECT id FROM item_runs WHERE item_id = ? AND run_number = ?', [itemId, want])
+        ?.id ?? null;
     let id = find();
     if (!id) {
       syncRuns(db, itemId, now);
@@ -231,8 +255,14 @@ export function importPack24(db: Db, s: Pack24Section, idMap: Map<string, string
       continue;
     }
     const active =
-      db.get<{ c: number }>('SELECT count(*) AS c FROM rating_aspects WHERE media_type = ? AND archived_at IS NULL', [a.type])?.c ?? 0;
-    const pos = (db.get<{ p: number | null }>('SELECT max(position) AS p FROM rating_aspects WHERE media_type = ?', [a.type])?.p ?? -1) + 1;
+      db.get<{ c: number }>(
+        'SELECT count(*) AS c FROM rating_aspects WHERE media_type = ? AND archived_at IS NULL',
+        [a.type],
+      )?.c ?? 0;
+    const pos =
+      (db.get<{ p: number | null }>('SELECT max(position) AS p FROM rating_aspects WHERE media_type = ?', [
+        a.type,
+      ])?.p ?? -1) + 1;
     const id = db.get('SELECT 1 AS x FROM rating_aspects WHERE id = ?', [a.id]) ? randomUUID() : a.id;
     run(
       'INSERT INTO rating_aspects (id, media_type, name, name_key, position, archived_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
@@ -260,7 +290,19 @@ export function importPack24(db: Db, s: Pack24Section, idMap: Map<string, string
     run(
       `INSERT INTO highlights (id, item_id, run_id, text, location_kind, location_value, note, favorite, spoiler, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [hid, id, runId(id, h.runNumber), h.text, h.locationKind, h.locationValue, h.note, h.favorite ? 1 : 0, h.spoiler ? 1 : 0, h.createdAt, h.updatedAt],
+      [
+        hid,
+        id,
+        runId(id, h.runNumber),
+        h.text,
+        h.locationKind,
+        h.locationValue,
+        h.note,
+        h.favorite ? 1 : 0,
+        h.spoiler ? 1 : 0,
+        h.createdAt,
+        h.updatedAt,
+      ],
     );
   }
 
@@ -270,7 +312,10 @@ export function importPack24(db: Db, s: Pack24Section, idMap: Map<string, string
     const key = aspectNameKey(o.name);
     const existing =
       (o.builtinKey
-        ? db.get<{ id: string }>('SELECT id FROM experience_options WHERE media_type = ? AND builtin_key = ?', [o.type, o.builtinKey])
+        ? db.get<{ id: string }>(
+            'SELECT id FROM experience_options WHERE media_type = ? AND builtin_key = ?',
+            [o.type, o.builtinKey],
+          )
         : undefined) ??
       db.get<{ id: string }>(
         'SELECT id FROM experience_options WHERE media_type = ? AND kind = ? AND name_key = ? ORDER BY archived_at IS NOT NULL LIMIT 1',
@@ -281,8 +326,10 @@ export function importPack24(db: Db, s: Pack24Section, idMap: Map<string, string
       continue;
     }
     const pos =
-      (db.get<{ p: number | null }>('SELECT max(position) AS p FROM experience_options WHERE media_type = ? AND kind = ?', [o.type, o.kind])
-        ?.p ?? -1) + 1;
+      (db.get<{ p: number | null }>(
+        'SELECT max(position) AS p FROM experience_options WHERE media_type = ? AND kind = ?',
+        [o.type, o.kind],
+      )?.p ?? -1) + 1;
     const id = db.get('SELECT 1 AS x FROM experience_options WHERE id = ?', [o.id]) ? randomUUID() : o.id;
     run(
       `INSERT INTO experience_options (id, media_type, kind, name, name_key, position, builtin_key, archived_at, created_at)
@@ -327,7 +374,8 @@ export function importPack24(db: Db, s: Pack24Section, idMap: Map<string, string
     if (v === undefined || db.get('SELECT 1 AS x FROM settings WHERE key = ?', [k])) continue;
     // Stored values may be partial (readSettings fills newer fields from the defaults).
     const parsed = AppSettingsSchema.shape[k].safeParse(mergeOverDefault(DEFAULT_SETTINGS[k], v));
-    if (parsed.success) run('INSERT INTO settings (key, value) VALUES (?, ?)', [k, JSON.stringify(parsed.data)]);
+    if (parsed.success)
+      run('INSERT INTO settings (key, value) VALUES (?, ?)', [k, JSON.stringify(parsed.data)]);
   }
   return n;
 }

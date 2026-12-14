@@ -29,7 +29,9 @@ const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 const dayName = (d: string, style: 'short' | 'long') =>
   new Intl.DateTimeFormat(undefined, { weekday: style, timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`));
 const dayNum = (d: string) =>
-  new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`));
+  new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(
+    new Date(`${d}T12:00:00Z`),
+  );
 
 export function AiringPage() {
   const app = useApp();
@@ -123,7 +125,11 @@ export function AiringPage() {
           <button type="button" className="button" onClick={() => setDates((d) => shiftWeek(d, -1))}>
             ← Previous week
           </button>
-          <button type="button" className="button" onClick={() => setDates(weekDates(todayLocal(), weekStart))}>
+          <button
+            type="button"
+            className="button"
+            onClick={() => setDates(weekDates(todayLocal(), weekStart))}
+          >
             Today
           </button>
           <button type="button" className="button" onClick={() => setDates((d) => shiftWeek(d, 1))}>
@@ -131,10 +137,20 @@ export function AiringPage() {
           </button>
         </div>
         <div className="row" role="group" aria-label="View">
-          <button type="button" className="button" aria-pressed={view === 'grid'} onClick={() => setView('grid')}>
+          <button
+            type="button"
+            className="button"
+            aria-pressed={view === 'grid'}
+            onClick={() => setView('grid')}
+          >
             Week grid
           </button>
-          <button type="button" className="button" aria-pressed={view === 'agenda'} onClick={() => setView('agenda')}>
+          <button
+            type="button"
+            className="button"
+            aria-pressed={view === 'agenda'}
+            onClick={() => setView('agenda')}
+          >
             Agenda list
           </button>
         </div>
@@ -146,21 +162,37 @@ export function AiringPage() {
                 <input
                   type="checkbox"
                   checked={types.includes(t)}
-                  onChange={(e) => setTypes((xs) => (e.target.checked ? [...xs, t] : xs.filter((x) => x !== t)))}
+                  onChange={(e) =>
+                    setTypes((xs) => (e.target.checked ? [...xs, t] : xs.filter((x) => x !== t)))
+                  }
                 />{' '}
                 {t === 'tv' ? 'TV only' : 'Anime only'}
               </label>
             ))}
             <label className="check-inline">
-              <input type="checkbox" checked={inProgressOnly} onChange={(e) => setInProgressOnly(e.target.checked)} /> In
-              Progress only
+              <input
+                type="checkbox"
+                checked={inProgressOnly}
+                onChange={(e) => setInProgressOnly(e.target.checked)}
+              />{' '}
+              In Progress only
             </label>
           </div>
         </fieldset>
-        <button type="button" className="button" onClick={() => void refresh()} disabled={refreshing || !online}>
+        <button
+          type="button"
+          className="button"
+          onClick={() => void refresh()}
+          disabled={refreshing || !online}
+        >
           {refreshing ? 'Updating…' : 'Refresh schedule'}
         </button>
-        <button type="button" className="button" onClick={() => void exportIcs()} disabled={!data || data.entries.length === 0}>
+        <button
+          type="button"
+          className="button"
+          onClick={() => void exportIcs()}
+          disabled={!data || data.entries.length === 0}
+        >
           Export week (.ics)…
         </button>
       </div>
@@ -178,8 +210,8 @@ export function AiringPage() {
       {!data && !error && <Loading />}
       {data && data.followed === 0 && (
         <Notice kind="info">
-          No followed shows yet. Shows and anime that are In Progress (and, depending on Settings, Planned or waiting
-          for more) with a TVmaze, AniList or TMDB id appear here.
+          No followed shows yet. Shows and anime that are In Progress (and, depending on Settings, Planned or
+          waiting for more) with a TVmaze, AniList or TMDB id appear here.
         </Notice>
       )}
       {data &&
@@ -200,8 +232,8 @@ export function AiringPage() {
             ))}
           </ul>
           <p className="muted">
-            Change sources and their order in Settings → Features. AniList is off by default because its terms restrict
-            use in tracking apps.
+            Change sources and their order in Settings → Features. AniList is off by default because its terms
+            restrict use in tracking apps.
           </p>
         </section>
       )}
@@ -230,16 +262,27 @@ function EntryCard({ e, onMark }: { e: AiringEntryView; onMark: (e: AiringEntryV
     <div className="airing-entry">
       <Cover url={e.thumbUrl} title={e.title} type={e.type} size="thumb" />
       <div className="airing-entry-text">
-        <a href={`#/item/${e.itemId}`} aria-label={`${e.title}, ${episodeLabel(e.season, e.episode)}, ${spokenWhen(e, TZ)}`}>
+        <a
+          href={`#/item/${e.itemId}`}
+          aria-label={`${e.title}, ${episodeLabel(e.season, e.episode)}, ${spokenWhen(e, TZ)}`}
+        >
           {e.title}
         </a>
         <span>
           {episodeLabel(e.season, e.episode)}
-          {e.titleHidden ? <span className="muted"> · title hidden (Spoiler Shield)</span> : e.episodeTitle ? ` · ${e.episodeTitle}` : ''}
+          {e.titleHidden ? (
+            <span className="muted"> · title hidden (Spoiler Shield)</span>
+          ) : e.episodeTitle ? (
+            ` · ${e.episodeTitle}`
+          ) : (
+            ''
+          )}
         </span>
         <span className="muted">
           {timeLabel(e, TZ)} · <span className="badge">{sourceName(e.source)}</span>
-          {e.alternatives.length > 0 && <> (other sources differ: {e.alternatives.map(sourceName).join(', ')})</>}
+          {e.alternatives.length > 0 && (
+            <> (other sources differ: {e.alternatives.map(sourceName).join(', ')})</>
+          )}
         </span>
         <EntryStatus e={e} />
         {aired && !e.watched && (
@@ -309,7 +352,9 @@ function WeekGrid({
             {(byDay.get(d) ?? []).length === 0 ? (
               <p className="muted">Nothing</p>
             ) : (
-              (byDay.get(d) ?? []).map((e) => <EntryCard key={`${e.itemId}-${e.season}-${e.episode}`} e={e} onMark={onMark} />)
+              (byDay.get(d) ?? []).map((e) => (
+                <EntryCard key={`${e.itemId}-${e.season}-${e.episode}`} e={e} onMark={onMark} />
+              ))
             )}
           </div>
         ))}

@@ -54,13 +54,20 @@ describe('item page panels', () => {
     env = installBridge();
     const s = seed(env);
     const eps = env.library.get(s.tv.id).seasons[0]?.episodes ?? [];
-    env.progress.toggleEpisodes({ itemId: s.tv.id, episodeIds: [eps[1]?.id ?? ''], watched: true, scope: 'episode' });
+    env.progress.toggleEpisodes({
+      itemId: s.tv.id,
+      episodeIds: [eps[1]?.id ?? ''],
+      watched: true,
+      scope: 'episode',
+    });
     const user = userEvent.setup();
     renderApp(`#/item/${s.tv.id}`);
     expect(await screen.findByRole('link', { name: /1 gap/ })).toBeTruthy();
     const panel = (await screen.findByRole('heading', { name: 'Gaps' })).closest('section') as HTMLElement;
     await user.click(await within(panel).findByRole('button', { name: 'Mark watched' }));
-    await waitFor(() => expect(env?.library.get(s.tv.id).seasons[0]?.episodes.every((e) => e.watched)).toBe(true));
+    await waitFor(() =>
+      expect(env?.library.get(s.tv.id).seasons[0]?.episodes.every((e) => e.watched)).toBe(true),
+    );
     expect(await within(panel).findByText(/caught up/)).toBeTruthy();
   });
 });
@@ -110,14 +117,21 @@ describe('2.4 screens', () => {
     env = installBridge();
     const s = seed(env);
     const eps = env.library.get(s.tv.id).seasons[0]?.episodes ?? [];
-    env.progress.toggleEpisodes({ itemId: s.tv.id, episodeIds: [eps[1]?.id ?? ''], watched: true, scope: 'episode' });
+    env.progress.toggleEpisodes({
+      itemId: s.tv.id,
+      episodeIds: [eps[1]?.id ?? ''],
+      watched: true,
+      scope: 'episode',
+    });
     const user = userEvent.setup();
     renderApp('#/gaps');
     expect(await screen.findByRole('link', { name: 'Severance' })).toBeTruthy();
     await screen.findByRole('button', { name: 'Mark watched' });
     await expectNoAxeViolations();
     await user.keyboard('w');
-    await waitFor(() => expect(env?.library.get(s.tv.id).seasons[0]?.episodes.every((e) => e.watched)).toBe(true));
+    await waitFor(() =>
+      expect(env?.library.get(s.tv.id).seasons[0]?.episodes.every((e) => e.watched)).toBe(true),
+    );
   });
 
   it('Tag manager renames with Undo and passes axe', async () => {
@@ -164,7 +178,9 @@ describe('Settings → Keyboard', () => {
 
     await user.click(screen.getByRole('button', { name: 'Add a shortcut for Add a new item' }));
     await user.keyboard('{Control>}{Shift>}j{/Shift}{/Control}');
-    await waitFor(() => expect(settingsOf(env as UiEnv).shortcuts.overrides['new-item']).toContain('Mod+Shift+J'));
+    await waitFor(() =>
+      expect(settingsOf(env as UiEnv).shortcuts.overrides['new-item']).toContain('Mod+Shift+J'),
+    );
 
     // Ctrl+K belongs to the command palette: a conflict dialog appears.
     await user.click(screen.getByRole('button', { name: 'Add a shortcut for Add a new item' }));

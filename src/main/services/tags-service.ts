@@ -80,7 +80,9 @@ export class TagsService {
     const ph = tagIds.map(() => '?').join(',') || 'NULL';
     return {
       tags: this.db.all(`SELECT id, name, name_key, created_at FROM tags WHERE id IN (${ph})`, [...tagIds]),
-      links: this.db.all(`SELECT item_id, tag_id, added_at FROM item_tags WHERE tag_id IN (${ph})`, [...tagIds]),
+      links: this.db.all(`SELECT item_id, tag_id, added_at FROM item_tags WHERE tag_id IN (${ph})`, [
+        ...tagIds,
+      ]),
       createdIds: [],
     };
   }
@@ -127,12 +129,14 @@ export class TagsService {
 
   rename(id: number, name: string): TagOpResult {
     const plan = this.planRename(id, name);
-    if (plan.kind === 'invalid') throw appError('VALIDATION', plan.message, { fieldErrors: { name: plan.message } });
+    if (plan.kind === 'invalid')
+      throw appError('VALIDATION', plan.message, { fieldErrors: { name: plan.message } });
     if (plan.kind === 'merge')
       throw appError('CONFLICT', `“${plan.intoName}” already exists. Merge the tags instead.`, {
         recovery: 'Choose “Merge into existing”.',
       });
-    if (plan.kind === 'unchanged') return { undoToken: this.remember(this.capture([id])), itemsChanged: 0, tags: this.list() };
+    if (plan.kind === 'unchanged')
+      return { undoToken: this.remember(this.capture([id])), itemsChanged: 0, tags: this.list() };
     const snap = this.capture([id]);
     const items = this.itemsOf([id]);
     this.run(items, () => {
@@ -180,7 +184,11 @@ export class TagsService {
       this.db.run(`DELETE FROM item_tags WHERE tag_id IN (${ph})`, others);
       this.db.run(`DELETE FROM tags WHERE id IN (${ph})`, others);
       if (finalName !== null)
-        this.db.run('UPDATE tags SET name = ?, name_key = ? WHERE id = ?', [finalName, tagKey(finalName), survivorId]);
+        this.db.run('UPDATE tags SET name = ?, name_key = ? WHERE id = ?', [
+          finalName,
+          tagKey(finalName),
+          survivorId,
+        ]);
     });
     this.ctx.log.info('tags.merge', { tags: unique.length, items: items.length });
     return { undoToken: this.remember(snap), itemsChanged: items.length, tags: this.list() };
@@ -226,7 +234,11 @@ export class TagsService {
       addNames.push(existing.find((t) => tagKey(t.name) === c.key)?.name ?? c.name);
     }
     const removeKeys = remove.map(tagKey).filter((k) => k !== '');
-    const touchedIds = existing.filter((t) => removeKeys.includes(tagKey(t.name)) || addNames.some((n) => tagKey(n) === tagKey(t.name))).map((t) => t.id);
+    const touchedIds = existing
+      .filter(
+        (t) => removeKeys.includes(tagKey(t.name)) || addNames.some((n) => tagKey(n) === tagKey(t.name)),
+      )
+      .map((t) => t.id);
     const snap = this.capture(touchedIds);
     const created: number[] = [];
     const now = this.nowIso();
@@ -248,12 +260,17 @@ export class TagsService {
         }
         if (!row) continue;
         for (const id of live) {
-          const n = this.db.get<{ n: number }>('SELECT count(*) AS n FROM item_tags WHERE item_id = ?', [id])?.n ?? 0;
+          const n =
+            this.db.get<{ n: number }>('SELECT count(*) AS n FROM item_tags WHERE item_id = ?', [id])?.n ?? 0;
           if (n >= TAGS_PER_ITEM) {
             tooMany++;
             continue;
           }
-          this.db.run('INSERT OR IGNORE INTO item_tags (item_id, tag_id, added_at) VALUES (?, ?, ?)', [id, row.id, now]);
+          this.db.run('INSERT OR IGNORE INTO item_tags (item_id, tag_id, added_at) VALUES (?, ?, ?)', [
+            id,
+            row.id,
+            now,
+          ]);
         }
       }
       for (const key of removeKeys)
@@ -282,12 +299,25 @@ export class TagsService {
         const clash = this.db.get<{ id: number }>('SELECT id FROM tags WHERE name_key = ?', [t.name_key]);
         if (clash) {
           for (const l of s.links.filter((x) => x.tag_id === t.id))
-            this.db.run('INSERT OR IGNORE INTO item_tags (item_id, tag_id, added_at) VALUES (?, ?, ?)', [l.item_id, clash.id, l.added_at]);
+            this.db.run('INSERT OR IGNORE INTO item_tags (item_id, tag_id, added_at) VALUES (?, ?, ?)', [
+              l.item_id,
+              clash.id,
+              l.added_at,
+            ]);
           continue;
         }
-        this.db.run('INSERT INTO tags (id, name, name_key, created_at) VALUES (?, ?, ?, ?)', [t.id, t.name, t.name_key, t.created_at]);
+        this.db.run('INSERT INTO tags (id, name, name_key, created_at) VALUES (?, ?, ?, ?)', [
+          t.id,
+          t.name,
+          t.name_key,
+          t.created_at,
+        ]);
         for (const l of s.links.filter((x) => x.tag_id === t.id))
-          this.db.run('INSERT OR IGNORE INTO item_tags (item_id, tag_id, added_at) VALUES (?, ?, ?)', [l.item_id, l.tag_id, l.added_at]);
+          this.db.run('INSERT OR IGNORE INTO item_tags (item_id, tag_id, added_at) VALUES (?, ?, ?)', [
+            l.item_id,
+            l.tag_id,
+            l.added_at,
+          ]);
       }
     });
     this.undo.delete(token);

@@ -115,12 +115,16 @@ export class MarkdownExportService {
       location_kind: string | null;
       location_value: string | null;
       spoiler: number;
-    }>('SELECT item_id, text, location_kind, location_value, spoiler FROM highlights ORDER BY created_at, id'))
+    }>(
+      'SELECT item_id, text, location_kind, location_value, spoiler FROM highlights ORDER BY created_at, id',
+    ))
       highlights.set(r.item_id, [
         ...(highlights.get(r.item_id) ?? []),
         {
           text: r.text,
-          location: r.location_value ? `${LOCATION_WORDS[r.location_kind ?? 'other'] ?? ''}${r.location_value}` : null,
+          location: r.location_value
+            ? `${LOCATION_WORDS[r.location_kind ?? 'other'] ?? ''}${r.location_value}`
+            : null,
           spoiler: r.spoiler === 1,
         },
       ]);

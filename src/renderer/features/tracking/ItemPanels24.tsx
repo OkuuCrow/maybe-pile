@@ -36,7 +36,12 @@ function RunPicker({
   return (
     <div className="row">
       <label htmlFor={id}>Run</label>
-      <select id={id} className="input input-inline" value={value} onChange={(e) => onChange(Number(e.target.value))}>
+      <select
+        id={id}
+        className="input input-inline"
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+      >
         {[...runs].reverse().map((n) => (
           <option key={n} value={n}>
             Run {n}
@@ -85,7 +90,9 @@ export function AspectsPanel({
   if (!v) return <p className="muted">Loading…</p>;
   const set = async (aspectId: string, value: number | null) => {
     try {
-      setView(await call(getApi().aspects.setForItem({ itemId: item.id, runNumber: v.runNumber, aspectId, value })));
+      setView(
+        await call(getApi().aspects.setForItem({ itemId: item.id, runNumber: v.runNumber, aspectId, value })),
+      );
     } catch (e) {
       toast.error(errorOf(e));
     }
@@ -146,7 +153,9 @@ export function AspectsPanel({
       )}
       {showSuggestion && v.suggestion !== null && (
         <div className="notice notice-info" role="status">
-          <p className="notice-content">{v.suggestionText ?? `Average of your aspects: ${ratingLabel(v.suggestion)}.`}</p>
+          <p className="notice-content">
+            {v.suggestionText ?? `Average of your aspects: ${ratingLabel(v.suggestion)}.`}
+          </p>
           <button
             type="button"
             className="button button-small"
@@ -160,7 +169,9 @@ export function AspectsPanel({
           </button>
         </div>
       )}
-      <p className="field-hint">Aspects never change your overall rating unless you choose to use the suggestion.</p>
+      <p className="field-hint">
+        Aspects never change your overall rating unless you choose to use the suggestion.
+      </p>
     </div>
   );
 }
@@ -274,12 +285,7 @@ export function HighlightDialog({
         hint={`${text.length} / 2,000 characters. Keep it to a favourite line or short passage — long excerpts of copyrighted works don't belong here.`}
       />
       <div className="row wrap">
-        <SelectField
-          label="Location"
-          value={kind}
-          onChange={(v) => setKind(v)}
-          options={LOCATION_OPTIONS}
-        />
+        <SelectField label="Location" value={kind} onChange={(v) => setKind(v)} options={LOCATION_OPTIONS} />
         {kind && (
           <TextField
             label={LOCATION_OPTIONS.find((o) => o.value === kind)?.label ?? 'Where'}
@@ -291,7 +297,14 @@ export function HighlightDialog({
           />
         )}
       </div>
-      <TextArea label="Personal note (optional)" value={note} onChange={setNote} rows={2} maxLength={2000} error={errors.note} />
+      <TextArea
+        label="Personal note (optional)"
+        value={note}
+        onChange={setNote}
+        rows={2}
+        maxLength={2000}
+        error={errors.note}
+      />
       <Checkbox label="Favourite" checked={favorite} onChange={setFavorite} />
       <Checkbox
         label="Contains spoilers"
@@ -331,7 +344,10 @@ export function HighlightsPanel({
 }) {
   const app = useApp();
   const toast = useToast();
-  const q = useAsync(() => call(getApi().highlights.forItem({ itemId: item.id })), [item.id, app.dataVersion]);
+  const q = useAsync(
+    () => call(getApi().highlights.forItem({ itemId: item.id })),
+    [item.id, app.dataVersion],
+  );
   const [editing, setEditing] = useState<HighlightView | 'new' | null>(null);
   const [moving, setMoving] = useState<HighlightView | null>(null);
   useEffect(() => {
@@ -355,7 +371,9 @@ export function HighlightsPanel({
   };
   const copy = async (h: HighlightView) => {
     try {
-      const { text } = await call(getApi().highlights.copyText({ ids: [h.id], format: 'text', includeSpoilers: true }));
+      const { text } = await call(
+        getApi().highlights.copyText({ ids: [h.id], format: 'text', includeSpoilers: true }),
+      );
       await navigator.clipboard.writeText(text);
       toast.success('Copied.');
     } catch {
@@ -384,7 +402,9 @@ export function HighlightsPanel({
                     <span aria-hidden="true">★ </span>Favourite ·{' '}
                   </>
                 )}
-                {locationText(h.locationKind, h.locationValue) && <>{locationText(h.locationKind, h.locationValue)} · </>}
+                {locationText(h.locationKind, h.locationValue) && (
+                  <>{locationText(h.locationKind, h.locationValue)} · </>
+                )}
                 {h.spoiler && <>Spoiler · </>}
                 {fmtDateTime(h.createdAt)}
               </p>
@@ -413,7 +433,11 @@ export function HighlightsPanel({
                     <button type="button" className="button button-small" onClick={() => setMoving(h)}>
                       Move…
                     </button>
-                    <button type="button" className="button button-small button-danger" onClick={() => void remove(h)}>
+                    <button
+                      type="button"
+                      className="button button-small button-danger"
+                      onClick={() => void remove(h)}
+                    >
                       Delete
                     </button>
                   </>
@@ -581,7 +605,9 @@ export function ExperiencePanel({ item, readOnly }: { item: ItemDetail; readOnly
         <ul className="chip-list" aria-label="Experience badges">
           {v.badges.map((b) => (
             <li key={b} className="chip">
-              <span aria-hidden="true">{b.startsWith('Seen') ? '🎬 ' : b.startsWith('Played') ? '🎮 ' : '📖 '}</span>
+              <span aria-hidden="true">
+                {b.startsWith('Seen') ? '🎬 ' : b.startsWith('Played') ? '🎮 ' : '📖 '}
+              </span>
               {b}
             </li>
           ))}
@@ -700,7 +726,9 @@ export function ResumePanel({
     }
     void save(p.seconds);
   };
-  const base = current?.seconds ?? (parseResumeInput(draft).ok ? (parseResumeInput(draft) as { seconds: number }).seconds : 0);
+  const base =
+    current?.seconds ??
+    (parseResumeInput(draft).ok ? (parseResumeInput(draft) as { seconds: number }).seconds : 0);
   return (
     <div className="resume">
       {current ? (
@@ -711,8 +739,8 @@ export function ResumePanel({
           )}
           {current.beyondRuntime && (
             <p className="notice notice-warning" role="status">
-              The saved position is past the current runtime (it changed after a refresh). Your position is kept as
-              entered.
+              The saved position is past the current runtime (it changed after a refresh). Your position is
+              kept as entered.
             </p>
           )}
         </>
@@ -864,7 +892,10 @@ export function GapsPanel({
                         type="button"
                         className="button button-small"
                         onClick={() =>
-                          void act(getApi().gaps.resolve({ itemId: item.id, key: g.key, action: 'watched' }), `Marked watched: ${g.label}.`)
+                          void act(
+                            getApi().gaps.resolve({ itemId: item.id, key: g.key, action: 'watched' }),
+                            `Marked watched: ${g.label}.`,
+                          )
                         }
                       >
                         Mark watched
@@ -873,7 +904,10 @@ export function GapsPanel({
                         type="button"
                         className="button button-small"
                         onClick={() =>
-                          void act(getApi().gaps.resolve({ itemId: item.id, key: g.key, action: 'skipped' }), `Marked skipped: ${g.label}.`)
+                          void act(
+                            getApi().gaps.resolve({ itemId: item.id, key: g.key, action: 'skipped' }),
+                            `Marked skipped: ${g.label}.`,
+                          )
                         }
                       >
                         Mark skipped
@@ -884,13 +918,20 @@ export function GapsPanel({
                     type="button"
                     className="button button-small"
                     onClick={() =>
-                      void act(getApi().gaps.dismiss({ itemId: item.id, key: g.key, dismissed: true }), `Dismissed: ${g.label}.`)
+                      void act(
+                        getApi().gaps.dismiss({ itemId: item.id, key: g.key, dismissed: true }),
+                        `Dismissed: ${g.label}.`,
+                      )
                     }
                   >
                     Dismiss
                   </button>
                   {g.episodeId ? (
-                    <button type="button" className="button button-small" onClick={() => jumpToEpisode(g.episodeId ?? '')}>
+                    <button
+                      type="button"
+                      className="button button-small"
+                      onClick={() => jumpToEpisode(g.episodeId ?? '')}
+                    >
                       Jump to episode
                     </button>
                   ) : g.kind === 'series' && g.itemId !== item.id ? (
@@ -916,7 +957,10 @@ export function GapsPanel({
                     type="button"
                     className="button button-small"
                     onClick={() =>
-                      void act(getApi().gaps.dismiss({ itemId: item.id, key: d.key, dismissed: false }), `Restored: ${d.label}.`)
+                      void act(
+                        getApi().gaps.dismiss({ itemId: item.id, key: d.key, dismissed: false }),
+                        `Restored: ${d.label}.`,
+                      )
                     }
                   >
                     Restore

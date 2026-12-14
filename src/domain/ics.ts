@@ -120,7 +120,10 @@ export function buildEventIcs(events: readonly IcsEventFull[], now: Date, prodId
       const end = new Date(Date.parse(start) + (e.durationMinutes ?? 30) * 60_000).toISOString();
       lines.push(`DTSTART:${compactUtc(start)}`, `DTEND:${compactUtc(end)}`);
     } else {
-      lines.push(`DTSTART;VALUE=DATE:${compactDate(e.date)}`, `DTEND;VALUE=DATE:${compactDate(nextDay(e.date))}`);
+      lines.push(
+        `DTSTART;VALUE=DATE:${compactDate(e.date)}`,
+        `DTEND;VALUE=DATE:${compactDate(nextDay(e.date))}`,
+      );
     }
     lines.push(
       `SUMMARY:${escapeText(e.summary)}`,

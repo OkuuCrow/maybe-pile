@@ -167,7 +167,9 @@ describe('migration v8', () => {
         'comfortable',
       );
       migrate(db);
-      expect(db.get<{ v: number }>('SELECT max(version) AS v FROM schema_migrations')?.v).toBe(LATEST_SCHEMA_VERSION);
+      expect(db.get<{ v: number }>('SELECT max(version) AS v FROM schema_migrations')?.v).toBe(
+        LATEST_SCHEMA_VERSION,
+      );
     } finally {
       db.close();
       t.cleanup();

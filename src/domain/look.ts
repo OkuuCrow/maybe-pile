@@ -182,8 +182,7 @@ export function resolveMotion(i: MotionInputs): ResolvedMotion {
   // Reduce effects and High Contrast never get decorative motion; movement becomes fades.
   if (level === 'full' && (i.reduceEffects || i.highContrast)) level = 'reduced';
   if (level === 'off') return { level, scale: 0, movement: false, decorative: false, celebrate: false };
-  if (level === 'reduced')
-    return { level, scale: 1, movement: false, decorative: false, celebrate: false };
+  if (level === 'reduced') return { level, scale: 1, movement: false, decorative: false, celebrate: false };
   const compact = i.density === 'compact';
   return {
     level,

@@ -16,7 +16,8 @@ const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
 export function RandomHighlightCard() {
   const app = useApp();
-  const on = (app.settings?.tracking.randomHighlightCard ?? false) && isShown('feature.randomHighlight', app.level);
+  const on =
+    (app.settings?.tracking.randomHighlightCard ?? false) && isShown('feature.randomHighlight', app.level);
   const [seed, setSeed] = useState(newSeed);
   const q = useAsync(
     () => (on ? call(getApi().highlights.random({ seed })) : Promise.resolve(null)),

@@ -25,7 +25,8 @@ export const messages = ruleMessages(ruleName, {
   font: (v) => `Text must never be smaller than 12px: use max(12px, ${v}) (found "${v}").`,
   control: (p, v) =>
     `Controls must size with tokens, not px literals: ${p}: ${v} (use --control-h*, --control-px, --space-*).`,
-  color: (p, v) => `Use a color token (var(--mp-*)) instead of a raw color: ${p}: ${v}. See docs/design-language.md.`,
+  color: (p, v) =>
+    `Use a color token (var(--mp-*)) instead of a raw color: ${p}: ${v}. See docs/design-language.md.`,
   duration: (p, v) => `Use a duration token (var(--dur-*)) instead of a raw time: ${p}: ${v}.`,
   easing: (p, v) => `Use an easing token (var(--ease-*)) instead of a raw easing: ${p}: ${v}.`,
 });

@@ -9,10 +9,16 @@ import { useApp } from './context';
 import { IS_MAC, useBindings } from './keymap';
 
 const SCREEN_KEYS: { keys: string; description: string }[] = [
-  { keys: 'Space / Shift+↑↓ / Ctrl/⌘+A', description: 'Import review list: select, extend, select all shown' },
+  {
+    keys: 'Space / Shift+↑↓ / Ctrl/⌘+A',
+    description: 'Import review list: select, extend, select all shown',
+  },
   { keys: 'I / O', description: 'Import review list: ignore / open on Steam (focused game)' },
   { keys: '← / → / Enter / Esc', description: 'Quick look: previous / next / open / close' },
-  { keys: 'J / K / W / S / D', description: 'Review gaps: next / previous item, mark watched, mark skipped, dismiss' },
+  {
+    keys: 'J / K / W / S / D',
+    description: 'Review gaps: next / previous item, mark watched, mark skipped, dismiss',
+  },
 ];
 
 export function ShortcutsOverlay({ onClose }: { onClose: () => void }) {

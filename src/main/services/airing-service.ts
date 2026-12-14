@@ -37,7 +37,13 @@ export interface AiringDeps {
   /** Mark episodes watched through the progress service. */
   markWatched: (itemId: string, episodeIds: string[]) => void;
   /** Create a season/episode row for a provider episode that is not in the library yet. */
-  ensureEpisode: (itemId: string, season: number, episode: number, title: string | null, airDate: string | null) => string;
+  ensureEpisode: (
+    itemId: string,
+    season: number,
+    episode: number,
+    title: string | null,
+    airDate: string | null,
+  ) => string;
 }
 
 const NAMES: Record<AiringSourceId, string> = { tvmaze: 'TVmaze', anilist: 'AniList', tmdb: 'TMDB' };
@@ -80,7 +86,9 @@ export class AiringService {
   }
 
   /** Followed items with their usable source ids. */
-  followed(itemIds?: readonly string[]): { id: string; title: string; type: MediaType; ids: Map<string, string> }[] {
+  followed(
+    itemIds?: readonly string[],
+  ): { id: string; title: string; type: MediaType; ids: Map<string, string> }[] {
     const rows = this.db.all<{ id: string; title: string; type: MediaType }>(
       `SELECT i.id, i.title, i.type FROM items i WHERE i.deleted_at IS NULL AND i.type IN ('tv', 'anime')
          AND ${this.followedSql()} ${itemIds ? 'AND i.id IN (SELECT value FROM json_each(?))' : ''}
@@ -130,18 +138,33 @@ export class AiringService {
         const r = await s.fetch(this.deps.sourceContext(s.id, s.rateLimit), ext);
         if (r.kind !== 'ok') {
           if (r.kind === 'rateLimited') result.rateLimited = true;
-          result.failures.push({ title: it.title, source: s.id, message: MESSAGES[r.kind] ?? 'Could not update.' });
+          result.failures.push({
+            title: it.title,
+            source: s.id,
+            message: MESSAGES[r.kind] ?? 'Could not update.',
+          });
           continue;
         }
         const fetchedAt = now.toISOString();
-        const keep = r.value.filter((e) => e.airsAtUtc.slice(0, 10) >= keepFrom && e.airsAtUtc.slice(0, 10) <= keepTo);
+        const keep = r.value.filter(
+          (e) => e.airsAtUtc.slice(0, 10) >= keepFrom && e.airsAtUtc.slice(0, 10) <= keepTo,
+        );
         this.db.transaction(() => {
           this.db.run('DELETE FROM airing_episodes WHERE item_id = ? AND source = ?', [it.id, s.id]);
           for (const e of keep.slice(0, 2000))
             this.db.run(
               `INSERT OR REPLACE INTO airing_episodes (item_id, season, episode, episode_title, airs_at_utc, precision, source, fetched_at)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-              [it.id, e.season, e.episode, e.title ? e.title.slice(0, 300) : null, e.airsAtUtc, e.precision, s.id, fetchedAt],
+              [
+                it.id,
+                e.season,
+                e.episode,
+                e.title ? e.title.slice(0, 300) : null,
+                e.airsAtUtc,
+                e.precision,
+                s.id,
+                fetchedAt,
+              ],
             );
         });
         result.episodes += keep.length;
@@ -201,26 +224,33 @@ export class AiringService {
       [pad(from, -1), pad(to, 1), ...filter.types],
     );
     const merged = mergeSources(
-      rows.map(
-        (r): AiringRow => ({
-          itemId: r.item_id,
-          season: r.season,
-          episode: r.episode,
-          episodeTitle: r.episode_title,
-          airsAtUtc: r.airs_at_utc,
-          precision: r.precision,
-          source: r.source,
-          fetchedAt: r.fetched_at,
-        }),
-      ),
+      rows.map((r): AiringRow => ({
+        itemId: r.item_id,
+        season: r.season,
+        episode: r.episode,
+        episodeTitle: r.episode_title,
+        airsAtUtc: r.airs_at_utc,
+        precision: r.precision,
+        source: r.source,
+        fetchedAt: r.fetched_at,
+      })),
       settings.tracking.airing.sourceOrder,
     );
     const visible = inRange(merged, from, to, timeZone);
-    const itemCache = new Map<string, { title: string; type: MediaType; status: Status; thumb: string | null; shield: boolean }>();
+    const itemCache = new Map<
+      string,
+      { title: string; type: MediaType; status: Status; thumb: string | null; shield: boolean }
+    >();
     const info = (id: string) => {
       let v = itemCache.get(id);
       if (!v) {
-        const r = this.db.get<{ title: string; type: MediaType; status: Status; thumb: string | null; mode: SpoilerMode | null }>(
+        const r = this.db.get<{
+          title: string;
+          type: MediaType;
+          status: Status;
+          thumb: string | null;
+          mode: SpoilerMode | null;
+        }>(
           `SELECT i.title, i.type, i.status, p.spoiler_mode AS mode,
              (SELECT CASE WHEN a.source = 'remote' THEN 'maybepile-art://remote/' || a.id
                           WHEN a.file_name IS NOT NULL THEN 'maybepile-art://file/' || COALESCE(a.thumb_name, a.file_name)
@@ -234,7 +264,11 @@ export class AiringService {
           type: r?.type ?? 'tv',
           status: r?.status ?? 'planned',
           thumb: r?.thumb ?? null,
-          shield: shieldActive({ mode: r?.mode ?? 'default', shieldByDefault: settings.spoilers.shieldByDefault, status: r?.status ?? 'planned' }),
+          shield: shieldActive({
+            mode: r?.mode ?? 'default',
+            shieldByDefault: settings.spoilers.shieldByDefault,
+            status: r?.status ?? 'planned',
+          }),
         };
         itemCache.set(id, v);
       }
@@ -273,7 +307,14 @@ export class AiringService {
       followed: this.followed().length,
       sources: this.sources.map((s) => {
         const u = this.usable(s);
-        return { id: s.id, name: NAMES[s.id], usable: u.ok, reason: u.reason, attribution: s.attribution.text, url: s.attribution.url };
+        return {
+          id: s.id,
+          name: NAMES[s.id],
+          usable: u.ok,
+          reason: u.reason,
+          attribution: s.attribution.text,
+          url: s.attribution.url,
+        };
       }),
     };
   }
@@ -284,14 +325,17 @@ export class AiringService {
       'SELECT episode_title, airs_at_utc FROM airing_episodes WHERE item_id = ? AND season = ? AND episode = ? ORDER BY fetched_at DESC LIMIT 1',
       [itemId, season, episode],
     );
-    if (!row) throw appError('NOT_FOUND', 'That episode is no longer in the schedule. Refresh and try again.');
+    if (!row)
+      throw appError('NOT_FOUND', 'That episode is no longer in the schedule. Refresh and try again.');
     if (row.airs_at_utc > this.ctx.clock.now().toISOString() && row.airs_at_utc.length > 10)
       throw appError('VALIDATION', 'That episode has not aired yet.');
     const existing = this.db.get<{ id: string }>(
       `SELECT e.id FROM episodes e JOIN seasons s ON s.id = e.season_id WHERE e.item_id = ? AND s.season_number = ? AND e.episode_number = ?`,
       [itemId, season, episode],
     );
-    const id = existing?.id ?? this.deps.ensureEpisode(itemId, season, episode, row.episode_title, row.airs_at_utc.slice(0, 10));
+    const id =
+      existing?.id ??
+      this.deps.ensureEpisode(itemId, season, episode, row.episode_title, row.airs_at_utc.slice(0, 10));
     this.deps.markWatched(itemId, [id]);
     return { episodeId: id };
   }
@@ -318,19 +362,35 @@ export class AiringService {
   }
 
   /** "Next episode airs in 2 days" for Continue rows: the next unaired entry per item. */
-  nextAiring(itemIds: readonly string[]): Map<string, { airsAtUtc: string; precision: 'datetime' | 'date'; season: number; episode: number }> {
-    const out = new Map<string, { airsAtUtc: string; precision: 'datetime' | 'date'; season: number; episode: number }>();
+  nextAiring(
+    itemIds: readonly string[],
+  ): Map<string, { airsAtUtc: string; precision: 'datetime' | 'date'; season: number; episode: number }> {
+    const out = new Map<
+      string,
+      { airsAtUtc: string; precision: 'datetime' | 'date'; season: number; episode: number }
+    >();
     if (itemIds.length === 0) return out;
     const now = this.ctx.clock.now().toISOString();
     const today = localDate(this.ctx.clock.now());
-    for (const r of this.db.all<{ item_id: string; airs_at_utc: string; precision: 'datetime' | 'date'; season: number; episode: number }>(
+    for (const r of this.db.all<{
+      item_id: string;
+      airs_at_utc: string;
+      precision: 'datetime' | 'date';
+      season: number;
+      episode: number;
+    }>(
       `SELECT item_id, min(airs_at_utc) AS airs_at_utc, precision, season, episode FROM airing_episodes
        WHERE item_id IN (SELECT value FROM json_each(?))
          AND ((precision = 'datetime' AND airs_at_utc > ?) OR (precision = 'date' AND airs_at_utc >= ?))
        GROUP BY item_id`,
       [JSON.stringify(itemIds), now, today],
     ))
-      out.set(r.item_id, { airsAtUtc: r.airs_at_utc, precision: r.precision, season: r.season, episode: r.episode });
+      out.set(r.item_id, {
+        airsAtUtc: r.airs_at_utc,
+        precision: r.precision,
+        season: r.season,
+        episode: r.episode,
+      });
     return out;
   }
 }

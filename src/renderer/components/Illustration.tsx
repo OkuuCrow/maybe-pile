@@ -8,23 +8,35 @@
 import type { ReactNode } from 'react';
 
 export type IllustrationKind =
-  | 'library'
-  | 'upNext'
-  | 'search'
-  | 'caughtUp'
-  | 'pick'
-  | 'backup'
-  | 'error'
-  | 'welcome';
+  'library' | 'upNext' | 'search' | 'caughtUp' | 'pick' | 'backup' | 'error' | 'welcome';
 
 /** The shared stack: three offset cards; the top one has a dog-ear and a clip. */
 function Stack({ lean = 0, face = false }: { lean?: number; face?: boolean }) {
   return (
     <g>
-      <rect className="ill-paper ill-edge" x="22" y="40" width="64" height="44" rx="3" transform="rotate(-7 54 62)" />
-      <rect className="ill-paper ill-edge" x="26" y="34" width="64" height="44" rx="3" transform="rotate(4 58 56)" />
+      <rect
+        className="ill-paper ill-edge"
+        x="22"
+        y="40"
+        width="64"
+        height="44"
+        rx="3"
+        transform="rotate(-7 54 62)"
+      />
+      <rect
+        className="ill-paper ill-edge"
+        x="26"
+        y="34"
+        width="64"
+        height="44"
+        rx="3"
+        transform="rotate(4 58 56)"
+      />
       <g transform={`rotate(${lean} 56 52)`}>
-        <path className="ill-paper ill-edge" d="M24 28h54l10 10v38a3 3 0 0 1-3 3H27a3 3 0 0 1-3-3V31a3 3 0 0 1 3-3z" />
+        <path
+          className="ill-paper ill-edge"
+          d="M24 28h54l10 10v38a3 3 0 0 1-3 3H27a3 3 0 0 1-3-3V31a3 3 0 0 1 3-3z"
+        />
         <path className="ill-fold ill-edge" d="M78 28v7a3 3 0 0 0 3 3h7" />
         <rect className="ill-accent" x="24" y="28" width="4" height="51" rx="1.5" />
         <path className="ill-clip" d="M40 22v14a4 4 0 0 0 8 0V24a2.5 2.5 0 0 0-5 0v11" fill="none" />

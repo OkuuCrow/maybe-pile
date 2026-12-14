@@ -36,13 +36,19 @@ export function KeyboardSettings() {
   const s = app.settings?.shortcuts;
   const [filter, setFilter] = useState('');
   const [recording, setRecording] = useState<{ id: string; index: number | null } | null>(null);
-  const [pending, setPending] = useState<{ id: string; index: number | null; binding: string; conflicts: Conflict[] } | null>(
-    null,
-  );
+  const [pending, setPending] = useState<{
+    id: string;
+    index: number | null;
+    binding: string;
+    conflicts: Conflict[];
+  } | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [preview, setPreview] = useState<{ settings: ShortcutSettings; warnings: string[] } | null>(null);
-  const bindings = useMemo(() => (s ? resolveBindings({ ...s, singleKeys: true }) : new Map<string, string[]>()), [s]);
+  const bindings = useMemo(
+    () => (s ? resolveBindings({ ...s, singleKeys: true }) : new Map<string, string[]>()),
+    [s],
+  );
 
   const save = async (next: ShortcutSettings, message: string) => {
     try {
@@ -81,8 +87,13 @@ export function KeyboardSettings() {
         return;
       }
       setRefusal(null);
-      if (check.conflicts.length > 0) setPending({ ...recording, binding: check.binding, conflicts: check.conflicts });
-      else void save(applyBinding(s, recording.id, check.binding, 'add', recording.index), `Shortcut set to ${displayBinding(check.binding, IS_MAC)}.`);
+      if (check.conflicts.length > 0)
+        setPending({ ...recording, binding: check.binding, conflicts: check.conflicts });
+      else
+        void save(
+          applyBinding(s, recording.id, check.binding, 'add', recording.index),
+          `Shortcut set to ${displayBinding(check.binding, IS_MAC)}.`,
+        );
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
@@ -118,8 +129,8 @@ export function KeyboardSettings() {
   return (
     <div className="keyboard-settings">
       <p>
-        Every shortcut also has a button or menu item; shortcuts only make it faster. Press <kbd>?</kbd> anywhere to see
-        the current list.
+        Every shortcut also has a button or menu item; shortcuts only make it faster. Press <kbd>?</kbd>{' '}
+        anywhere to see the current list.
       </p>
       <div className="row wrap">
         <SelectField
@@ -136,7 +147,9 @@ export function KeyboardSettings() {
         label="Allow single-key shortcuts (like N or /)"
         hint="Single keys never fire while you are typing in a text field. Turn this off if you use speech input or press keys by accident."
         checked={s.singleKeys}
-        onChange={(v) => void save({ ...s, singleKeys: v }, v ? 'Single-key shortcuts on.' : 'Single-key shortcuts off.')}
+        onChange={(v) =>
+          void save({ ...s, singleKeys: v }, v ? 'Single-key shortcuts on.' : 'Single-key shortcuts off.')
+        }
       />
       <div className="row wrap">
         <button type="button" className="button" onClick={() => void exportFile()}>
@@ -145,7 +158,12 @@ export function KeyboardSettings() {
         <button type="button" className="button" onClick={() => void importFile()}>
           Import shortcuts…
         </button>
-        <button type="button" className="button" onClick={() => setConfirmReset(true)} disabled={Object.keys(s.overrides).length === 0}>
+        <button
+          type="button"
+          className="button"
+          onClick={() => setConfirmReset(true)}
+          disabled={Object.keys(s.overrides).length === 0}
+        >
           Reset all to profile
         </button>
       </div>
@@ -252,8 +270,8 @@ export function KeyboardSettings() {
         <h3 id="kb-global">Global shortcut</h3>
         <p>
           Quick Capture (works when the app is in the background):{' '}
-          {qc?.globalShortcut ? <kbd>{qc.accelerator}</kbd> : <span className="muted">off</span>}. Change it in{' '}
-          <a href="#/settings/features">Settings → Features</a>.
+          {qc?.globalShortcut ? <kbd>{qc.accelerator}</kbd> : <span className="muted">off</span>}. Change it
+          in <a href="#/settings/features">Settings → Features</a>.
         </p>
       </section>
 
@@ -338,8 +356,9 @@ export function KeyboardSettings() {
           }
         >
           <p>
-            Profile: {preview.settings.profile === 'fewer' ? 'Fewer shortcuts' : 'Default'}. Single-key shortcuts:{' '}
-            {preview.settings.singleKeys ? 'on' : 'off'}. Changed commands: {Object.keys(preview.settings.overrides).length}.
+            Profile: {preview.settings.profile === 'fewer' ? 'Fewer shortcuts' : 'Default'}. Single-key
+            shortcuts: {preview.settings.singleKeys ? 'on' : 'off'}. Changed commands:{' '}
+            {Object.keys(preview.settings.overrides).length}.
           </p>
           {Object.keys(preview.settings.overrides).length > 0 && (
             <ul className="plain-list">

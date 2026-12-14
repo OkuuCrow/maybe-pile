@@ -97,7 +97,9 @@ export function mergeSources(
     const [best, ...rest] = list as [AiringRow, ...AiringRow[]];
     out.push({
       ...best,
-      alternatives: rest.filter((r) => r.airsAtUtc.slice(0, 10) !== best.airsAtUtc.slice(0, 10)).map((r) => r.source),
+      alternatives: rest
+        .filter((r) => r.airsAtUtc.slice(0, 10) !== best.airsAtUtc.slice(0, 10))
+        .map((r) => r.source),
     });
   }
   return out.sort((a, b) => a.airsAtUtc.localeCompare(b.airsAtUtc) || a.itemId.localeCompare(b.itemId));
@@ -117,13 +119,21 @@ export function inRange<T extends Pick<AiringRow, 'airsAtUtc' | 'precision'>>(
 }
 
 /** Has this entry aired at `now`? Date-only entries count as aired once their day is over locally. */
-export function hasAired(row: Pick<AiringRow, 'airsAtUtc' | 'precision'>, now: Date, timeZone: string): boolean {
+export function hasAired(
+  row: Pick<AiringRow, 'airsAtUtc' | 'precision'>,
+  now: Date,
+  timeZone: string,
+): boolean {
   if (row.precision === 'date') return row.airsAtUtc.slice(0, 10) < zonedParts(now, timeZone).date;
   return new Date(row.airsAtUtc).getTime() <= now.getTime();
 }
 
 /** "Aired", "Airs today", "Airs tomorrow", "Airs in 2 days". */
-export function relativeLabel(row: Pick<AiringRow, 'airsAtUtc' | 'precision'>, now: Date, timeZone: string): string {
+export function relativeLabel(
+  row: Pick<AiringRow, 'airsAtUtc' | 'precision'>,
+  now: Date,
+  timeZone: string,
+): string {
   if (hasAired(row, now, timeZone)) return 'Aired';
   const today = zonedParts(now, timeZone).date;
   const day = localDateOf(row, timeZone);
@@ -146,16 +156,23 @@ export function timeLabel(
 }
 
 /** Full spoken form: "Tuesday 8:30 PM" / "Tuesday, time to be announced". */
-export function spokenWhen(row: Pick<AiringRow, 'airsAtUtc' | 'precision'>, timeZone: string, locale = 'en-US'): string {
+export function spokenWhen(
+  row: Pick<AiringRow, 'airsAtUtc' | 'precision'>,
+  timeZone: string,
+  locale = 'en-US',
+): string {
   if (row.precision === 'date') {
     const wd = new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(
       new Date(`${row.airsAtUtc.slice(0, 10)}T12:00:00Z`),
     );
     return `${wd}, time to be announced`;
   }
-  return new Intl.DateTimeFormat(locale, { timeZone, weekday: 'long', hour: 'numeric', minute: '2-digit' }).format(
-    new Date(row.airsAtUtc),
-  );
+  return new Intl.DateTimeFormat(locale, {
+    timeZone,
+    weekday: 'long',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(new Date(row.airsAtUtc));
 }
 
 export function episodeLabel(season: number, episode: number): string {

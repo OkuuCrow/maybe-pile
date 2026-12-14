@@ -243,7 +243,12 @@ export function PromptDialog({
           <button type="button" className="button" onClick={onClose} disabled={busy}>
             Cancel
           </button>
-          <button type="button" className="button button-primary" onClick={() => void submit()} disabled={busy || !value.trim()}>
+          <button
+            type="button"
+            className="button button-primary"
+            onClick={() => void submit()}
+            disabled={busy || !value.trim()}
+          >
             {busy ? 'Working…' : confirmLabel}
           </button>
         </>

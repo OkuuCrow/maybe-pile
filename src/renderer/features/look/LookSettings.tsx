@@ -116,11 +116,7 @@ export function LookMore() {
         checked={look.paperTexture}
         onChange={(v) => void set({ paperTexture: v })}
       />
-      <Toggle
-        label="Greeting on Home"
-        checked={look.greeting}
-        onChange={(v) => void set({ greeting: v })}
-      />
+      <Toggle label="Greeting on Home" checked={look.greeting} onChange={(v) => void set({ greeting: v })} />
     </section>
   );
 }

@@ -120,7 +120,10 @@ function renderWidget(id: string, d: DashboardData): ReactNode {
                     <span className="continue-text">
                       <span className="continue-title">{i.title}</span>
                       <span className="muted">{i.resume?.summary ?? i.nextAction ?? i.progressLabel}</span>
-                      <ProgressBar percent={i.resume?.percent ?? i.progressPercent} label={i.resume?.summary ?? i.progressLabel} />
+                      <ProgressBar
+                        percent={i.resume?.percent ?? i.progressPercent}
+                        label={i.resume?.summary ?? i.progressLabel}
+                      />
                       {i.nextAiring && <NextAiringLine next={i.nextAiring} />}
                       <FinishByInline itemId={i.id} />
                     </span>

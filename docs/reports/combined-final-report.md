@@ -17,7 +17,7 @@
 | `npx vitest run` | 40 files passed, 1 skipped; **1199 tests passed**, 2 skipped |
 | `npm run build` | pass |
 | `npx playwright test` (Electron, Debian 12 container + xvfb) | **6 passed** (smoke, Simple Mode, Pack 2, layout + axe, startup, visual) |
-| `npm run format:check` | **fails:** 90 files. 89 were not touched in Part 3 and were already unformatted; the 90th, `startup.spec.ts`, was already unformatted at 2.5.0. Not fixed here, to avoid unrelated churn |
+| `npm run format:check` | **fixed after release:** the 3.0.0 push failed `format:check` in CI on 65 files, most from 2.4.0/2.5.0 changes that had never run through CI (an earlier note here wrongly called this pre-existing; CI passed it at 2.3.x). `prettier --write .` fixed it; lint, typecheck, Vitest and the Rust golden tests pass after formatting |
 | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test --workspace` | pass; 51 tests passed, 3 ignored (run separately below) |
 | `npm run test:differential` / `npm run test:compat` | 36,000 cases with 0 mismatches / pass both directions |
 | `cargo deny check` / `cargo audit` | ok / 0 vulnerabilities, 3 unmaintained warnings |
@@ -93,7 +93,7 @@ container uses software rendering.
 - System webviews change with the OS.
 - macOS was not tested.
 - Windows release builds could not be made on this machine (App Control).
-- `format:check` was already failing.
+- `format:check` failed in CI on the first push (fixed in a follow-up commit).
 - The CI changes have not run on GitHub.
 
 **Open questions for the maintainer:**

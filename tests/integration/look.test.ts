@@ -39,7 +39,11 @@ describe('look setting', () => {
   });
   it('fills fields added later from the defaults (forward-compatible read)', () => {
     env.db.run("INSERT INTO settings (key, value) VALUES ('look', ?)", [JSON.stringify({ accent: 'ink' })]);
-    expect(readSettings(env.db).settings.look).toMatchObject({ accent: 'ink', greeting: true, motion: 'system' });
+    expect(readSettings(env.db).settings.look).toMatchObject({
+      accent: 'ink',
+      greeting: true,
+      motion: 'system',
+    });
   });
   it('round-trips through JSON export (formatVersion 7); older files import without it', () => {
     writeSettings(env.db, {
@@ -110,22 +114,39 @@ describe('accent and High Contrast', () => {
     custom.patchSettings({ activeThemeId: mine.id });
     expect(custom.activeTheme().light.colors.accent).toBe(PILE_DARK.colors.accent);
     // Duplicating a built-in copies what you see (the accent included).
-    expect(custom.duplicateTheme('pile-light').tokens.colors.accent).toBe(ACCENT_PALETTES.marigold.light.accent);
+    expect(custom.duplicateTheme('pile-light').tokens.colors.accent).toBe(
+      ACCENT_PALETTES.marigold.light.accent,
+    );
   });
 });
 
 describe('theme files (schema v3)', () => {
   it('exports v3 with every 2.5 token and re-imports it', () => {
     const t = custom.saveTheme({ id: null, name: 'Linen', tokens: PILE_LIGHT });
-    const out = JSON.parse(custom.exportTheme(t.id).text) as { schemaVersion: number; tokens: typeof PILE_LIGHT };
+    const out = JSON.parse(custom.exportTheme(t.id).text) as {
+      schemaVersion: number;
+      tokens: typeof PILE_LIGHT;
+    };
     expect(out.schemaVersion).toBe(THEME_SCHEMA_VERSION);
     expect(out.tokens.colors.highlight).toBe('#E0A100');
     const back = custom.importTheme(JSON.stringify(out));
     expect(back.tokens.colors.accentSubtle).toBe(PILE_LIGHT.colors.accentSubtle);
   });
   it('v2 themes keep working: new tokens are derived and a note is shown', () => {
-    const { accentHover, accentSubtle, highlight, onHighlight, info, divider, movie, tv, anime, game, book, ...v2 } =
-      PILE_LIGHT.colors;
+    const {
+      accentHover,
+      accentSubtle,
+      highlight,
+      onHighlight,
+      info,
+      divider,
+      movie,
+      tv,
+      anime,
+      game,
+      book,
+      ...v2
+    } = PILE_LIGHT.colors;
     void [accentHover, accentSubtle, highlight, onHighlight, info, divider, movie, tv, anime, game, book];
     const r = custom.importTheme(file({ schemaVersion: 2 }, { ...PILE_LIGHT, colors: v2 }));
     expect(r.importNotes?.[0]).toMatch(/format version 2/);
@@ -133,12 +154,17 @@ describe('theme files (schema v3)', () => {
     expect(r.warnings).toEqual([]);
   });
   it('a theme that fails the contrast floor imports with warnings (never refused for warnings)', () => {
-    const r = custom.importTheme(file({}, { ...PILE_LIGHT, colors: { ...PILE_LIGHT.colors, textMuted: '#CCCCCC' } }));
+    const r = custom.importTheme(
+      file({}, { ...PILE_LIGHT, colors: { ...PILE_LIGHT.colors, textMuted: '#CCCCCC' } }),
+    );
     expect(r.warnings.length).toBeGreaterThan(0);
   });
   it.each([
     ['oversized', ' '.repeat(THEME_MAX_BYTES + 1)],
-    ['url() in a color', file({}, { ...PILE_LIGHT, colors: { ...PILE_LIGHT.colors, highlight: 'url(x.png)' } })],
+    [
+      'url() in a color',
+      file({}, { ...PILE_LIGHT, colors: { ...PILE_LIGHT.colors, highlight: 'url(x.png)' } }),
+    ],
     ['invalid color', file({}, { ...PILE_LIGHT, colors: { ...PILE_LIGHT.colors, movie: '#12' } })],
     ['script-like name', file({ name: '<script>alert(1)</script>' })],
     ['link in the name', file({ name: 'see https://example.com' })],

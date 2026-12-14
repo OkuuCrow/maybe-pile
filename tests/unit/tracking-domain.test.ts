@@ -85,7 +85,11 @@ describe('resume point (golden vectors)', () => {
   it.each(g.format)('formats $seconds', (c) => expect(formatResume(c.seconds)).toBe(c.text));
   it.each(g.progress)('progress $seconds / $runtimeMinutes min', (c) => {
     const p = resumeProgress(c.seconds, c.runtimeMinutes);
-    expect({ percent: p.percent, remainingSeconds: p.remainingSeconds, beyondRuntime: p.beyondRuntime }).toEqual({
+    expect({
+      percent: p.percent,
+      remainingSeconds: p.remainingSeconds,
+      beyondRuntime: p.beyondRuntime,
+    }).toEqual({
       percent: c.percent,
       remainingSeconds: c.remainingSeconds,
       beyondRuntime: c.beyondRuntime,
@@ -135,9 +139,9 @@ describe('resume point helpers', () => {
 /* ------------------------------------------------------------------ §1 sub-ratings */
 
 describe('sub-rating aggregation (golden vectors)', () => {
-  const g = golden<{ cases: { values: (number | null)[]; average: number | null; suggestion: number | null }[] }>(
-    'aspects',
-  );
+  const g = golden<{
+    cases: { values: (number | null)[]; average: number | null; suggestion: number | null }[];
+  }>('aspects');
   it.each(g.cases)('values $values', (c) => {
     const avg = aspectAverage(c.values);
     if (c.average === null) expect(avg).toBeNull();
@@ -190,17 +194,32 @@ describe('gaps finder (golden vectors)', () => {
     series: { name: string; entries: [string, number | null, boolean][]; expected: string[] }[];
   }>('gaps');
   it.each(g.cases)('$name', (c) => {
-    const gaps = findEpisodeGaps(toSeasons(c.seasons), { today: c.today, includeSpecials: c.includeSpecials });
+    const gaps = findEpisodeGaps(toSeasons(c.seasons), {
+      today: c.today,
+      includeSpecials: c.includeSpecials,
+    });
     expect(gaps.map((x) => x.key)).toEqual(c.expected);
   });
   it.each(g.series)('series: $name', (c) => {
-    const gaps = findSeriesGaps(c.entries.map(([itemId, position, finished]) => ({ itemId, title: itemId, position, finished })));
+    const gaps = findSeriesGaps(
+      c.entries.map(([itemId, position, finished]) => ({ itemId, title: itemId, position, finished })),
+    );
     expect(gaps.map((x) => x.key)).toEqual(c.expected);
   });
 });
 
 describe('gaps finder behavior', () => {
-  const seasons = toSeasons([{ number: 1, episodes: [[1, null, 'w'], [2, null, 'u'], [3, null, 'u'], [4, null, 'w']] }]);
+  const seasons = toSeasons([
+    {
+      number: 1,
+      episodes: [
+        [1, null, 'w'],
+        [2, null, 'u'],
+        [3, null, 'u'],
+        [4, null, 'w'],
+      ],
+    },
+  ]);
   it('dismissed keys are filtered out', () => {
     const all = findEpisodeGaps(seasons, { today: '2026-01-01', includeSpecials: false });
     expect(all.map((g) => g.key)).toEqual(['ep:1:2', 'ep:1:3']);
@@ -215,19 +234,36 @@ describe('gaps finder behavior', () => {
     const gaps = findEpisodeGaps(
       toSeasons([
         { number: 1, episodes: [[1, null, 'w']] },
-        { number: 2, episodes: [[1, null, 'u'], [2, null, 'u'], [3, null, 'u']] },
+        {
+          number: 2,
+          episodes: [
+            [1, null, 'u'],
+            [2, null, 'u'],
+            [3, null, 'u'],
+          ],
+        },
         { number: 3, episodes: [[1, null, 'w']] },
       ]),
       { today: '2026-01-01', includeSpecials: false },
     );
     expect(gaps).toHaveLength(1);
-    expect(gaps[0]).toMatchObject({ kind: 'missing-season', episodeCount: 3, label: 'Season 2 not watched (3 episodes)' });
+    expect(gaps[0]).toMatchObject({
+      kind: 'missing-season',
+      episodeCount: 3,
+      label: 'Season 2 not watched (3 episodes)',
+    });
   });
   it('a partly skipped season between watched seasons is not "missing"', () => {
     const gaps = findEpisodeGaps(
       toSeasons([
         { number: 1, episodes: [[1, null, 'w']] },
-        { number: 2, episodes: [[1, null, 's'], [2, null, 'u']] },
+        {
+          number: 2,
+          episodes: [
+            [1, null, 's'],
+            [2, null, 'u'],
+          ],
+        },
         { number: 3, episodes: [[1, null, 'w']] },
       ]),
       { today: '2026-01-01', includeSpecials: false },
@@ -263,11 +299,15 @@ describe('gaps finder behavior', () => {
 /* ------------------------------------------------------------------ §7 tags */
 
 describe('tag normalization (golden vectors)', () => {
-  const g = golden<{ clean: { input: string; name: string }[]; sameKey: [string, string][]; differentKey: [string, string][] }>(
-    'tags',
-  );
+  const g = golden<{
+    clean: { input: string; name: string }[];
+    sameKey: [string, string][];
+    differentKey: [string, string][];
+  }>('tags');
   it.each(g.clean)('cleans %j', (c) => expect(cleanTagName(c.input)).toBe(c.name));
-  it.each(g.sameKey)('same key: %s / %s', (a, b) => expect(tagKey(cleanTagName(a))).toBe(tagKey(cleanTagName(b))));
+  it.each(g.sameKey)('same key: %s / %s', (a, b) =>
+    expect(tagKey(cleanTagName(a))).toBe(tagKey(cleanTagName(b))),
+  );
   it.each(g.differentKey)('different key: %s / %s', (a, b) => expect(tagKey(a)).not.toBe(tagKey(b)));
   it('does not split a surrogate pair at the length cap', () => {
     const s = `${'a'.repeat(63)}😀😀`;
@@ -287,7 +327,12 @@ describe('tag manager planning', () => {
     expect(planRename(tags, 1, '   ')).toEqual({ kind: 'invalid', message: 'Enter a tag name.' });
     expect(planRename(tags, 1, ' Sci-fi ')).toEqual({ kind: 'unchanged' });
     expect(planRename(tags, 1, 'Science fiction')).toEqual({ kind: 'rename', name: 'Science fiction' });
-    expect(planRename(tags, 2, 'SCI-FI')).toEqual({ kind: 'merge', name: 'SCI-FI', intoId: 1, intoName: 'Sci-fi' });
+    expect(planRename(tags, 2, 'SCI-FI')).toEqual({
+      kind: 'merge',
+      name: 'SCI-FI',
+      intoId: 1,
+      intoName: 'Sci-fi',
+    });
     expect(planRename(tags, 99, 'x')).toMatchObject({ kind: 'invalid' });
   });
   it('rename that only changes case of itself is a rename, not a merge', () => {
@@ -307,8 +352,17 @@ describe('tag manager planning', () => {
     expect(p).toEqual({ survivorId: 1, removedIds: [2], itemsAffected: 2, itemsWithSeveral: 1 });
   });
   it('autocomplete: prefix first, then frequency, then recency; explicit create entry', () => {
-    expect(rankSuggestions(tags, 's').map((s) => s.name)).toEqual(['Sci-fi', 'Sports', 'Space opera', 'scifi', 's']);
-    expect(rankSuggestions(tags, 'opera')).toEqual([{ name: 'Space opera', create: false }, { name: 'opera', create: true }]);
+    expect(rankSuggestions(tags, 's').map((s) => s.name)).toEqual([
+      'Sci-fi',
+      'Sports',
+      'Space opera',
+      'scifi',
+      's',
+    ]);
+    expect(rankSuggestions(tags, 'opera')).toEqual([
+      { name: 'Space opera', create: false },
+      { name: 'opera', create: true },
+    ]);
     expect(rankSuggestions(tags, 'sci-FI').at(-1)).toEqual({ name: 'Sci-fi', create: false });
     expect(rankSuggestions(tags, 's', ['Sci-fi']).map((s) => s.name)).not.toContain('Sci-fi');
     expect(rankSuggestions(tags, '').every((s) => !s.create)).toBe(true);
@@ -320,7 +374,12 @@ describe('tag manager planning', () => {
     expect(checkTagName('\u0007')).toEqual({ ok: false, message: 'Enter a tag name.' });
   });
   it('ranking thousands of tags stays fast', () => {
-    const many = Array.from({ length: 5000 }, (_, i) => ({ id: i, name: `tag ${i}`, count: i % 50, lastUsedAt: null }));
+    const many = Array.from({ length: 5000 }, (_, i) => ({
+      id: i,
+      name: `tag ${i}`,
+      count: i % 50,
+      lastUsedAt: null,
+    }));
     const t = performance.now();
     expect(rankSuggestions(many, 'tag 1')).toHaveLength(8);
     expect(performance.now() - t).toBeLessThan(200);
@@ -332,7 +391,15 @@ describe('tag manager planning', () => {
 describe('shortcuts (golden vectors)', () => {
   const g = golden<{
     normalize: { input: string; binding: string | null }[];
-    events: { layout: string; key: string; code: string; ctrl: boolean; shift: boolean; alt: boolean; chord: string | null }[];
+    events: {
+      layout: string;
+      key: string;
+      code: string;
+      ctrl: boolean;
+      shift: boolean;
+      alt: boolean;
+      chord: string | null;
+    }[];
     conflicts: { command: string; binding: string; expected: string[] }[];
   }>('shortcuts');
   it.each(g.normalize)('normalizes "$input"', (c) => expect(normalizeBinding(c.input)).toBe(c.binding));
@@ -359,7 +426,10 @@ describe('shortcut rules', () => {
     for (const c of COMMANDS) expect(c.uiEquivalent.length).toBeGreaterThan(3);
   });
   it('mac uses Cmd as Mod and shows symbols', () => {
-    const c = chordFromEvent({ key: 'k', code: 'KeyK', ctrlKey: false, metaKey: true, altKey: false, shiftKey: false }, true);
+    const c = chordFromEvent(
+      { key: 'k', code: 'KeyK', ctrlKey: false, metaKey: true, altKey: false, shiftKey: false },
+      true,
+    );
     expect(c && formatChord(c)).toBe('Mod+K');
     expect(displayBinding('Mod+Shift+N', true)).toBe('⌘⇧N');
     expect(displayBinding('Mod+Shift+N', false)).toBe('Ctrl+Shift+N');
@@ -377,7 +447,10 @@ describe('shortcut rules', () => {
       expect(r.ok, b).toBe(false);
     }
     expect(checkBinding(defaults, 'library.quickLook', 'Space').ok).toBe(true);
-    expect(checkBinding(defaults, 'fixed.open', 'O')).toEqual({ ok: false, message: 'This shortcut cannot be changed.' });
+    expect(checkBinding(defaults, 'fixed.open', 'O')).toEqual({
+      ok: false,
+      message: 'This shortcut cannot be changed.',
+    });
     expect(checkBinding(defaults, 'go-airing', '3').ok).toBe(false);
     expect(checkBinding(defaults, 'nope', 'A').ok).toBe(false);
     expect(checkBinding(defaults, 'go-airing', 'Hyper+A').ok).toBe(false);
@@ -418,13 +491,15 @@ describe('shortcut rules', () => {
     expect(parseKeysFile(JSON.stringify({ format: 'other', version: 1, bindings: {} })).ok).toBe(false);
     const newer = parseKeysFile(JSON.stringify({ format: 'maybepile-keys', version: 99, bindings: {} }));
     expect(newer.ok === false && newer.message).toMatch(/newer version/);
-    expect(parseKeysFile(`{"format":"maybepile-keys","version":1,"bindings":{},"x":"${'a'.repeat(70_000)}"}`).ok).toBe(false);
+    expect(
+      parseKeysFile(`{"format":"maybepile-keys","version":1,"bindings":{},"x":"${'a'.repeat(70_000)}"}`).ok,
+    ).toBe(false);
     const hostile = parseKeysFile(
       JSON.stringify({
         format: 'maybepile-keys',
         version: 1,
         bindings: {
-          '__proto__': ['Mod+K'],
+          __proto__: ['Mod+K'],
           'evil()': ['Mod+E'],
           'fixed.open': ['O'],
           'go-airing': ['Mod+C', 'javascript:alert(1)', 'Mod+Shift+A'],
@@ -442,8 +517,10 @@ describe('shortcut rules', () => {
       expect(Object.keys(hostile.settings.overrides)).toEqual(['go-airing']);
     }
   });
-  it('an imported binding that takes another command\'s key removes it from that command', () => {
-    const r = parseKeysFile(JSON.stringify({ format: 'maybepile-keys', version: 1, bindings: { 'go-airing': ['Mod+K'] } }));
+  it("an imported binding that takes another command's key removes it from that command", () => {
+    const r = parseKeysFile(
+      JSON.stringify({ format: 'maybepile-keys', version: 1, bindings: { 'go-airing': ['Mod+K'] } }),
+    );
     expect(r.ok).toBe(true);
     if (r.ok) {
       const m = resolveBindings(r.settings);
@@ -479,17 +556,25 @@ describe('airing schedule', () => {
     const r = row({ airsAtUtc: '2026-03-10T01:30:00.000Z' });
     expect(localDateOf(r, 'America/New_York')).toBe('2026-03-09');
     expect(localDateOf(r, 'Europe/Berlin')).toBe('2026-03-10');
-    expect(localDateOf(row({ airsAtUtc: '2026-03-10', precision: 'date' }), 'Pacific/Kiritimati')).toBe('2026-03-10');
+    expect(localDateOf(row({ airsAtUtc: '2026-03-10', precision: 'date' }), 'Pacific/Kiritimati')).toBe(
+      '2026-03-10',
+    );
   });
   it('DST: the same UTC wall time shifts by an hour locally across the change', () => {
     // US DST started 2026-03-08. 01:30 UTC = 20:30 EST before, 21:30 EDT after.
     expect(timeLabel(row({ airsAtUtc: '2026-03-07T01:30:00.000Z' }), 'America/New_York')).toBe('8:30 PM');
     expect(timeLabel(row({ airsAtUtc: '2026-03-10T01:30:00.000Z' }), 'America/New_York')).toBe('9:30 PM');
-    expect(timeLabel(row({ precision: 'date', airsAtUtc: '2026-03-10' }), 'America/New_York')).toBe('time TBD');
+    expect(timeLabel(row({ precision: 'date', airsAtUtc: '2026-03-10' }), 'America/New_York')).toBe(
+      'time TBD',
+    );
   });
   it('spoken times are complete', () => {
-    expect(spokenWhen(row({ airsAtUtc: '2026-03-11T01:30:00.000Z' }), 'America/New_York')).toBe('Tuesday 9:30 PM');
-    expect(spokenWhen(row({ precision: 'date', airsAtUtc: '2026-03-10' }), 'UTC')).toBe('Tuesday, time to be announced');
+    expect(spokenWhen(row({ airsAtUtc: '2026-03-11T01:30:00.000Z' }), 'America/New_York')).toBe(
+      'Tuesday 9:30 PM',
+    );
+    expect(spokenWhen(row({ precision: 'date', airsAtUtc: '2026-03-10' }), 'UTC')).toBe(
+      'Tuesday, time to be announced',
+    );
   });
   it('aired / relative labels with an injected clock', () => {
     const now = new Date('2026-03-10T12:00:00Z');
@@ -517,14 +602,21 @@ describe('airing schedule', () => {
     expect(i1?.alternatives).toEqual(['anilist']);
   });
   it('range filter uses local dates', () => {
-    const rows = [row({ airsAtUtc: '2026-03-10T01:30:00Z' }), row({ episode: 2, airsAtUtc: '2026-03-17T01:30:00Z' })];
+    const rows = [
+      row({ airsAtUtc: '2026-03-10T01:30:00Z' }),
+      row({ episode: 2, airsAtUtc: '2026-03-17T01:30:00Z' }),
+    ];
     expect(inRange(rows, '2026-03-09', '2026-03-15', 'America/New_York')).toHaveLength(1);
   });
   it('.ics: stable UIDs, timed and all-day events, escaping and folding', () => {
     const ics = airingIcs(
       [
         { ...row({}), title: 'Show; with, commas', spoilerSafeTitle: null },
-        { ...row({ episode: 2, precision: 'date', airsAtUtc: '2026-03-17' }), title: 'Show', spoilerSafeTitle: 'Pilot' },
+        {
+          ...row({ episode: 2, precision: 'date', airsAtUtc: '2026-03-17' }),
+          title: 'Show',
+          spoilerSafeTitle: 'Pilot',
+        },
       ],
       new Date('2026-03-01T00:00:00Z'),
     );

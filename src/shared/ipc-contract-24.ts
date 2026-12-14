@@ -74,7 +74,11 @@ const highlightIds = z.array(IdSchema).min(1).max(5000);
 
 export const REQUEST_SCHEMAS_24 = {
   'aspects:list': z.strictObject({ type: MediaTypeSchema.nullable(), includeArchived: z.boolean() }),
-  'aspects:save': z.strictObject({ type: MediaTypeSchema, id: IdSchema.nullable(), name: z.string().max(200) }),
+  'aspects:save': z.strictObject({
+    type: MediaTypeSchema,
+    id: IdSchema.nullable(),
+    name: z.string().max(200),
+  }),
   'aspects:reorder': z.strictObject({ type: MediaTypeSchema, ids: z.array(IdSchema).min(1).max(200) }),
   'aspects:archive': z.strictObject({ id: IdSchema, archived: z.boolean() }),
   'aspects:usage': z.strictObject({ id: IdSchema }),
@@ -95,9 +99,23 @@ export const REQUEST_SCHEMAS_24 = {
   'highlights:restore': HighlightRestoreSchema,
   'highlights:move': z.strictObject({ ids: highlightIds, toItemId: IdSchema }),
   'highlights:search': HighlightQuerySchema,
-  'highlights:random': z.strictObject({ seed: z.number().int().min(0).max(2 ** 31 - 1) }),
-  'highlights:copyText': z.strictObject({ ids: highlightIds, format: exportFormat, includeSpoilers: z.boolean() }),
-  'highlights:exportFile': z.strictObject({ ids: highlightIds, format: exportFormat, includeSpoilers: z.boolean() }),
+  'highlights:random': z.strictObject({
+    seed: z
+      .number()
+      .int()
+      .min(0)
+      .max(2 ** 31 - 1),
+  }),
+  'highlights:copyText': z.strictObject({
+    ids: highlightIds,
+    format: exportFormat,
+    includeSpoilers: z.boolean(),
+  }),
+  'highlights:exportFile': z.strictObject({
+    ids: highlightIds,
+    format: exportFormat,
+    includeSpoilers: z.boolean(),
+  }),
 
   'experience:options': z.strictObject({ type: MediaTypeSchema.nullable(), includeArchived: z.boolean() }),
   'experience:saveOption': z.strictObject({
@@ -127,7 +145,11 @@ export const REQUEST_SCHEMAS_24 = {
   'resume:clear': byItem,
 
   'gaps:forItem': byItem,
-  'gaps:dismiss': z.strictObject({ itemId: IdSchema, key: z.string().min(1).max(120), dismissed: z.boolean() }),
+  'gaps:dismiss': z.strictObject({
+    itemId: IdSchema,
+    key: z.string().min(1).max(120),
+    dismissed: z.boolean(),
+  }),
   'gaps:resolve': z.strictObject({
     itemId: IdSchema,
     key: z.string().min(1).max(120),
@@ -187,7 +209,10 @@ export interface ResponseTypes24 {
   'aspects:delete': AspectView[];
   'aspects:forItem': ItemAspectsView;
   'aspects:setForItem': ItemAspectsView;
-  'aspects:stats': { type: MediaType; aspects: { id: string; name: string; average: number; count: number }[] }[];
+  'aspects:stats': {
+    type: MediaType;
+    aspects: { id: string; name: string; average: number; count: number }[];
+  }[];
 
   'highlights:forItem': HighlightView[];
   'highlights:save': HighlightView;

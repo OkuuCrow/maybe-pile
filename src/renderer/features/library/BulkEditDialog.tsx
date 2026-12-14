@@ -127,7 +127,9 @@ export function BulkEditDialog({ ids, onClose }: { ids: string[]; onClose: () =>
             { value: 'replace', label: 'Replace all tags' },
           ]}
         />
-        {tagMode && <ListInput label="Tags" values={tags} onChange={setTags} max={100} suggest={suggestTags} />}
+        {tagMode && (
+          <ListInput label="Tags" values={tags} onChange={setTags} max={100} suggest={suggestTags} />
+        )}
       </div>
       <div className="field-row">
         <SelectField

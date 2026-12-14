@@ -695,7 +695,12 @@ function FilterBar({
                     id={`${id}-aspect`}
                     className="input input-inline"
                     value={query.aspectId ?? ''}
-                    onChange={(e) => patch({ aspectId: e.target.value || null, aspectMin: e.target.value ? query.aspectMin : null })}
+                    onChange={(e) =>
+                      patch({
+                        aspectId: e.target.value || null,
+                        aspectMin: e.target.value ? query.aspectMin : null,
+                      })
+                    }
                   >
                     <option value="">Any</option>
                     {tracking.aspects.map((a) => (
@@ -726,7 +731,9 @@ function FilterBar({
                 const key = kind === 'platform' ? 'platformId' : 'formatId';
                 return (
                   <span key={kind} className="row">
-                    <label htmlFor={`${id}-${kind}`}>{kind === 'platform' ? 'Platform / service' : 'Format'}</label>
+                    <label htmlFor={`${id}-${kind}`}>
+                      {kind === 'platform' ? 'Platform / service' : 'Format'}
+                    </label>
                     <select
                       id={`${id}-${kind}`}
                       className="input input-inline"
@@ -744,11 +751,20 @@ function FilterBar({
                 );
               })}
               <label className="check-inline">
-                <input type="checkbox" checked={query.seenInCinema} onChange={(e) => patch({ seenInCinema: e.target.checked })} />{' '}
+                <input
+                  type="checkbox"
+                  checked={query.seenInCinema}
+                  onChange={(e) => patch({ seenInCinema: e.target.checked })}
+                />{' '}
                 Seen in cinema
               </label>
               <label className="check-inline">
-                <input type="checkbox" checked={query.hasGaps} onChange={(e) => patch({ hasGaps: e.target.checked })} /> Has gaps
+                <input
+                  type="checkbox"
+                  checked={query.hasGaps}
+                  onChange={(e) => patch({ hasGaps: e.target.checked })}
+                />{' '}
+                Has gaps
               </label>
             </div>
           </fieldset>
@@ -872,7 +888,8 @@ function ActiveChips({
       label: `Format: ${tracking.options.find((o) => o.id === query.formatId)?.name ?? '…'}`,
       remove: () => patch({ formatId: null }),
     });
-  if (query.seenInCinema) chips.push({ key: 'cinema', label: 'Seen in cinema', remove: () => patch({ seenInCinema: false }) });
+  if (query.seenInCinema)
+    chips.push({ key: 'cinema', label: 'Seen in cinema', remove: () => patch({ seenInCinema: false }) });
   if (query.hasGaps) chips.push({ key: 'gaps', label: 'Has gaps', remove: () => patch({ hasGaps: false }) });
   return (
     <div className="active-filters">

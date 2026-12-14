@@ -55,7 +55,11 @@ function makeEnv(): Env {
   return Object.assign(env, { t, artwork });
 }
 
-const Q = (over: Partial<LibraryQuery> = {}): LibraryQuery => ({ ...DEFAULT_LIBRARY_QUERY, limit: 500, ...over });
+const Q = (over: Partial<LibraryQuery> = {}): LibraryQuery => ({
+  ...DEFAULT_LIBRARY_QUERY,
+  limit: 500,
+  ...over,
+});
 
 let env: Env;
 beforeEach(() => {
@@ -76,7 +80,9 @@ describe('migration v9', () => {
        VALUES (?, 'book', 'Piranesi', 'piranesi', 'piranesi', 'in_progress', '2026-01-02', ?, ?)`,
       [ITEM, now, now],
     );
-    db.run("INSERT INTO tags (id, name, name_key) VALUES (1, 'Fantasy', 'fantasy'), (2, 'Re-read', 're-read')");
+    db.run(
+      "INSERT INTO tags (id, name, name_key) VALUES (1, 'Fantasy', 'fantasy'), (2, 'Re-read', 're-read')",
+    );
     db.run('INSERT INTO item_tags (item_id, tag_id) VALUES (?, 1), (?, 2)', [ITEM, ITEM]);
     for (const [i, kind, value] of [
       [1, 'pages', 40],
@@ -86,7 +92,15 @@ describe('migration v9', () => {
       db.run(
         `INSERT INTO progress_events (id, item_id, seq, kind, value, text_value, recorded_at)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [`2222222${i}-2222-4222-8222-222222222222`, ITEM, i, kind, value, kind === 'text' ? 'Chapter 3' : null, now],
+        [
+          `2222222${i}-2222-4222-8222-222222222222`,
+          ITEM,
+          i,
+          kind,
+          value,
+          kind === 'text' ? 'Chapter 3' : null,
+          now,
+        ],
       );
   }
 
@@ -124,7 +138,9 @@ describe('migration v9', () => {
         { kind: 'percent', value: 30, text_value: null },
         { kind: 'text', value: null, text_value: 'Chapter 3' },
       ]);
-      expect(db.all('SELECT tag_id FROM item_tags WHERE item_id = ? ORDER BY tag_id', [ITEM])).toHaveLength(2);
+      expect(db.all('SELECT tag_id FROM item_tags WHERE item_id = ? ORDER BY tag_id', [ITEM])).toHaveLength(
+        2,
+      );
       expect(db.get<{ n: number }>('SELECT count(*) AS n FROM tags WHERE created_at IS NULL')?.n).toBe(0);
       expect(db.foreignKeyViolations()).toBe(0);
       // The new kind is accepted; out-of-range positions are refused by the CHECK.
@@ -153,10 +169,15 @@ describe('migration v9', () => {
       expect(db.get<{ v: number }>('SELECT max(version) AS v FROM schema_migrations')?.v).toBe(8);
       expect(db.get("SELECT 1 AS x FROM sqlite_master WHERE name = 'highlights'")).toBeUndefined();
       expect(db.get("SELECT 1 AS x FROM sqlite_master WHERE name = 'progress_events_v9'")).toBeUndefined();
-      expect(db.get<{ n: number }>("SELECT count(*) AS n FROM pragma_table_info('tags') WHERE name = 'created_at'")?.n).toBe(0);
+      expect(
+        db.get<{ n: number }>("SELECT count(*) AS n FROM pragma_table_info('tags') WHERE name = 'created_at'")
+          ?.n,
+      ).toBe(0);
       expect(db.get<{ n: number }>('SELECT count(*) AS n FROM progress_events')?.n).toBe(3);
       migrate(db);
-      expect(db.get<{ v: number }>('SELECT max(version) AS v FROM schema_migrations')?.v).toBe(LATEST_SCHEMA_VERSION);
+      expect(db.get<{ v: number }>('SELECT max(version) AS v FROM schema_migrations')?.v).toBe(
+        LATEST_SCHEMA_VERSION,
+      );
       expect(db.get<{ n: number }>('SELECT count(*) AS n FROM progress_events')?.n).toBe(3);
     } finally {
       db.close();
@@ -174,7 +195,8 @@ describe('§1 sub-ratings', () => {
     expect(movieAspects.length).toBeGreaterThan(0);
     // Fill up to the cap, then one more is refused.
     let list = movieAspects;
-    for (let i = 0; list.filter((a) => !a.archived).length < 6; i++) list = tr.saveAspect('movie', null, `Extra ${i}`);
+    for (let i = 0; list.filter((a) => !a.archived).length < 6; i++)
+      list = tr.saveAspect('movie', null, `Extra ${i}`);
     expect(() => tr.saveAspect('movie', null, 'Too many')).toThrow(/6/);
     // A duplicate name (case/accents folded) is refused.
     const first = list[0];
@@ -193,9 +215,13 @@ describe('§1 sub-ratings', () => {
     view = tr.setItemAspect(a.id, null, y.id, null);
     expect(view.aspects.find((r) => r.id === y.id)?.value).toBeNull();
 
-    expect(env.library.query(Q({ aspectId: x.id, aspectMin: 8 })).items.map((i) => i.title)).toEqual(['Arrival']);
+    expect(env.library.query(Q({ aspectId: x.id, aspectMin: 8 })).items.map((i) => i.title)).toEqual([
+      'Arrival',
+    ]);
     expect(
-      env.library.query(Q({ aspectId: x.id, sort: 'aspect', direction: 'desc', types: ['movie'] })).items.map((i) => i.title),
+      env.library
+        .query(Q({ aspectId: x.id, sort: 'aspect', direction: 'desc', types: ['movie'] }))
+        .items.map((i) => i.title),
     ).toEqual(['Arrival', 'Blade Runner']);
     const stats = tr.aspectStats().find((s) => s.type === 'movie');
     expect(stats?.aspects.find((s) => s.id === x.id)).toMatchObject({ average: 6.5, count: 2 });
@@ -203,7 +229,10 @@ describe('§1 sub-ratings', () => {
     tr.archiveAspect(x.id, true);
     expect(tr.aspectUsage(x.id)).toEqual({ items: 2, values: 2 });
     tr.deleteAspect(x.id);
-    expect(env.db.get<{ n: number }>('SELECT count(*) AS n FROM item_aspect_ratings WHERE aspect_id = ?', [x.id])?.n).toBe(0);
+    expect(
+      env.db.get<{ n: number }>('SELECT count(*) AS n FROM item_aspect_ratings WHERE aspect_id = ?', [x.id])
+        ?.n,
+    ).toBe(0);
   });
 
   it('values belong to a run: a rewatch starts empty and the old run keeps its values', () => {
@@ -212,7 +241,13 @@ describe('§1 sub-ratings', () => {
     const asp = tr.aspects('movie', false)[0];
     if (!asp) throw new Error('no aspect');
     tr.setItemAspect(a.id, null, asp.id, 7);
-    env.library.setStatus({ id: a.id, status: 'in_progress', startNewPass: true, clearDateCompleted: true, fillRemaining: false });
+    env.library.setStatus({
+      id: a.id,
+      status: 'in_progress',
+      startNewPass: true,
+      clearDateCompleted: true,
+      fillRemaining: false,
+    });
     const now = tr.itemAspects(a.id, null);
     expect(now.runNumber).toBe(2);
     expect(now.aspects.find((r) => r.id === asp.id)?.value).toBeNull();
@@ -250,9 +285,18 @@ describe('§2 highlights', () => {
     });
     expect(h2.spoiler).toBe(false);
     expect(() =>
-      tr.saveHighlight({ ...h2, id: null, text: 'x', locationKind: 'page', locationValue: null, spoiler: null }),
+      tr.saveHighlight({
+        ...h2,
+        id: null,
+        text: 'x',
+        locationKind: 'page',
+        locationValue: null,
+        spoiler: null,
+      }),
     ).toThrow();
-    expect(() => tr.saveHighlight({ ...h2, id: null, text: 'x'.repeat(2001), spoiler: null })).toThrow(/2,000/);
+    expect(() => tr.saveHighlight({ ...h2, id: null, text: 'x'.repeat(2001), spoiler: null })).toThrow(
+      /2,000/,
+    );
 
     const found = tr.searchHighlights({
       text: 'kindness',
@@ -345,13 +389,21 @@ describe('§4 movie resume point', () => {
 describe('§5 gaps finder', () => {
   it('finds holes, filters the library, resolves and dismisses per run', () => {
     const tr = env.t.tracking;
-    const show = addItem(env, 'tv', 'Severance', { personal: { status: 'in_progress' }, seasons: [season(1, 4)] });
+    const show = addItem(env, 'tv', 'Severance', {
+      personal: { status: 'in_progress' },
+      seasons: [season(1, 4)],
+    });
     const eps = env.db.all<{ id: string; n: number }>(
       'SELECT id, episode_number AS n FROM episodes WHERE item_id = ? ORDER BY episode_number',
       [show.id],
     );
     const id = (n: number) => eps.find((e) => e.n === n)?.id ?? '';
-    env.progress.toggleEpisodes({ itemId: show.id, episodeIds: [id(1), id(3)], watched: true, scope: 'episode' });
+    env.progress.toggleEpisodes({
+      itemId: show.id,
+      episodeIds: [id(1), id(3)],
+      watched: true,
+      scope: 'episode',
+    });
     let g = tr.gaps(show.id);
     expect(g.gaps.map((x) => x.key)).toEqual(['ep:1:2']);
     expect(env.library.query(Q({ hasGaps: true })).items.map((i) => i.title)).toEqual(['Severance']);
@@ -387,10 +439,31 @@ describe('§6 airing this week', () => {
     addItem(env, 'tv', 'Not followed', { personal: { status: 'completed' } });
     // Clock: 2025-03-10T12:00Z. One aired, one upcoming exact time, one date-only, one far past.
     tvmaze([
-      { season: 1, number: 1, name: 'Freedom Day', airdate: '2025-03-07', airstamp: '2025-03-07T02:00:00+00:00', type: 'regular' },
-      { season: 1, number: 2, name: 'Holston’s Pick', airdate: '2025-03-12', airstamp: '2025-03-12T02:00:00+00:00', type: 'regular' },
+      {
+        season: 1,
+        number: 1,
+        name: 'Freedom Day',
+        airdate: '2025-03-07',
+        airstamp: '2025-03-07T02:00:00+00:00',
+        type: 'regular',
+      },
+      {
+        season: 1,
+        number: 2,
+        name: 'Holston’s Pick',
+        airdate: '2025-03-12',
+        airstamp: '2025-03-12T02:00:00+00:00',
+        type: 'regular',
+      },
       { season: 1, number: 3, name: 'Machines', airdate: '2025-03-14', airstamp: null, type: 'regular' },
-      { season: 1, number: 0, name: 'Old', airdate: '2024-01-01', airstamp: '2024-01-01T00:00:00+00:00', type: 'regular' },
+      {
+        season: 1,
+        number: 0,
+        name: 'Old',
+        airdate: '2024-01-01',
+        airstamp: '2024-01-01T00:00:00+00:00',
+        type: 'regular',
+      },
     ]);
     const res = await env.t.airing.refresh();
     expect(res).toMatchObject({ items: 1, episodes: 3, failures: [], rateLimited: false });
@@ -403,13 +476,20 @@ describe('§6 airing this week', () => {
     ]);
     expect(week.sources.find((s) => s.id === 'tvmaze')).toMatchObject({ usable: true });
     expect(week.sources.find((s) => s.id === 'anilist')).toMatchObject({ usable: false }); // off by default
-    expect(env.library.query(Q()).items.find((i) => i.id === show.id)?.nextAiring).toMatchObject({ season: 1, episode: 2 });
+    expect(env.library.query(Q()).items.find((i) => i.id === show.id)?.nextAiring).toMatchObject({
+      season: 1,
+      episode: 2,
+    });
 
     // An episode that has not aired cannot be marked watched.
     expect(() => env.t.airing.markWatched(show.id, 1, 2)).toThrow(/not aired/);
     // Marking an aired, not-yet-imported episode watched creates it as a provider episode.
     const { episodeId } = env.t.airing.markWatched(show.id, 1, 1);
-    expect(env.db.get<{ watched: number; source: string }>('SELECT watched, source FROM episodes WHERE id = ?', [episodeId])).toEqual({
+    expect(
+      env.db.get<{ watched: number; source: string }>('SELECT watched, source FROM episodes WHERE id = ?', [
+        episodeId,
+      ]),
+    ).toEqual({
       watched: 1,
       source: 'provider',
     });
@@ -421,7 +501,9 @@ describe('§6 airing this week', () => {
     expect(ics.text).toContain('DTSTART;VALUE=DATE:20250314');
 
     // A time zone is validated, never passed through blindly.
-    expect(() => env.t.airing.week('2025-03-10', '2025-03-16', 'Mars/Olympus', { types: [], inProgressOnly: false })).toThrow();
+    expect(() =>
+      env.t.airing.week('2025-03-10', '2025-03-16', 'Mars/Olympus', { types: [], inProgressOnly: false }),
+    ).toThrow();
 
     // 40 days later the March rows are past the keep window.
     env.clock.advance(40 * 86_400_000);
@@ -433,7 +515,16 @@ describe('§6 airing this week', () => {
       personal: { status: 'in_progress' },
       meta: { externalIds: [{ kind: 'tvmaze', value: SHOW }] },
     });
-    tvmaze([{ season: 1, number: 2, name: 'x', airdate: '2025-03-12', airstamp: '2025-03-12T02:00:00+00:00', type: 'regular' }]);
+    tvmaze([
+      {
+        season: 1,
+        number: 2,
+        name: 'x',
+        airdate: '2025-03-12',
+        airstamp: '2025-03-12T02:00:00+00:00',
+        type: 'regular',
+      },
+    ]);
     await env.t.airing.refresh();
     env.http.on(`api.tvmaze.com/shows/${SHOW}/episodes`, () => json({ error: 'down' }, 503));
     const r = await env.t.airing.refresh();
@@ -447,7 +538,16 @@ describe('§6 airing this week', () => {
       personal: { status: 'in_progress' },
       meta: { externalIds: [{ kind: 'tvmaze', value: SHOW }] },
     });
-    tvmaze([{ season: 1, number: 2, name: 'x', airdate: '2025-03-12', airstamp: '2025-03-12T02:00:00+00:00', type: 'regular' }]);
+    tvmaze([
+      {
+        season: 1,
+        number: 2,
+        name: 'x',
+        airdate: '2025-03-12',
+        airstamp: '2025-03-12T02:00:00+00:00',
+        type: 'regular',
+      },
+    ]);
     await env.t.airing.refresh();
     const dbm = { db: env.db } as unknown as ConstructorParameters<typeof BackupService>[1];
     const backup = new BackupService(env.ctx, dbm, env.artwork);
@@ -530,7 +630,10 @@ describe('JSON export formatVersion 6 and CSV aspect columns', () => {
   it('round-trips pack24 data through a real import and clamps positions', () => {
     const tr = env.t.tracking;
     const m = addItem(env, 'movie', 'Arrival', { meta: { runtimeMinutes: 116 } });
-    const show = addItem(env, 'tv', 'Severance', { personal: { status: 'in_progress' }, seasons: [season(1, 3)] });
+    const show = addItem(env, 'tv', 'Severance', {
+      personal: { status: 'in_progress' },
+      seasons: [season(1, 3)],
+    });
     const asp = tr.aspects('movie', false)[0];
     const custom = tr.saveAspect('movie', null, 'Sound design').find((x) => x.name === 'Sound design');
     if (!asp || !custom) throw new Error('aspects');
@@ -549,8 +652,16 @@ describe('JSON export formatVersion 6 and CSV aspect columns', () => {
     const cinema = tr.experienceOptions('movie', false).find((o) => o.builtinKey === 'cinema');
     tr.setItemExperience(m.id, null, null, cinema?.id ?? null, 'Opening night');
     tr.setResume(m.id, 2520);
-    const eps = env.db.all<{ id: string }>('SELECT id FROM episodes WHERE item_id = ? ORDER BY episode_number', [show.id]);
-    env.progress.toggleEpisodes({ itemId: show.id, episodeIds: [eps[0]?.id ?? '', eps[2]?.id ?? ''], watched: true, scope: 'episode' });
+    const eps = env.db.all<{ id: string }>(
+      'SELECT id FROM episodes WHERE item_id = ? ORDER BY episode_number',
+      [show.id],
+    );
+    env.progress.toggleEpisodes({
+      itemId: show.id,
+      episodeIds: [eps[0]?.id ?? '', eps[2]?.id ?? ''],
+      watched: true,
+      scope: 'episode',
+    });
     tr.dismissGap(show.id, 'ep:1:2', true);
     writeSettings(env.db, { tracking: { gapsIncludeSpecials: true } } as never);
 
@@ -562,7 +673,10 @@ describe('JSON export formatVersion 6 and CSV aspect columns', () => {
     expect(sec.highlights).toHaveLength(1);
     expect(JSON.stringify(envl)).not.toContain('airing_episodes');
     // Corrupt one resume position to prove the import clamps it.
-    const text = JSON.stringify(envl).replace('"kind":"position","value":2520', '"kind":"position","value":999999');
+    const text = JSON.stringify(envl).replace(
+      '"kind":"position","value":2520',
+      '"kind":"position","value":999999',
+    );
 
     const target = makeEnv();
     try {
@@ -582,13 +696,20 @@ describe('JSON export formatVersion 6 and CSV aspect columns', () => {
           ['Sound design', 10],
         ].sort(),
       );
-      expect(tt.highlights(tm.id)[0]).toMatchObject({ locationKind: 'timestamp', locationValue: '0:42:10', favorite: true });
-      expect(tt.itemExperience(tm.id, null)).toMatchObject({ venueNote: 'Opening night', badges: ['Seen in theaters'] });
+      expect(tt.highlights(tm.id)[0]).toMatchObject({
+        locationKind: 'timestamp',
+        locationValue: '0:42:10',
+        favorite: true,
+      });
+      expect(tt.itemExperience(tm.id, null)).toMatchObject({
+        venueNote: 'Opening night',
+        badges: ['Seen in theaters'],
+      });
       expect(tt.resume(tm.id)?.seconds).toBe(86_400);
       expect(tt.gaps(ts.id).dismissed.map((d) => d.key)).toEqual(['ep:1:2']);
-      expect(target.db.get<{ v: string }>("SELECT value AS v FROM settings WHERE key = 'tracking'")?.v).toContain(
-        '"gapsIncludeSpecials":true',
-      );
+      expect(
+        target.db.get<{ v: string }>("SELECT value AS v FROM settings WHERE key = 'tracking'")?.v,
+      ).toContain('"gapsIncludeSpecials":true');
       // Re-importing does not duplicate aspects (merged by name).
       expect(tt.aspects('movie', true).filter((x) => x.name === 'Sound design')).toHaveLength(1);
     } finally {
@@ -621,7 +742,6 @@ describe('JSON export formatVersion 6 and CSV aspect columns', () => {
     }
   });
 });
-
 
 /* ------------------------------------------------------------------ IPC handlers (files) */
 

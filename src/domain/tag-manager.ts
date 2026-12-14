@@ -20,11 +20,7 @@ export const TAGS_PER_ITEM = 100;
 const CONTROL_CHARS = new RegExp(`[\x00-\x1f\x7f-\x9f${String.fromCharCode(0x2028, 0x2029)}]`, 'g');
 
 export function cleanTagName(raw: string): string {
-  const s = raw
-    .normalize('NFC')
-    .replace(CONTROL_CHARS, ' ')
-    .trim()
-    .replace(/\s+/g, ' ');
+  const s = raw.normalize('NFC').replace(CONTROL_CHARS, ' ').trim().replace(/\s+/g, ' ');
   const cps = Array.from(s);
   return cps.length > TAG_MAX_LENGTH ? cps.slice(0, TAG_MAX_LENGTH).join('').trimEnd() : s;
 }

@@ -209,7 +209,16 @@ describe('toasts', () => {
 });
 
 describe('illustrations', () => {
-  const kinds: IllustrationKind[] = ['library', 'upNext', 'search', 'caughtUp', 'pick', 'backup', 'error', 'welcome'];
+  const kinds: IllustrationKind[] = [
+    'library',
+    'upNext',
+    'search',
+    'caughtUp',
+    'pick',
+    'backup',
+    'error',
+    'welcome',
+  ];
   it('are small, decorative and themed only through classes (no raw colors)', () => {
     for (const k of kinds) {
       const svg = renderToStaticMarkup(<Illustration kind={k} />);

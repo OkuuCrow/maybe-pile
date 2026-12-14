@@ -93,7 +93,10 @@ export function createMatcher(
       if (pending && now() - pending.at <= timeout) {
         const first = pending.first;
         pending = null;
-        const hit = usable.find((t) => t.seq.length === 2 && chordEquals(t.seq[0] as Chord, first) && chordEquals(t.seq[1] as Chord, c));
+        const hit = usable.find(
+          (t) =>
+            t.seq.length === 2 && chordEquals(t.seq[0] as Chord, first) && chordEquals(t.seq[1] as Chord, c),
+        );
         if (hit) return hit.id;
       }
       pending = null;

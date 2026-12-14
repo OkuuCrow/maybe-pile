@@ -165,7 +165,9 @@ export function WallPage() {
       {items.loading && !items.data && <Loading />}
       {items.error && <ErrorBox error={items.error} onRetry={items.reload} />}
       {items.data && list.length === 0 && (
-        <EmptyState art="pick" title="Nothing finished yet">Completed items show up here.</EmptyState>
+        <EmptyState art="pick" title="Nothing finished yet">
+          Completed items show up here.
+        </EmptyState>
       )}
       <div ref={scroller} className="wall-scroller" onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}>
         <div

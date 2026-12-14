@@ -121,7 +121,10 @@ export class TrackingService {
     ]);
     if (!r) {
       syncRuns(this.db, item.id, this.nowIso());
-      r = this.db.get<{ id: string }>('SELECT id FROM item_runs WHERE item_id = ? AND run_number = ?', [item.id, n]);
+      r = this.db.get<{ id: string }>('SELECT id FROM item_runs WHERE item_id = ? AND run_number = ?', [
+        item.id,
+        n,
+      ]);
     }
     if (!r) throw appError('VALIDATION', 'That run does not exist.');
     return { id: r.id, number: n };
@@ -130,8 +133,8 @@ export class TrackingService {
   private shielded(itemId: string, status: Status): boolean {
     const s = readSettings(this.db).settings.spoilers;
     const mode =
-      this.db.get<{ m: SpoilerMode }>('SELECT spoiler_mode AS m FROM item_prefs WHERE item_id = ?', [itemId])?.m ??
-      'default';
+      this.db.get<{ m: SpoilerMode }>('SELECT spoiler_mode AS m FROM item_prefs WHERE item_id = ?', [itemId])
+        ?.m ?? 'default';
     return shieldActive({ mode, shieldByDefault: s.shieldByDefault, status });
   }
 
@@ -180,7 +183,9 @@ export class TrackingService {
   saveAspect(type: MediaType, id: string | null, rawName: string): AspectView[] {
     const name = cleanAspectName(rawName);
     if (name.length < 1 || name.length > 40)
-      throw appError('VALIDATION', 'Aspect names need 1–40 characters.', { fieldErrors: { name: 'Use 1–40 characters.' } });
+      throw appError('VALIDATION', 'Aspect names need 1–40 characters.', {
+        fieldErrors: { name: 'Use 1–40 characters.' },
+      });
     const key = aspectNameKey(name);
     const clash = this.db.get<{ id: string }>(
       'SELECT id FROM rating_aspects WHERE media_type = ? AND name_key = ? AND archived_at IS NULL AND id <> ?',
@@ -203,8 +208,10 @@ export class TrackingService {
           recovery: 'Archive one first.',
         });
       const pos =
-        (this.db.get<{ p: number | null }>('SELECT max(position) AS p FROM rating_aspects WHERE media_type = ?', [type])
-          ?.p ?? -1) + 1;
+        (this.db.get<{ p: number | null }>(
+          'SELECT max(position) AS p FROM rating_aspects WHERE media_type = ?',
+          [type],
+        )?.p ?? -1) + 1;
       this.db.run(
         'INSERT INTO rating_aspects (id, media_type, name, name_key, position, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
         [randomUUID(), type, name, key, pos, now, now],
@@ -237,7 +244,8 @@ export class TrackingService {
         'SELECT 1 AS x FROM rating_aspects WHERE media_type = ? AND name_key = ? AND archived_at IS NULL AND id <> ?',
         [a.media_type, a.name_key, id],
       );
-      if (clash) throw appError('VALIDATION', 'An active aspect already has that name. Rename one of them first.');
+      if (clash)
+        throw appError('VALIDATION', 'An active aspect already has that name. Rename one of them first.');
     }
     this.db.run('UPDATE rating_aspects SET archived_at = ?, updated_at = ? WHERE id = ?', [
       archived ? this.nowIso() : null,
@@ -258,7 +266,9 @@ export class TrackingService {
 
   /** Permanent deletion; values are removed with it (the UI offers "keep hidden" = archive). */
   deleteAspect(id: string): AspectView[] {
-    const a = this.db.get<{ media_type: MediaType }>('SELECT media_type FROM rating_aspects WHERE id = ?', [id]);
+    const a = this.db.get<{ media_type: MediaType }>('SELECT media_type FROM rating_aspects WHERE id = ?', [
+      id,
+    ]);
     if (!a) throw appError('NOT_FOUND', 'That aspect no longer exists.');
     this.db.transaction(() => this.db.run('DELETE FROM rating_aspects WHERE id = ?', [id]));
     this.ctx.log.info('tracking.aspectDeleted', { type: a.media_type });
@@ -288,14 +298,20 @@ export class TrackingService {
     };
   }
 
-  setItemAspect(itemId: string, runNumber: number | null, aspectId: string, value: number | null): ItemAspectsView {
+  setItemAspect(
+    itemId: string,
+    runNumber: number | null,
+    aspectId: string,
+    value: number | null,
+  ): ItemAspectsView {
     const it = this.item(itemId);
     const run = this.runId(it, runNumber);
     const a = this.db.get<{ media_type: MediaType; archived_at: string | null }>(
       'SELECT media_type, archived_at FROM rating_aspects WHERE id = ?',
       [aspectId],
     );
-    if (!a || a.media_type !== it.type) throw appError('VALIDATION', 'That aspect does not apply to this item.');
+    if (!a || a.media_type !== it.type)
+      throw appError('VALIDATION', 'That aspect does not apply to this item.');
     if (a.archived_at !== null) throw appError('VALIDATION', 'That aspect is archived.');
     if (value !== null && !(Number.isInteger(value) && value >= 1 && value <= 10))
       throw appError('VALIDATION', 'Ratings use ½–5 stars.');
@@ -319,7 +335,10 @@ export class TrackingService {
   }
 
   /** Stats: per type → per aspect averages (current runs only). */
-  aspectStats(): { type: MediaType; aspects: { id: string; name: string; average: number; count: number }[] }[] {
+  aspectStats(): {
+    type: MediaType;
+    aspects: { id: string; name: string; average: number; count: number }[];
+  }[] {
     const rows = this.db.all<{ type: MediaType; aspect_id: string; value: number }>(
       `SELECT i.type, r.aspect_id, r.value FROM item_aspect_ratings r
        JOIN items i ON i.id = r.item_id AND i.deleted_at IS NULL
@@ -369,7 +388,8 @@ export class TrackingService {
 
   private validateHighlight(input: HighlightInput): void {
     const text = input.text.trim();
-    if (text.length < 1) throw appError('VALIDATION', 'Enter the highlight text.', { fieldErrors: { text: 'Required.' } });
+    if (text.length < 1)
+      throw appError('VALIDATION', 'Enter the highlight text.', { fieldErrors: { text: 'Required.' } });
     if (text.length > SAFE_TEXT_MAX)
       throw appError('VALIDATION', 'Highlights can be at most 2,000 characters.', {
         fieldErrors: { text: 'Shorten it to 2,000 characters.' },
@@ -379,9 +399,13 @@ export class TrackingService {
         fieldErrors: { locationValue: 'Enter a page, chapter, time or episode.' },
       });
     if (input.locationValue !== null && input.locationValue.trim().length > 80)
-      throw appError('VALIDATION', 'The location can be at most 80 characters.', { fieldErrors: { locationValue: 'Too long.' } });
+      throw appError('VALIDATION', 'The location can be at most 80 characters.', {
+        fieldErrors: { locationValue: 'Too long.' },
+      });
     if (input.note !== null && input.note.trim().length > SAFE_TEXT_MAX)
-      throw appError('VALIDATION', 'The note can be at most 2,000 characters.', { fieldErrors: { note: 'Too long.' } });
+      throw appError('VALIDATION', 'The note can be at most 2,000 characters.', {
+        fieldErrors: { note: 'Too long.' },
+      });
   }
 
   saveHighlight(input: HighlightInput): HighlightView {
@@ -397,7 +421,17 @@ export class TrackingService {
         const changed = this.db.run(
           `UPDATE highlights SET text = ?, location_kind = ?, location_value = ?, note = ?, favorite = ?, spoiler = ?, updated_at = ?
            WHERE id = ? AND item_id = ?`,
-          [input.text.trim(), loc ? input.locationKind : null, loc, note, input.favorite ? 1 : 0, spoiler ? 1 : 0, now, id, it.id],
+          [
+            input.text.trim(),
+            loc ? input.locationKind : null,
+            loc,
+            note,
+            input.favorite ? 1 : 0,
+            spoiler ? 1 : 0,
+            now,
+            id,
+            it.id,
+          ],
         ).changes;
         if (changed === 0) throw appError('NOT_FOUND', 'That highlight no longer exists.');
       } else {
@@ -406,7 +440,19 @@ export class TrackingService {
         this.db.run(
           `INSERT INTO highlights (id, item_id, run_id, text, location_kind, location_value, note, favorite, spoiler, created_at, updated_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [id, it.id, run.id, input.text.trim(), loc ? input.locationKind : null, loc, note, input.favorite ? 1 : 0, spoiler ? 1 : 0, now, now],
+          [
+            id,
+            it.id,
+            run.id,
+            input.text.trim(),
+            loc ? input.locationKind : null,
+            loc,
+            note,
+            input.favorite ? 1 : 0,
+            spoiler ? 1 : 0,
+            now,
+            now,
+          ],
         );
       }
     });
@@ -424,7 +470,13 @@ export class TrackingService {
   }
 
   setHighlightFavorite(id: string, favorite: boolean): HighlightView {
-    if (this.db.run('UPDATE highlights SET favorite = ?, updated_at = ? WHERE id = ?', [favorite ? 1 : 0, this.nowIso(), id]).changes === 0)
+    if (
+      this.db.run('UPDATE highlights SET favorite = ?, updated_at = ? WHERE id = ?', [
+        favorite ? 1 : 0,
+        this.nowIso(),
+        id,
+      ]).changes === 0
+    )
       throw appError('NOT_FOUND', 'That highlight no longer exists.');
     return this.getHighlight(id);
   }
@@ -442,11 +494,25 @@ export class TrackingService {
     if (this.db.get('SELECT 1 AS x FROM highlights WHERE id = ?', [h.id])) return this.getHighlight(h.id);
     this.validateHighlight({ ...h, id: null, spoiler: h.spoiler });
     const runId =
-      h.runNumber !== null && h.runNumber <= it.pass ? this.runId(it, h.runNumber).id : this.runId(it, null).id;
+      h.runNumber !== null && h.runNumber <= it.pass
+        ? this.runId(it, h.runNumber).id
+        : this.runId(it, null).id;
     this.db.run(
       `INSERT INTO highlights (id, item_id, run_id, text, location_kind, location_value, note, favorite, spoiler, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [h.id, it.id, runId, h.text, h.locationKind, h.locationValue, h.note, h.favorite ? 1 : 0, h.spoiler ? 1 : 0, h.createdAt, this.nowIso()],
+      [
+        h.id,
+        it.id,
+        runId,
+        h.text,
+        h.locationKind,
+        h.locationValue,
+        h.note,
+        h.favorite ? 1 : 0,
+        h.spoiler ? 1 : 0,
+        h.createdAt,
+        this.nowIso(),
+      ],
     );
     return this.getHighlight(h.id);
   }
@@ -482,7 +548,8 @@ export class TrackingService {
     if (terms) {
       clauses.push('h.rid IN (SELECT rowid FROM highlights_fts WHERE highlights_fts MATCH ?)');
       params.push(terms);
-      rank = '(SELECT bm25(highlights_fts) FROM highlights_fts WHERE highlights_fts MATCH ? AND rowid = h.rid) ASC, ';
+      rank =
+        '(SELECT bm25(highlights_fts) FROM highlights_fts WHERE highlights_fts MATCH ? AND rowid = h.rid) ASC, ';
     }
     if (q.types.length > 0) {
       clauses.push(`i.type IN (${q.types.map(() => '?').join(',')})`);
@@ -503,8 +570,10 @@ export class TrackingService {
     }
     const where = clauses.join(' AND ');
     const total =
-      this.db.get<{ n: number }>(`SELECT count(*) AS n FROM highlights h JOIN items i ON i.id = h.item_id WHERE ${where}`, params)
-        ?.n ?? 0;
+      this.db.get<{ n: number }>(
+        `SELECT count(*) AS n FROM highlights h JOIN items i ON i.id = h.item_id WHERE ${where}`,
+        params,
+      )?.n ?? 0;
     const rows = this.db.all<HlRow & { status: Status; title: string; type: MediaType }>(
       `${HL_SELECT.replace('SELECT', 'SELECT i.status, i.title, i.type,')} JOIN items i ON i.id = h.item_id
        WHERE ${where} ORDER BY ${rank}h.created_at DESC LIMIT ? OFFSET ?`,
@@ -513,7 +582,11 @@ export class TrackingService {
     const cache = new Map<string, boolean>();
     return {
       total,
-      items: rows.map((r) => ({ ...this.highlightRow(r, r.status, cache), itemTitle: r.title, itemType: r.type })),
+      items: rows.map((r) => ({
+        ...this.highlightRow(r, r.status, cache),
+        itemTitle: r.title,
+        itemType: r.type,
+      })),
     };
   }
 
@@ -528,7 +601,12 @@ export class TrackingService {
     );
     const cache = new Map<string, boolean>();
     const eligible = rows
-      .map((r) => ({ ...this.highlightRow(r, r.status, cache), itemTitle: r.title, itemType: r.type, status: r.status }))
+      .map((r) => ({
+        ...this.highlightRow(r, r.status, cache),
+        itemTitle: r.title,
+        itemType: r.type,
+        status: r.status,
+      }))
       .filter((h) => !h.spoiler || (h.status === 'completed' && !h.shielded));
     if (eligible.length === 0) return null;
     const pick = eligible[Math.abs(Math.floor(seed)) % eligible.length];
@@ -551,12 +629,19 @@ export class TrackingService {
     const titles = new Map<string, string>();
     for (const h of rows)
       if (!titles.has(h.itemId))
-        titles.set(h.itemId, this.db.get<{ t: string }>('SELECT title AS t FROM items WHERE id = ?', [h.itemId])?.t ?? '');
+        titles.set(
+          h.itemId,
+          this.db.get<{ t: string }>('SELECT title AS t FROM items WHERE id = ?', [h.itemId])?.t ?? '',
+        );
     const out: string[] = [];
     for (const h of rows) {
       const where = h.locationKind ? ` (${locationText(h.locationKind, h.locationValue ?? '')})` : '';
       if (format === 'markdown') {
-        out.push(`> ${h.text.replace(/\r?\n/g, '\n> ')}`, '', `— *${mdEscape(titles.get(h.itemId) ?? '')}*${where}`);
+        out.push(
+          `> ${h.text.replace(/\r?\n/g, '\n> ')}`,
+          '',
+          `— *${mdEscape(titles.get(h.itemId) ?? '')}*${where}`,
+        );
         if (h.note) out.push('', h.note);
         out.push('');
       } else {
@@ -605,28 +690,45 @@ export class TrackingService {
     return type === 'game' ? ['platform', 'format'] : ['format'];
   }
 
-  saveExperienceOption(type: MediaType, kind: 'platform' | 'format', id: string | null, rawName: string): ExperienceOptionView[] {
+  saveExperienceOption(
+    type: MediaType,
+    kind: 'platform' | 'format',
+    id: string | null,
+    rawName: string,
+  ): ExperienceOptionView[] {
     const name = cleanAspectName(rawName);
     if (name.length < 1 || name.length > 40)
-      throw appError('VALIDATION', 'Names need 1–40 characters.', { fieldErrors: { name: 'Use 1–40 characters.' } });
+      throw appError('VALIDATION', 'Names need 1–40 characters.', {
+        fieldErrors: { name: 'Use 1–40 characters.' },
+      });
     const key = aspectNameKey(name);
     const clash = this.db.get(
       'SELECT 1 AS x FROM experience_options WHERE media_type = ? AND kind = ? AND name_key = ? AND archived_at IS NULL AND id <> ?',
       [type, kind, key, id ?? ''],
     );
-    if (clash) throw appError('VALIDATION', 'That option already exists.', { fieldErrors: { name: 'Choose a different name.' } });
+    if (clash)
+      throw appError('VALIDATION', 'That option already exists.', {
+        fieldErrors: { name: 'Choose a different name.' },
+      });
     const count = this.db.get<{ n: number }>(
       'SELECT count(*) AS n FROM experience_options WHERE media_type = ? AND kind = ? AND archived_at IS NULL',
       [type, kind],
     )?.n;
     if (id) {
-      if (this.db.run('UPDATE experience_options SET name = ?, name_key = ? WHERE id = ? AND media_type = ? AND kind = ?', [name, key, id, type, kind]).changes === 0)
+      if (
+        this.db.run(
+          'UPDATE experience_options SET name = ?, name_key = ? WHERE id = ? AND media_type = ? AND kind = ?',
+          [name, key, id, type, kind],
+        ).changes === 0
+      )
         throw appError('NOT_FOUND', 'That option no longer exists.');
     } else {
       if ((count ?? 0) >= 30) throw appError('VALIDATION', 'At most 30 options per list.');
       const pos =
-        (this.db.get<{ p: number | null }>('SELECT max(position) AS p FROM experience_options WHERE media_type = ? AND kind = ?', [type, kind])
-          ?.p ?? -1) + 1;
+        (this.db.get<{ p: number | null }>(
+          'SELECT max(position) AS p FROM experience_options WHERE media_type = ? AND kind = ?',
+          [type, kind],
+        )?.p ?? -1) + 1;
       this.db.run(
         'INSERT INTO experience_options (id, media_type, kind, name, name_key, position, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
         [randomUUID(), type, kind, name, key, pos, this.nowIso()],
@@ -646,16 +748,27 @@ export class TrackingService {
         'SELECT 1 AS x FROM experience_options WHERE media_type = ? AND kind = ? AND name_key = ? AND archived_at IS NULL AND id <> ?',
         [o.media_type, o.kind, o.name_key, id],
       );
-      if (clash) throw appError('VALIDATION', 'An active option already has that name. Rename one of them first.');
+      if (clash)
+        throw appError('VALIDATION', 'An active option already has that name. Rename one of them first.');
     }
-    this.db.run('UPDATE experience_options SET archived_at = ? WHERE id = ?', [archived ? this.nowIso() : null, id]);
+    this.db.run('UPDATE experience_options SET archived_at = ? WHERE id = ?', [
+      archived ? this.nowIso() : null,
+      id,
+    ]);
     return this.experienceOptions(o.media_type, true);
   }
 
-  reorderExperienceOptions(type: MediaType, kind: 'platform' | 'format', ids: readonly string[]): ExperienceOptionView[] {
+  reorderExperienceOptions(
+    type: MediaType,
+    kind: 'platform' | 'format',
+    ids: readonly string[],
+  ): ExperienceOptionView[] {
     this.db.transaction(() =>
       ids.forEach((id, i) =>
-        this.db.run('UPDATE experience_options SET position = ? WHERE id = ? AND media_type = ? AND kind = ?', [i, id, type, kind]),
+        this.db.run(
+          'UPDATE experience_options SET position = ? WHERE id = ? AND media_type = ? AND kind = ?',
+          [i, id, type, kind],
+        ),
       ),
     );
     return this.experienceOptions(type, true);
@@ -664,10 +777,14 @@ export class TrackingService {
   itemExperience(itemId: string, runNumber: number | null): ItemExperienceView {
     const it = this.item(itemId);
     const run = this.runId(it, runNumber);
-    const r = this.db.get<{ platform_id: string | null; format_id: string | null; venue_note: string | null }>(
-      'SELECT platform_id, format_id, venue_note FROM run_experiences WHERE item_id = ? AND run_id = ?',
-      [itemId, run.id],
-    );
+    const r = this.db.get<{
+      platform_id: string | null;
+      format_id: string | null;
+      venue_note: string | null;
+    }>('SELECT platform_id, format_id, venue_note FROM run_experiences WHERE item_id = ? AND run_id = ?', [
+      itemId,
+      run.id,
+    ]);
     return {
       runNumber: run.number,
       platformId: r?.platform_id ?? null,
@@ -688,7 +805,10 @@ export class TrackingService {
     const run = this.runId(it, runNumber);
     const check = (id: string | null, kind: 'platform' | 'format') => {
       if (id === null) return;
-      const o = this.db.get<{ media_type: MediaType; kind: string }>('SELECT media_type, kind FROM experience_options WHERE id = ?', [id]);
+      const o = this.db.get<{ media_type: MediaType; kind: string }>(
+        'SELECT media_type, kind FROM experience_options WHERE id = ?',
+        [id],
+      );
       if (!o || o.media_type !== it.type || o.kind !== kind)
         throw appError('VALIDATION', `That ${kind} does not apply to this item.`);
     };
@@ -722,7 +842,8 @@ export class TrackingService {
     for (const r of rows) {
       if (r.builtin_key === 'cinema') out.add('Seen in theaters');
       else if (r.kind === 'platform') out.add(`Played on ${r.name}`);
-      else if (r.type === 'book') out.add(r.name === 'Audiobook' ? 'Listened as audiobook' : `Read as ${r.name.toLowerCase()}`);
+      else if (r.type === 'book')
+        out.add(r.name === 'Audiobook' ? 'Listened as audiobook' : `Read as ${r.name.toLowerCase()}`);
     }
     return [...out];
   }
@@ -746,7 +867,11 @@ export class TrackingService {
   /* ============================================================ §4 resume point */
 
   private runtime(itemId: string): number | null {
-    return this.db.get<{ r: number | null }>('SELECT runtime_minutes AS r FROM movie_details WHERE item_id = ?', [itemId])?.r ?? null;
+    return (
+      this.db.get<{ r: number | null }>('SELECT runtime_minutes AS r FROM movie_details WHERE item_id = ?', [
+        itemId,
+      ])?.r ?? null
+    );
   }
 
   /** Current resume point of the current run (null when none, after "Start over" or after watching). */
@@ -776,11 +901,16 @@ export class TrackingService {
     return { ...p, summary: resumeSummary(p), runtimeMinutes, setAt };
   }
 
-  setResume(itemId: string, seconds: number): { resume: ResumeView | null; suggestion: 'in_progress' | null } {
+  setResume(
+    itemId: string,
+    seconds: number,
+  ): { resume: ResumeView | null; suggestion: 'in_progress' | null } {
     const it = this.item(itemId);
     if (it.type !== 'movie') throw appError('VALIDATION', 'Resume points are for movies.');
     if (!Number.isInteger(seconds) || seconds < 0 || seconds > 86_400)
-      throw appError('VALIDATION', 'A resume point can be at most 24 hours.', { fieldErrors: { position: 'Use 0:00:00 – 24:00:00.' } });
+      throw appError('VALIDATION', 'A resume point can be at most 24 hours.', {
+        fieldErrors: { position: 'Use 0:00:00 – 24:00:00.' },
+      });
     const now = this.nowIso();
     this.db.transaction(() => {
       insertProgressEvent(this.db, {
@@ -836,7 +966,8 @@ export class TrackingService {
   /** Remaining minutes for partly watched movies (Pick for Me, Pile Time); id → minutes. */
   remainingMinutes(ids: readonly string[]): Map<string, number> {
     const out = new Map<string, number>();
-    for (const r of this.resumeMap(ids)) if (r[1].remainingSeconds !== null) out.set(r[0], Math.ceil(r[1].remainingSeconds / 60));
+    for (const r of this.resumeMap(ids))
+      if (r[1].remainingSeconds !== null) out.set(r[0], Math.ceil(r[1].remainingSeconds / 60));
     return out;
   }
 
@@ -901,10 +1032,17 @@ export class TrackingService {
     );
   }
 
-  private seriesEntries(itemId: string): { entries: { itemId: string; title: string; position: number | null; finished: boolean }[] }[] {
-    const groups: { entries: { itemId: string; title: string; position: number | null; finished: boolean }[] }[] = [];
+  private seriesEntries(
+    itemId: string,
+  ): { entries: { itemId: string; title: string; position: number | null; finished: boolean }[] }[] {
+    const groups: {
+      entries: { itemId: string; title: string; position: number | null; finished: boolean }[];
+    }[] = [];
     const finishedSql = `(i.status = 'completed' OR EXISTS (SELECT 1 FROM item_runs r WHERE r.item_id = i.id AND r.status = 'completed'))`;
-    for (const s of this.db.all<{ series_id: string }>('SELECT series_id FROM series_members WHERE item_id = ?', [itemId]))
+    for (const s of this.db.all<{ series_id: string }>(
+      'SELECT series_id FROM series_members WHERE item_id = ?',
+      [itemId],
+    ))
       groups.push({
         entries: this.db
           .all<{ id: string; title: string; position: number | null; finished: number }>(
@@ -961,10 +1099,16 @@ export class TrackingService {
       noData = false;
       const seriesDismissed = new Set<string>();
       for (const e of group.entries)
-        for (const k of this.dismissedKeys(e.itemId, null)) if (k.startsWith('series:')) seriesDismissed.add(k);
+        for (const k of this.dismissedKeys(e.itemId, null))
+          if (k.startsWith('series:')) seriesDismissed.add(k);
       for (const g of findSeriesGaps(group.entries))
         if (!out.some((x) => x.key === g.key))
-          out.push({ ...g, itemId: g.key.slice('series:'.length), episodeIds: [], ...(seriesDismissed.has(g.key) ? { dismissed: true } : {}) } as GapView);
+          out.push({
+            ...g,
+            itemId: g.key.slice('series:'.length),
+            episodeIds: [],
+            ...(seriesDismissed.has(g.key) ? { dismissed: true } : {}),
+          } as GapView);
     }
     const seriesDismissedAll = new Set<string>();
     for (const g of out)
@@ -989,12 +1133,10 @@ export class TrackingService {
         [owner, runId, key, this.nowIso()],
       );
     else
-      this.db.run(`DELETE FROM dismissed_gaps WHERE item_id = ? AND gap_key = ? AND (run_id IS ? OR run_id = ?)`, [
-        owner,
-        key,
-        runId,
-        runId ?? '',
-      ]);
+      this.db.run(
+        `DELETE FROM dismissed_gaps WHERE item_id = ? AND gap_key = ? AND (run_id IS ? OR run_id = ?)`,
+        [owner, key, runId, runId ?? ''],
+      );
     return this.gaps(itemId);
   }
 
@@ -1003,7 +1145,8 @@ export class TrackingService {
     const g = this.gaps(itemId).gaps.find((x) => x.key === key);
     if (!g) throw appError('NOT_FOUND', 'That gap is already resolved.');
     if (g.episodeIds.length === 0) throw appError('VALIDATION', 'Open that item to update it.');
-    if (action === 'watched') this.hooks.markWatched(itemId, g.episodeIds, g.kind === 'missing-season' ? 'season' : 'episode');
+    if (action === 'watched')
+      this.hooks.markWatched(itemId, g.episodeIds, g.kind === 'missing-season' ? 'season' : 'episode');
     else this.hooks.markSkipped(itemId, g.episodeIds);
     return this.gaps(itemId);
   }
@@ -1046,7 +1189,12 @@ export class TrackingService {
   gapReviewList(): ItemSummary[] {
     const ids = this.itemsWithGaps(500);
     if (ids.length === 0) return [];
-    return summariesWhere(this.db, 'i.id IN (SELECT value FROM json_each(?))', [JSON.stringify(ids)], 'ORDER BY i.updated_at DESC LIMIT 500');
+    return summariesWhere(
+      this.db,
+      'i.id IN (SELECT value FROM json_each(?))',
+      [JSON.stringify(ids)],
+      'ORDER BY i.updated_at DESC LIMIT 500',
+    );
   }
 }
 

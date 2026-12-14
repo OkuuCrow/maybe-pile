@@ -51,7 +51,8 @@ export function GapsReviewPage() {
           ? await call(getApi().gaps.dismiss({ itemId: current.id, key: g.key, dismissed: true }))
           : await call(getApi().gaps.resolve({ itemId: current.id, key: g.key, action }));
       setGaps(next);
-      const verb = action === 'dismiss' ? 'Dismissed' : action === 'watched' ? 'Marked watched' : 'Marked skipped';
+      const verb =
+        action === 'dismiss' ? 'Dismissed' : action === 'watched' ? 'Marked watched' : 'Marked skipped';
       toast.success(`${verb}: ${g.label}.${next.gaps.length === 0 ? ' This item is caught up.' : ''}`);
     } catch (e) {
       toast.error(errorOf(e));
@@ -107,7 +108,12 @@ export function GapsReviewPage() {
             <span role="status">
               Item {Math.min(index, items.length - 1) + 1} of {items.length}
             </span>
-            <button type="button" className="button" onClick={() => go(1)} disabled={index >= items.length - 1}>
+            <button
+              type="button"
+              className="button"
+              onClick={() => go(1)}
+              disabled={index >= items.length - 1}
+            >
               Next →
             </button>
           </nav>
@@ -140,15 +146,30 @@ export function GapsReviewPage() {
                       <span className="row wrap">
                         {g.episodeIds.length > 0 && (
                           <>
-                            <button type="button" className="button button-small" disabled={busy} onClick={() => void act(g, 'watched')}>
+                            <button
+                              type="button"
+                              className="button button-small"
+                              disabled={busy}
+                              onClick={() => void act(g, 'watched')}
+                            >
                               Mark watched
                             </button>
-                            <button type="button" className="button button-small" disabled={busy} onClick={() => void act(g, 'skipped')}>
+                            <button
+                              type="button"
+                              className="button button-small"
+                              disabled={busy}
+                              onClick={() => void act(g, 'skipped')}
+                            >
                               Mark skipped
                             </button>
                           </>
                         )}
-                        <button type="button" className="button button-small" disabled={busy} onClick={() => void act(g, 'dismiss')}>
+                        <button
+                          type="button"
+                          className="button button-small"
+                          disabled={busy}
+                          onClick={() => void act(g, 'dismiss')}
+                        >
                           Dismiss
                         </button>
                       </span>

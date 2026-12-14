@@ -507,7 +507,12 @@ html[data-decorative='true'] .empty-state:hover .empty-state-art {
   background: var(--mp-surface-alt);
 }
 html[data-decorative='true'] .skeleton-row {
-  background: linear-gradient(90deg, var(--mp-surface-alt) 30%, var(--mp-surface) 50%, var(--mp-surface-alt) 70%);
+  background: linear-gradient(
+    90deg,
+    var(--mp-surface-alt) 30%,
+    var(--mp-surface) 50%,
+    var(--mp-surface-alt) 70%
+  );
   background-size: 300% 100%;
   /* Stops by itself when content arrives (the skeleton unmounts). */
   animation: mp-shimmer var(--dur-shimmer) linear infinite;

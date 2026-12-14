@@ -772,7 +772,9 @@ async function start(): Promise<void> {
     if (startSettings.tracking.airing.refreshOnStart) {
       setTimeout(() => {
         if (!net.isOnline()) return;
-        void pack24.airing.refresh().catch((e: unknown) => log.warn('airing.startupRefreshFailed', { error: e }));
+        void pack24.airing
+          .refresh()
+          .catch((e: unknown) => log.warn('airing.startupRefreshFailed', { error: e }));
       }, 25_000).unref();
     }
   }
@@ -862,7 +864,11 @@ function buildMenu(shortcuts: ShortcutSettings): void {
       label: '&File',
       submenu: [
         { label: 'New Item…', ...menuAccel(keys, 'new-item'), click: () => sendMenu('new-item') },
-        { label: 'Quick Capture…', ...menuAccel(keys, 'quick-capture'), click: () => sendMenu('quick-capture') },
+        {
+          label: 'Quick Capture…',
+          ...menuAccel(keys, 'quick-capture'),
+          click: () => sendMenu('quick-capture'),
+        },
         { type: 'separator' },
         { label: 'Import…', click: () => sendMenu('import') },
         { label: 'Export…', click: () => sendMenu('export') },
@@ -878,8 +884,16 @@ function buildMenu(shortcuts: ShortcutSettings): void {
         { label: 'Dashboard', ...menuAccel(keys, 'go-dashboard'), click: () => sendMenu('go-dashboard') },
         { label: 'Library', ...menuAccel(keys, 'go-library'), click: () => sendMenu('go-library') },
         { label: 'Settings', ...menuAccel(keys, 'go-settings'), click: () => sendMenu('go-settings') },
-        { label: 'Find in Library', ...menuAccel(keys, 'focus-search'), click: () => sendMenu('focus-search') },
-        { label: 'Command Palette…', ...menuAccel(keys, 'command-palette'), click: () => sendMenu('command-palette') },
+        {
+          label: 'Find in Library',
+          ...menuAccel(keys, 'focus-search'),
+          click: () => sendMenu('focus-search'),
+        },
+        {
+          label: 'Command Palette…',
+          ...menuAccel(keys, 'command-palette'),
+          click: () => sendMenu('command-palette'),
+        },
         { label: 'Pick for Me…', ...menuAccel(keys, 'pick-for-me'), click: () => sendMenu('pick-for-me') },
         { label: 'Airing This Week', ...menuAccel(keys, 'go-airing'), click: () => sendMenu('go-airing') },
         { label: 'Highlights', ...menuAccel(keys, 'go-highlights'), click: () => sendMenu('go-highlights') },
@@ -903,7 +917,11 @@ function buildMenu(shortcuts: ShortcutSettings): void {
               registerAccelerator: false,
               click: () => sendMenu('show-shortcuts'),
             }
-          : { label: 'Keyboard Shortcuts', ...menuAccel(keys, 'show-shortcuts'), click: () => sendMenu('show-shortcuts') },
+          : {
+              label: 'Keyboard Shortcuts',
+              ...menuAccel(keys, 'show-shortcuts'),
+              click: () => sendMenu('show-shortcuts'),
+            },
         { label: 'About Maybe Pile', click: () => sendMenu('about') },
       ],
     },

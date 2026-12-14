@@ -70,7 +70,9 @@ export function HighlightsPage() {
   const chosen = selected.size > 0 ? [...selected] : items.map((h) => h.id);
   const copy = async () => {
     try {
-      const { text: out } = await call(getApi().highlights.copyText({ ids: chosen.slice(0, 5000), format: 'markdown', includeSpoilers }));
+      const { text: out } = await call(
+        getApi().highlights.copyText({ ids: chosen.slice(0, 5000), format: 'markdown', includeSpoilers }),
+      );
       await navigator.clipboard.writeText(out);
       toast.success(`Copied ${chosen.length} highlight${chosen.length === 1 ? '' : 's'} as Markdown.`);
     } catch (e) {
@@ -79,7 +81,9 @@ export function HighlightsPage() {
   };
   const exportFile = async (format: 'markdown' | 'text') => {
     try {
-      const r = await call(getApi().highlights.exportFile({ ids: chosen.slice(0, 5000), format, includeSpoilers }));
+      const r = await call(
+        getApi().highlights.exportFile({ ids: chosen.slice(0, 5000), format, includeSpoilers }),
+      );
       if (r) toast.success(`Saved “${r.fileLabel}”.`);
     } catch (e) {
       toast.error(errorOf(e));
@@ -99,7 +103,9 @@ export function HighlightsPage() {
                 <input
                   type="checkbox"
                   checked={types.includes(t)}
-                  onChange={(e) => setTypes((xs) => (e.target.checked ? [...xs, t] : xs.filter((x) => x !== t)))}
+                  onChange={(e) =>
+                    setTypes((xs) => (e.target.checked ? [...xs, t] : xs.filter((x) => x !== t)))
+                  }
                 />{' '}
                 {typeLabelPlural(t)}
               </label>
@@ -119,10 +125,20 @@ export function HighlightsPage() {
         <button type="button" className="button" onClick={() => void copy()} disabled={items.length === 0}>
           Copy as Markdown
         </button>
-        <button type="button" className="button" onClick={() => void exportFile('markdown')} disabled={items.length === 0}>
+        <button
+          type="button"
+          className="button"
+          onClick={() => void exportFile('markdown')}
+          disabled={items.length === 0}
+        >
           Export Markdown…
         </button>
-        <button type="button" className="button" onClick={() => void exportFile('text')} disabled={items.length === 0}>
+        <button
+          type="button"
+          className="button"
+          onClick={() => void exportFile('text')}
+          disabled={items.length === 0}
+        >
           Export plain text…
         </button>
         <Checkbox label="Include spoilers" checked={includeSpoilers} onChange={setIncludeSpoilers} />

@@ -37,7 +37,8 @@ for (const t of BUILTIN_THEMES) {
     const tok = a === '(own)' ? t.tokens : withAccent(t.tokens, a);
     for (const p of CONTRAST_PAIRS) {
       const r = contrastRatio(colorOf(tok, p.fg), colorOf(tok, p.bg), tok.colors.bg) ?? 0;
-      if (r / p.min < worst.ratio / (worst.min || 1)) worst = { label: `${p.label} (${a})`, ratio: r, min: p.min };
+      if (r / p.min < worst.ratio / (worst.min || 1))
+        worst = { label: `${p.label} (${a})`, ratio: r, min: p.min };
     }
   }
   console.log(`\nClosest to its floor: ${worst.label} — ${worst.ratio.toFixed(2)}:1 (needs ${worst.min}:1).`);

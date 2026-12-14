@@ -60,8 +60,8 @@ export function UpNextWidget({ items }: { items: DashboardData['upNext'] }) {
         <div className="inline-empty">
           <Illustration kind="upNext" />
           <p className="muted">
-            Your queue is empty. Use “Add to Up Next” on an item (or select items in the Library) to line
-            up what to start next.
+            Your queue is empty. Use “Add to Up Next” on an item (or select items in the Library) to line up
+            what to start next.
           </p>
         </div>
       ) : (

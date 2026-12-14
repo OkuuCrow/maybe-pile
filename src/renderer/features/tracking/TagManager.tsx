@@ -37,7 +37,9 @@ export function TagManagerPage() {
   const [error, setError] = useState<ReturnType<typeof errorOf> | null>(null);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [renaming, setRenaming] = useState<TagView | null>(null);
-  const [mergeOffer, setMergeOffer] = useState<{ from: TagView; intoId: number; intoName: string } | null>(null);
+  const [mergeOffer, setMergeOffer] = useState<{ from: TagView; intoId: number; intoName: string } | null>(
+    null,
+  );
   const [merging, setMerging] = useState<number[] | null>(null);
   const [deleting, setDeleting] = useState<TagView | null>(null);
   const [cleanup, setCleanup] = useState<TagView[] | null>(null);
@@ -67,7 +69,10 @@ export function TagManagerPage() {
           .then((u) => {
             load();
             app.bumpData();
-            toast.show({ kind: 'info', message: u.restored ? 'Undone.' : 'That change can no longer be undone.' });
+            toast.show({
+              kind: 'info',
+              message: u.restored ? 'Undone.' : 'That change can no longer be undone.',
+            });
           })
           .catch((e: unknown) => toast.error(errorOf(e))),
     });
@@ -106,7 +111,12 @@ export function TagManagerPage() {
           ]}
           onChange={setSort}
         />
-        <button type="button" className="button" disabled={selected.size < 2} onClick={() => setMerging([...selected])}>
+        <button
+          type="button"
+          className="button"
+          disabled={selected.size < 2}
+          onClick={() => setMerging([...selected])}
+        >
           Merge selected{selected.size >= 2 ? ` (${selected.size})` : ''}…
         </button>
         <button type="button" className="button" onClick={() => void openCleanup()}>
@@ -116,7 +126,10 @@ export function TagManagerPage() {
       {!tags ? (
         <Loading />
       ) : tags.length === 0 ? (
-        <EmptyState art={debounced ? 'search' : 'library'} title={debounced ? 'No matching tags' : 'No tags yet'}>
+        <EmptyState
+          art={debounced ? 'search' : 'library'}
+          title={debounced ? 'No matching tags' : 'No tags yet'}
+        >
           {debounced ? 'Try a different search.' : 'Add tags to items and they appear here.'}
         </EmptyState>
       ) : (
@@ -155,10 +168,20 @@ export function TagManagerPage() {
                 <td>{t.lastUsedAt ? fmtDateTime(t.lastUsedAt) : <span className="muted">Never</span>}</td>
                 <td>
                   <span className="row wrap">
-                    <button aria-label={`Rename ${t.name}`} type="button" className="button button-small" onClick={() => setRenaming(t)}>
+                    <button
+                      aria-label={`Rename ${t.name}`}
+                      type="button"
+                      className="button button-small"
+                      onClick={() => setRenaming(t)}
+                    >
                       Rename
                     </button>
-                    <button aria-label={`Delete ${t.name}`} type="button" className="button button-small button-danger" onClick={() => setDeleting(t)}>
+                    <button
+                      aria-label={`Delete ${t.name}`}
+                      type="button"
+                      className="button button-small button-danger"
+                      onClick={() => setDeleting(t)}
+                    >
                       Delete
                     </button>
                   </span>
@@ -206,8 +229,8 @@ export function TagManagerPage() {
           title="Merge into the existing tag?"
           message={
             <p>
-              A tag called “{mergeOffer.intoName}” already exists. Merge “{mergeOffer.from.name}” into it? Items with either
-              tag end up with “{mergeOffer.intoName}”.
+              A tag called “{mergeOffer.intoName}” already exists. Merge “{mergeOffer.from.name}” into it?
+              Items with either tag end up with “{mergeOffer.intoName}”.
             </p>
           }
           confirmLabel="Merge"
@@ -215,7 +238,9 @@ export function TagManagerPage() {
           onConfirm={() => {
             const m = mergeOffer;
             setMergeOffer(null);
-            void call(getApi().tags.merge({ ids: [m.from.id, m.intoId], survivorId: m.intoId, newName: null }))
+            void call(
+              getApi().tags.merge({ ids: [m.from.id, m.intoId], survivorId: m.intoId, newName: null }),
+            )
               .then((r) => done(r, `Merged “${m.from.name}” into “${m.intoName}”.`))
               .catch((e: unknown) => toast.error(errorOf(e)));
           }}
@@ -333,7 +358,12 @@ function MergeDialog({
           <button type="button" className="button" onClick={onClose} disabled={busy}>
             Cancel
           </button>
-          <button type="button" className="button button-primary" onClick={() => void submit()} disabled={busy || !preview}>
+          <button
+            type="button"
+            className="button button-primary"
+            onClick={() => void submit()}
+            disabled={busy || !preview}
+          >
             {busy ? 'Merging…' : 'Merge'}
           </button>
         </>
@@ -343,8 +373,13 @@ function MergeDialog({
         <legend>Keep this tag</legend>
         {tags.map((t) => (
           <label key={t.id} className="check-inline">
-            <input type="radio" name="survivor" checked={survivorId === t.id} onChange={() => setSurvivorId(t.id)} /> {t.name} (
-            {plural(t.count, 'item')})
+            <input
+              type="radio"
+              name="survivor"
+              checked={survivorId === t.id}
+              onChange={() => setSurvivorId(t.id)}
+            />{' '}
+            {t.name} ({plural(t.count, 'item')})
           </label>
         ))}
       </fieldset>
@@ -352,7 +387,9 @@ function MergeDialog({
       <p role="status">
         {preview
           ? `${plural(preview.itemsAffected, 'item')} will have “${newName.trim() || survivor?.name || ''}”. ${
-              preview.itemsWithSeveral > 0 ? `${plural(preview.itemsWithSeveral, 'item')} had more than one of these tags.` : ''
+              preview.itemsWithSeveral > 0
+                ? `${plural(preview.itemsWithSeveral, 'item')} had more than one of these tags.`
+                : ''
             }`
           : 'Working out the preview…'}
       </p>

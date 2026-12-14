@@ -48,6 +48,9 @@ test('startup timing', async () => {
     medianToH1Ms: median(runs.map((r) => r.toH1Ms)),
     medianFcpMs: median(runs.map((r) => r.fcpMs ?? 0)),
   };
-  writeFileSync(join(out, `startup-${process.env['MP_STARTUP_LABEL'] ?? 'current'}.json`), `${JSON.stringify(summary, null, 2)}\n`);
+  writeFileSync(
+    join(out, `startup-${process.env['MP_STARTUP_LABEL'] ?? 'current'}.json`),
+    `${JSON.stringify(summary, null, 2)}\n`,
+  );
   expect(summary.medianToH1Ms).toBeLessThan(60_000);
 });

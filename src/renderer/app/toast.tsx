@@ -47,14 +47,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const next = useRef(1);
   const dismiss = useCallback((id: number) => setToasts((ts) => ts.filter((t) => t.id !== id)), []);
-  const show = useCallback(
-    (t: Omit<Toast, 'id'>, ttlMs?: number) => {
-      const id = next.current++;
-      const ttl = ttlMs ?? (t.action ? 10_000 : t.kind === 'error' ? 9_000 : 5_000);
-      setToasts((ts) => [...ts.slice(-3), { ...t, id, ttl }]);
-    },
-    [],
-  );
+  const show = useCallback((t: Omit<Toast, 'id'>, ttlMs?: number) => {
+    const id = next.current++;
+    const ttl = ttlMs ?? (t.action ? 10_000 : t.kind === 'error' ? 9_000 : 5_000);
+    setToasts((ts) => [...ts.slice(-3), { ...t, id, ttl }]);
+  }, []);
   const api = useMemo<ToastApi>(
     () => ({
       show,

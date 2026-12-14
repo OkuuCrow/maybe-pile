@@ -47,7 +47,16 @@ async function addManual(page: Page, type: 'Movie' | 'TV show' | 'Game' | 'Book'
 /** Applies settings through the real bridge, then reloads so the app reads them fresh. */
 async function configure(page: Page, patch: Record<string, unknown>) {
   await page.evaluate(async (p) => {
-    const api = (window as unknown as { maybePile: { settings: { get(): Promise<{ ok: boolean; value: Record<string, Record<string, unknown>> }>; update(x: unknown): Promise<unknown> } } }).maybePile;
+    const api = (
+      window as unknown as {
+        maybePile: {
+          settings: {
+            get(): Promise<{ ok: boolean; value: Record<string, Record<string, unknown>> }>;
+            update(x: unknown): Promise<unknown>;
+          };
+        };
+      }
+    ).maybePile;
     const cur = await api.settings.get();
     if (!cur.ok) throw new Error('settings');
     const next: Record<string, unknown> = {};
@@ -83,7 +92,8 @@ async function frames(page: Page, action: () => Promise<void>, ms = 1200) {
   await page.waitForTimeout(ms + 100);
   const d = await page.evaluate(() => (window as unknown as { __mpFrames: number[] }).__mpFrames.slice(1));
   const sorted = [...d].sort((a, b) => a - b);
-  const pct = (p: number) => Math.round((sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] ?? 0) * 10) / 10;
+  const pct = (p: number) =>
+    Math.round((sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] ?? 0) * 10) / 10;
   return { frames: d.length, p50: pct(0.5), p95: pct(0.95), max: Math.round((sorted.at(-1) ?? 0) * 10) / 10 };
 }
 
@@ -150,7 +160,10 @@ test('2.5 visual pass: screenshots, offline fonts, idle, frame times', async () 
       await page.getByRole('button', { name: 'Pick for me' }).click();
     });
     await go(page, '#/library', 'Library');
-    await page.getByRole('link', { name: /Piranesi/ }).first().click();
+    await page
+      .getByRole('link', { name: /Piranesi/ })
+      .first()
+      .click();
     await expect(page.getByRole('heading', { level: 1, name: 'Piranesi' })).toBeVisible();
     let celebrated = 0;
     metrics['frames.statusAndConfetti'] = await frames(page, async () => {
@@ -167,13 +180,34 @@ test('2.5 visual pass: screenshots, offline fonts, idle, frame times', async () 
       ['settings', '#/settings/appearance', 'Settings'],
     ];
     const configs: [string, Record<string, unknown>][] = [
-      ['light-normal-slight', { activeThemeId: 'pile-light', interface: { density: 'normal', cornerStyle: 'slight' } }],
-      ['light-compact-slight', { activeThemeId: 'pile-light', interface: { density: 'compact', cornerStyle: 'slight' } }],
-      ['dark-normal-slight', { activeThemeId: 'pile-dark', interface: { density: 'normal', cornerStyle: 'slight' } }],
-      ['dark-compact-slight', { activeThemeId: 'pile-dark', interface: { density: 'compact', cornerStyle: 'slight' } }],
-      ['light-normal-square', { activeThemeId: 'pile-light', interface: { density: 'normal', cornerStyle: 'square' } }],
-      ['light-normal-round', { activeThemeId: 'pile-light', interface: { density: 'normal', cornerStyle: 'round' } }],
-      ['light-teal', { activeThemeId: 'pile-light', interface: { cornerStyle: 'slight' }, look: { accent: 'teal' } }],
+      [
+        'light-normal-slight',
+        { activeThemeId: 'pile-light', interface: { density: 'normal', cornerStyle: 'slight' } },
+      ],
+      [
+        'light-compact-slight',
+        { activeThemeId: 'pile-light', interface: { density: 'compact', cornerStyle: 'slight' } },
+      ],
+      [
+        'dark-normal-slight',
+        { activeThemeId: 'pile-dark', interface: { density: 'normal', cornerStyle: 'slight' } },
+      ],
+      [
+        'dark-compact-slight',
+        { activeThemeId: 'pile-dark', interface: { density: 'compact', cornerStyle: 'slight' } },
+      ],
+      [
+        'light-normal-square',
+        { activeThemeId: 'pile-light', interface: { density: 'normal', cornerStyle: 'square' } },
+      ],
+      [
+        'light-normal-round',
+        { activeThemeId: 'pile-light', interface: { density: 'normal', cornerStyle: 'round' } },
+      ],
+      [
+        'light-teal',
+        { activeThemeId: 'pile-light', interface: { cornerStyle: 'slight' }, look: { accent: 'teal' } },
+      ],
       ['dark-teal', { activeThemeId: 'pile-dark', look: { accent: 'teal' } }],
       ['hc-light', { activeThemeId: 'pile-contrast-light', look: { accent: 'plum' } }],
       ['hc-dark', { activeThemeId: 'pile-contrast-dark' }],
@@ -211,7 +245,10 @@ test('2.5 visual pass: screenshots, offline fonts, idle, frame times', async () 
       }
       if (name === 'light-normal-slight' || name === 'dark-normal-slight') {
         await go(page, '#/library', 'Library');
-        await page.getByRole('link', { name: /Arrival/ }).first().click();
+        await page
+          .getByRole('link', { name: /Arrival/ })
+          .first()
+          .click();
         await expect(page.getByRole('heading', { level: 1, name: 'Arrival' })).toBeVisible();
         await page.waitForTimeout(450);
         await page.screenshot({ path: join(out, `${name}-item.png`) });

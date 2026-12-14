@@ -355,7 +355,9 @@ export function buildSnapshot(db: Db, opts: SnapshotOptions): LibrarySnapshot {
   let episodeAired: NonNullable<LibrarySnapshot['episodeAired']> = [];
   try {
     episodeAired = db
-      .all<BaseRow & { season: number; episode: number; airs_at_utc: string; precision: 'datetime' | 'date' }>(
+      .all<
+        BaseRow & { season: number; episode: number; airs_at_utc: string; precision: 'datetime' | 'date' }
+      >(
         `SELECT ${BASE_COLS}, a.season, a.episode, a.airs_at_utc, a.precision
            FROM airing_episodes a JOIN items i ON i.id = a.item_id ${BASE_JOINS}
           WHERE i.deleted_at IS NULL AND i.status IN ('planned', 'in_progress', 'on_hold')
@@ -367,7 +369,13 @@ export function buildSnapshot(db: Db, opts: SnapshotOptions): LibrarySnapshot {
           ORDER BY a.airs_at_utc LIMIT 200`,
         [addDays(today, -2), new Date(now.getTime() + 60_000).toISOString()],
       )
-      .map((r) => ({ ...base(r), season: r.season, episode: r.episode, airedAt: r.airs_at_utc, precision: r.precision }));
+      .map((r) => ({
+        ...base(r),
+        season: r.season,
+        episode: r.episode,
+        airedAt: r.airs_at_utc,
+        precision: r.precision,
+      }));
   } catch {
     episodeAired = [];
   }

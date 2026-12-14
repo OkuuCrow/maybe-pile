@@ -139,7 +139,14 @@ export interface AiringWeekView {
   entries: AiringEntryView[];
   lastUpdated: string | null;
   followed: number;
-  sources: { id: AiringSourceId; name: string; usable: boolean; reason: string | null; attribution: string; url: string }[];
+  sources: {
+    id: AiringSourceId;
+    name: string;
+    usable: boolean;
+    reason: string | null;
+    attribution: string;
+    url: string;
+  }[];
 }
 
 export interface AiringRefreshResult {

@@ -702,7 +702,8 @@ function episodeAired(g: GenContext): Candidate[] {
   const p = privacyFor(g.settings, 'episodeAired');
   return (g.snapshot.episodeAired ?? []).flatMap((a) => {
     if (g.state.isMuted('item', a.id)) return [];
-    const dueAt = a.precision === 'date' ? zonedToUtc(a.airedAt.slice(0, 10), c.time, g.tz) : new Date(a.airedAt);
+    const dueAt =
+      a.precision === 'date' ? zonedToUtc(a.airedAt.slice(0, 10), c.time, g.tz) : new Date(a.airedAt);
     if (!Number.isFinite(dueAt.getTime())) return [];
     const name = itemName(a, p);
     const ep = a.season === 0 ? `special ${a.episode}` : `S${a.season}E${a.episode}`;

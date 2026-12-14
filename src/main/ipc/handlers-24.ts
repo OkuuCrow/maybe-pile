@@ -55,8 +55,17 @@ export function buildHandlers24(d: Deps24): Handlers24 {
   const { tracking: t, airing: a, tags } = d.pack24;
   const today = () => localDate(d.ctx.clock.now());
 
-  async function saveVia(title: string, defaultName: string, filters: Filter[], data: string): Promise<FileOpResult | null> {
-    const path = await d.platform.saveDialog({ title, defaultPath: join(d.getExportDir(), defaultName), filters });
+  async function saveVia(
+    title: string,
+    defaultName: string,
+    filters: Filter[],
+    data: string,
+  ): Promise<FileOpResult | null> {
+    const path = await d.platform.saveDialog({
+      title,
+      defaultPath: join(d.getExportDir(), defaultName),
+      filters,
+    });
     if (!path) return null;
     atomicWrite(path, data, { overwrite: existsSync(path) });
     return { fileLabel: basename(path), bytes: Buffer.byteLength(data) };
@@ -70,7 +79,8 @@ export function buildHandlers24(d: Deps24): Handlers24 {
     'aspects:usage': ({ id }) => t.aspectUsage(id),
     'aspects:delete': ({ id }) => t.deleteAspect(id),
     'aspects:forItem': ({ itemId, runNumber }) => t.itemAspects(itemId, runNumber),
-    'aspects:setForItem': ({ itemId, runNumber, aspectId, value }) => t.setItemAspect(itemId, runNumber, aspectId, value),
+    'aspects:setForItem': ({ itemId, runNumber, aspectId, value }) =>
+      t.setItemAspect(itemId, runNumber, aspectId, value),
     'aspects:stats': () => t.aspectStats(),
 
     'highlights:forItem': ({ itemId }) => t.highlights(itemId),
@@ -81,7 +91,9 @@ export function buildHandlers24(d: Deps24): Handlers24 {
     'highlights:move': ({ ids, toItemId }) => t.moveHighlights(ids, toItemId),
     'highlights:search': (q) => t.searchHighlights(q),
     'highlights:random': ({ seed }) => t.randomHighlight(seed),
-    'highlights:copyText': ({ ids, format, includeSpoilers }) => ({ text: t.highlightsText(ids, format, includeSpoilers) }),
+    'highlights:copyText': ({ ids, format, includeSpoilers }) => ({
+      text: t.highlightsText(ids, format, includeSpoilers),
+    }),
     'highlights:exportFile': ({ ids, format, includeSpoilers }) => {
       const text = t.highlightsText(ids, format, includeSpoilers);
       const md = format === 'markdown';
@@ -111,7 +123,8 @@ export function buildHandlers24(d: Deps24): Handlers24 {
     'gaps:resolve': ({ itemId, key, action }) => t.resolveGap(itemId, key, action),
     'gaps:review': () => t.gapReviewList(),
 
-    'airing:week': ({ from, to, timeZone, types, inProgressOnly }) => a.week(from, to, timeZone, { types, inProgressOnly }),
+    'airing:week': ({ from, to, timeZone, types, inProgressOnly }) =>
+      a.week(from, to, timeZone, { types, inProgressOnly }),
     'airing:refresh': () => a.refresh(),
     'airing:markWatched': ({ itemId, season, episode }) => a.markWatched(itemId, season, episode),
     'airing:exportIcs': async ({ from, to, timeZone }) => {
@@ -140,10 +153,18 @@ export function buildHandlers24(d: Deps24): Handlers24 {
 
     'shortcuts:exportFile': () => {
       const file = buildKeysFile(readSettings(d.ctx.db()).settings.shortcuts);
-      return saveVia('Export keyboard shortcuts', 'maybe-pile-shortcuts.mpkeys', [KEYS_FILTER], JSON.stringify(file, null, 2));
+      return saveVia(
+        'Export keyboard shortcuts',
+        'maybe-pile-shortcuts.mpkeys',
+        [KEYS_FILTER],
+        JSON.stringify(file, null, 2),
+      );
     },
     'shortcuts:importFile': async () => {
-      const path = await d.platform.openDialog({ title: 'Import keyboard shortcuts', filters: [KEYS_FILTER] });
+      const path = await d.platform.openDialog({
+        title: 'Import keyboard shortcuts',
+        filters: [KEYS_FILTER],
+      });
       if (!path) return null;
       const r = parseKeysFile(readCapped(path));
       if (!r.ok) throw appError('VALIDATION', r.message);

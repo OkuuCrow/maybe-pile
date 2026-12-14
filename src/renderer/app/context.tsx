@@ -1,5 +1,14 @@
 /** Shared app state: route, settings, layouts, app info, data version (refetch trigger). */
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import type { AppSettings, SettingsPatch } from '../../shared/schemas';
 import type { AppInfo, LayoutsView } from '../../shared/types';
 import type { ActiveThemeView } from '../../shared/ipc-contract';

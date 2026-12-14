@@ -79,7 +79,7 @@ a verified checkpoint rather than half-porting data paths. The order is in
 | `npx vitest run` | 40 files passed, 1 skipped; **1199 passed**, 2 skipped |
 | `npm run build` | pass |
 | `npx playwright test` (Electron, Debian 12 container + xvfb) | **6 passed** |
-| `npm run format:check` | **fails, as before Part 3:** 90 files, 89 of them untouched by Part 3, plus `startup.spec.ts`, which was already unformatted. New Part 3 files are formatted |
+| `npm run format:check` | **fixed after release:** the 3.0.0 push failed `format:check` in CI on 65 files, most from 2.4.0/2.5.0 changes that had never run through CI (an earlier note here wrongly called this pre-existing; CI passed it at 2.3.x). `prettier --write .` fixed it; lint, typecheck, Vitest and the Rust golden tests pass after formatting |
 | `cargo fmt --all --check` (container) | pass |
 | `cargo clippy --workspace --all-targets -- -D warnings` (container) | pass |
 | `cargo test --workspace` (container) | **51 passed**, 3 ignored (cross-engine suites, run below) |
@@ -167,7 +167,7 @@ app, the 5,000-row CSV import, and backup/restore all need the Rust backend. The
 - **This machine:** App Control intermittently blocks freshly built binaries, so Windows
   numbers come from development builds.
 - **CI not run:** the CI workflow changes have not run on GitHub.
-- **Existing problem:** `format:check` was already failing before Part 3.
+- **Formatting:** `format:check` failed in CI on the first 3.0.0 push and was fixed in a follow-up commit.
 
 ## 8. Suggested next steps
 

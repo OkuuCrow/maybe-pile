@@ -448,7 +448,10 @@ const INFO: Record<Channel, [purpose: string, sideEffects: string]> = {
   'gaps:resolve': ['Mark a gap watched or skipped', 'DB write'],
   'gaps:review': ['Items with open gaps', 'none'],
   'airing:week': ['Cached airing schedule for a date range', 'none'],
-  'airing:refresh': ['Refresh the airing cache', 'provider API requests (TVmaze; AniList/TMDB only if enabled)'],
+  'airing:refresh': [
+    'Refresh the airing cache',
+    'provider API requests (TVmaze; AniList/TMDB only if enabled)',
+  ],
   'airing:markWatched': ['Mark an aired episode watched', 'DB write'],
   'airing:exportIcs': ['Save the airing schedule as .ics', 'save dialog → file write'],
   'tags:list': ['Tags with counts', 'none'],
@@ -463,7 +466,10 @@ const INFO: Record<Channel, [purpose: string, sideEffects: string]> = {
   'tags:bulk': ['Add/remove tags on many items (undoable)', 'DB write'],
   'tags:undo': ['Undo a tag operation (this session)', 'DB write'],
   'shortcuts:exportFile': ['Save keyboard shortcuts (.mpkeys)', 'save dialog → file write'],
-  'shortcuts:importFile': ['Read and validate a shortcut profile for preview', 'open dialog → file read (64 KB cap)'],
+  'shortcuts:importFile': [
+    'Read and validate a shortcut profile for preview',
+    'open dialog → file read (64 KB cap)',
+  ],
 };
 
 function schemaSummary(c: Channel): string {

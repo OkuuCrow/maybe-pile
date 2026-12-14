@@ -319,16 +319,38 @@ describe('engine', () => {
     const s = settingsWith(['episodeAired'], {
       categories: {
         ...DEFAULT_NOTIFICATION_SETTINGS.categories,
-        episodeAired: { ...DEFAULT_NOTIFICATION_SETTINGS.categories.episodeAired, enabled: true, time: '09:00' },
+        episodeAired: {
+          ...DEFAULT_NOTIFICATION_SETTINGS.categories.episodeAired,
+          enabled: true,
+          time: '09:00',
+        },
       },
     });
     expect(DEFAULT_NOTIFICATION_SETTINGS.categories.episodeAired.enabled).toBe(false);
     const snap = emptySnapshot({
       episodeAired: [
-        { ...item(UUIDS[0], 'Severance', { type: 'tv' }), season: 2, episode: 3, airedAt: '2026-11-26T17:00:00.000Z', precision: 'datetime' },
-        { ...item(UUIDS[1], 'Frieren', { type: 'anime', shielded: true }), season: 1, episode: 12, airedAt: '2026-11-26T17:02:00.000Z', precision: 'datetime' },
+        {
+          ...item(UUIDS[0], 'Severance', { type: 'tv' }),
+          season: 2,
+          episode: 3,
+          airedAt: '2026-11-26T17:00:00.000Z',
+          precision: 'datetime',
+        },
+        {
+          ...item(UUIDS[1], 'Frieren', { type: 'anime', shielded: true }),
+          season: 1,
+          episode: 12,
+          airedAt: '2026-11-26T17:02:00.000Z',
+          precision: 'datetime',
+        },
         // Not aired yet at NOW: not delivered.
-        { ...item(UUIDS[2], 'Later', { type: 'tv' }), season: 1, episode: 1, airedAt: '2026-11-27T02:00:00.000Z', precision: 'datetime' },
+        {
+          ...item(UUIDS[2], 'Later', { type: 'tv' }),
+          season: 1,
+          episode: 1,
+          airedAt: '2026-11-27T02:00:00.000Z',
+          precision: 'datetime',
+        },
       ],
     });
     const p = plan({ ...base, settings: s, snapshot: snap, state: fakeState() });

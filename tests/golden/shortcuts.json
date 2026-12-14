@@ -18,21 +18,89 @@
     { "input": "Mod+,", "binding": "Mod+," }
   ],
   "events": [
-    { "layout": "US", "key": "k", "code": "KeyK", "ctrl": true, "shift": false, "alt": false, "chord": "Mod+K" },
+    {
+      "layout": "US",
+      "key": "k",
+      "code": "KeyK",
+      "ctrl": true,
+      "shift": false,
+      "alt": false,
+      "chord": "Mod+K"
+    },
     { "layout": "US", "key": "?", "code": "Slash", "ctrl": false, "shift": true, "alt": false, "chord": "?" },
-    { "layout": "German QWERTZ", "key": "z", "code": "KeyY", "ctrl": true, "shift": false, "alt": false, "chord": "Mod+Z" },
-    { "layout": "French AZERTY", "key": "a", "code": "KeyQ", "ctrl": false, "shift": false, "alt": false, "chord": "A" },
-    { "layout": "French AZERTY", "key": "&", "code": "Digit1", "ctrl": false, "shift": false, "alt": false, "chord": "1" },
-    { "layout": "Russian", "key": "л", "code": "KeyK", "ctrl": true, "shift": false, "alt": false, "chord": "Mod+K" },
-    { "layout": "Greek", "key": "Ν", "code": "KeyN", "ctrl": false, "shift": true, "alt": false, "chord": "Shift+N" },
-    { "layout": "US", "key": " ", "code": "Space", "ctrl": false, "shift": false, "alt": false, "chord": "Space" },
-    { "layout": "US", "key": "Shift", "code": "ShiftLeft", "ctrl": false, "shift": true, "alt": false, "chord": null }
+    {
+      "layout": "German QWERTZ",
+      "key": "z",
+      "code": "KeyY",
+      "ctrl": true,
+      "shift": false,
+      "alt": false,
+      "chord": "Mod+Z"
+    },
+    {
+      "layout": "French AZERTY",
+      "key": "a",
+      "code": "KeyQ",
+      "ctrl": false,
+      "shift": false,
+      "alt": false,
+      "chord": "A"
+    },
+    {
+      "layout": "French AZERTY",
+      "key": "&",
+      "code": "Digit1",
+      "ctrl": false,
+      "shift": false,
+      "alt": false,
+      "chord": "1"
+    },
+    {
+      "layout": "Russian",
+      "key": "л",
+      "code": "KeyK",
+      "ctrl": true,
+      "shift": false,
+      "alt": false,
+      "chord": "Mod+K"
+    },
+    {
+      "layout": "Greek",
+      "key": "Ν",
+      "code": "KeyN",
+      "ctrl": false,
+      "shift": true,
+      "alt": false,
+      "chord": "Shift+N"
+    },
+    {
+      "layout": "US",
+      "key": " ",
+      "code": "Space",
+      "ctrl": false,
+      "shift": false,
+      "alt": false,
+      "chord": "Space"
+    },
+    {
+      "layout": "US",
+      "key": "Shift",
+      "code": "ShiftLeft",
+      "ctrl": false,
+      "shift": true,
+      "alt": false,
+      "chord": null
+    }
   ],
   "conflicts": [
     { "command": "go-airing", "binding": "Mod+K", "expected": ["command-palette"] },
     { "command": "library.favorite", "binding": "N", "expected": ["new-item"] },
     { "command": "item.addHighlight", "binding": "X", "expected": [] },
-    { "command": "go-airing", "binding": "G", "expected": ["go-dashboard", "go-library", "go-settings", "go-highlights"] },
+    {
+      "command": "go-airing",
+      "binding": "G",
+      "expected": ["go-dashboard", "go-library", "go-settings", "go-highlights"]
+    },
     { "command": "dialog.save", "binding": "Mod+K", "expected": [] }
   ]
 }

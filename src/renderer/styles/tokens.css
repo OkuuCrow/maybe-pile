@@ -76,7 +76,8 @@
 :root {
   --font-ui: var(--mp-font-family);
   --font-display: var(--mp-font-display, var(--mp-font-family));
-  --font-mono: ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+  --font-mono:
+    ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
   /* Fraunces axes: a modest SOFT, no WONK (subtle, readable). */
   --display-variation: 'SOFT' 50;
   --display-weight: 600;

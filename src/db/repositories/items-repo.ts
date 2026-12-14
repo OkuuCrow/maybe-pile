@@ -76,7 +76,11 @@ function upsertNamed(db: Db, table: 'creators' | 'genres' | 'tags', name: string
       `INSERT INTO tags (name, name_key, created_at) VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) ON CONFLICT(name_key) DO NOTHING`,
       [name, key],
     );
-  else db.run(`INSERT INTO ${table} (name, name_key) VALUES (?, ?) ON CONFLICT(name_key) DO NOTHING`, [name, key]);
+  else
+    db.run(`INSERT INTO ${table} (name, name_key) VALUES (?, ?) ON CONFLICT(name_key) DO NOTHING`, [
+      name,
+      key,
+    ]);
   const row = db.get<{ id: number }>(`SELECT id FROM ${table} WHERE name_key = ?`, [key]);
   if (!row) throw new Error(`Failed to upsert ${table}`);
   return row.id;
@@ -245,15 +249,23 @@ const NOW_SQL = `strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`;
 export function writeTags(db: Db, id: string, tags: readonly string[]): void {
   const added = new Map(
     db
-      .all<{ tag_id: number; added_at: string | null }>('SELECT tag_id, added_at FROM item_tags WHERE item_id = ?', [id])
+      .all<{ tag_id: number; added_at: string | null }>(
+        'SELECT tag_id, added_at FROM item_tags WHERE item_id = ?',
+        [id],
+      )
       .map((r) => [r.tag_id, r.added_at]),
   );
   db.run('DELETE FROM item_tags WHERE item_id = ?', [id]);
   for (const t of uniqueTags(tags)) {
     const tid = upsertNamed(db, 'tags', t, tagKey(t));
     const kept = added.get(tid);
-    if (kept) db.run('INSERT OR IGNORE INTO item_tags (item_id, tag_id, added_at) VALUES (?, ?, ?)', [id, tid, kept]);
-    else db.run(`INSERT OR IGNORE INTO item_tags (item_id, tag_id, added_at) VALUES (?, ?, ${NOW_SQL})`, [id, tid]);
+    if (kept)
+      db.run('INSERT OR IGNORE INTO item_tags (item_id, tag_id, added_at) VALUES (?, ?, ?)', [id, tid, kept]);
+    else
+      db.run(`INSERT OR IGNORE INTO item_tags (item_id, tag_id, added_at) VALUES (?, ?, ${NOW_SQL})`, [
+        id,
+        tid,
+      ]);
   }
 }
 

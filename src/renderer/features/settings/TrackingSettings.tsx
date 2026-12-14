@@ -18,7 +18,11 @@ import { Loading } from '../../components/Bits';
 import { Checkbox, SelectField } from '../../components/Fields';
 import { IconArrowDown, IconArrowUp } from '../../components/Icons';
 
-const SOURCE_NAMES: Record<(typeof AIRING_SOURCE_IDS)[number], string> = { tvmaze: 'TVmaze', anilist: 'AniList', tmdb: 'TMDB' };
+const SOURCE_NAMES: Record<(typeof AIRING_SOURCE_IDS)[number], string> = {
+  tvmaze: 'TVmaze',
+  anilist: 'AniList',
+  tmdb: 'TMDB',
+};
 
 export function TrackingSettings() {
   const app = useApp();
@@ -117,8 +121,8 @@ export function TrackingSettings() {
           ))}
         </ol>
         <p className="field-hint">
-          Turn sources on or off in Settings → Providers. AniList is off by default because its terms restrict use in
-          tracking apps.
+          Turn sources on or off in Settings → Providers. AniList is off by default because its terms restrict
+          use in tracking apps.
         </p>
       </fieldset>
 
@@ -189,7 +193,13 @@ function AspectsManager() {
                 <span className="grow">
                   {a.name} <span className="muted">({a.count} rated)</span>
                 </span>
-                <button type="button" className="icon-button" aria-label={`Move ${a.name} up`} disabled={i === 0} onClick={() => reorder(i, -1)}>
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label={`Move ${a.name} up`}
+                  disabled={i === 0}
+                  onClick={() => reorder(i, -1)}
+                >
                   <IconArrowUp />
                 </button>
                 <button
@@ -201,17 +211,33 @@ function AspectsManager() {
                 >
                   <IconArrowDown />
                 </button>
-                <button aria-label={`Rename ${a.name}`} type="button" className="button button-small" onClick={() => setRenaming(a)}>
-                  Rename
-                </button>
-                <button aria-label={`Hide ${a.name}`}
+                <button
+                  aria-label={`Rename ${a.name}`}
                   type="button"
                   className="button button-small"
-                  onClick={() => void run(call(getApi().aspects.archive({ id: a.id, archived: true })), `“${a.name}” hidden.`)}
+                  onClick={() => setRenaming(a)}
+                >
+                  Rename
+                </button>
+                <button
+                  aria-label={`Hide ${a.name}`}
+                  type="button"
+                  className="button button-small"
+                  onClick={() =>
+                    void run(
+                      call(getApi().aspects.archive({ id: a.id, archived: true })),
+                      `“${a.name}” hidden.`,
+                    )
+                  }
                 >
                   Hide
                 </button>
-                <button aria-label={`Delete ${a.name}`} type="button" className="button button-small button-danger" onClick={() => void askDelete(a)}>
+                <button
+                  aria-label={`Delete ${a.name}`}
+                  type="button"
+                  className="button button-small button-danger"
+                  onClick={() => void askDelete(a)}
+                >
                   Delete
                 </button>
               </li>
@@ -239,7 +265,11 @@ function AspectsManager() {
               onChange={(e) => setNewName(e.target.value)}
               disabled={active.length >= MAX_ACTIVE_ASPECTS}
             />
-            <button type="submit" className="button" disabled={active.length >= MAX_ACTIVE_ASPECTS || !newName.trim()}>
+            <button
+              type="submit"
+              className="button"
+              disabled={active.length >= MAX_ACTIVE_ASPECTS || !newName.trim()}
+            >
               Add aspect
             </button>
           </form>
@@ -252,15 +282,26 @@ function AspectsManager() {
                     <span className="grow">
                       {a.name} <span className="muted">({a.count} rated)</span>
                     </span>
-                    <button aria-label={`Show ${a.name}`}
+                    <button
+                      aria-label={`Show ${a.name}`}
                       type="button"
                       className="button button-small"
                       disabled={active.length >= MAX_ACTIVE_ASPECTS}
-                      onClick={() => void run(call(getApi().aspects.archive({ id: a.id, archived: false })), `“${a.name}” shown again.`)}
+                      onClick={() =>
+                        void run(
+                          call(getApi().aspects.archive({ id: a.id, archived: false })),
+                          `“${a.name}” shown again.`,
+                        )
+                      }
                     >
                       Show
                     </button>
-                    <button aria-label={`Delete ${a.name}`} type="button" className="button button-small button-danger" onClick={() => void askDelete(a)}>
+                    <button
+                      aria-label={`Delete ${a.name}`}
+                      type="button"
+                      className="button button-small button-danger"
+                      onClick={() => void askDelete(a)}
+                    >
                       Delete
                     </button>
                   </li>
@@ -308,7 +349,10 @@ function AspectsManager() {
                   onClick={() => {
                     const a = confirm.aspect;
                     setConfirm(null);
-                    void run(call(getApi().aspects.archive({ id: a.id, archived: true })), `“${a.name}” hidden; ratings kept.`);
+                    void run(
+                      call(getApi().aspects.archive({ id: a.id, archived: true })),
+                      `“${a.name}” hidden; ratings kept.`,
+                    );
                   }}
                 >
                   Keep it hidden instead
@@ -320,7 +364,10 @@ function AspectsManager() {
                 onClick={() => {
                   const a = confirm.aspect;
                   setConfirm(null);
-                  void run(call(getApi().aspects.remove({ id: a.id })), `Deleted “${a.name}” and its ratings.`);
+                  void run(
+                    call(getApi().aspects.remove({ id: a.id })),
+                    `Deleted “${a.name}” and its ratings.`,
+                  );
                 }}
               >
                 Delete ratings
@@ -329,8 +376,8 @@ function AspectsManager() {
           }
         >
           <p>
-            {confirm.items} item{confirm.items === 1 ? ' has' : 's have'} a “{confirm.aspect.name}” rating. Deleting removes
-            those ratings. Hiding keeps them and takes the aspect off item pages.
+            {confirm.items} item{confirm.items === 1 ? ' has' : 's have'} a “{confirm.aspect.name}” rating.
+            Deleting removes those ratings. Hiding keeps them and takes the aspect off item pages.
           </p>
         </Dialog>
       )}
@@ -419,7 +466,13 @@ function ExperienceOptionsManager() {
                 <span className="grow">
                   {o.name} <span className="muted">({o.count} used)</span>
                 </span>
-                <button type="button" className="icon-button" aria-label={`Move ${o.name} up`} disabled={i === 0} onClick={() => reorder(i, -1)}>
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label={`Move ${o.name} up`}
+                  disabled={i === 0}
+                  onClick={() => reorder(i, -1)}
+                >
                   <IconArrowUp />
                 </button>
                 <button
@@ -431,17 +484,24 @@ function ExperienceOptionsManager() {
                 >
                   <IconArrowDown />
                 </button>
-                <button aria-label={`Rename ${o.name}`}
+                <button
+                  aria-label={`Rename ${o.name}`}
                   type="button"
                   className="button button-small"
                   onClick={() => setRenaming(o)}
                 >
                   Rename
                 </button>
-                <button aria-label={`Hide ${o.name}`}
+                <button
+                  aria-label={`Hide ${o.name}`}
                   type="button"
                   className="button button-small"
-                  onClick={() => void run(call(getApi().experience.archiveOption({ id: o.id, archived: true })), `“${o.name}” hidden.`)}
+                  onClick={() =>
+                    void run(
+                      call(getApi().experience.archiveOption({ id: o.id, archived: true })),
+                      `“${o.name}” hidden.`,
+                    )
+                  }
                 >
                   Hide
                 </button>
@@ -453,9 +513,10 @@ function ExperienceOptionsManager() {
             onSubmit={(e) => {
               e.preventDefault();
               if (!newName.trim()) return;
-              void run(call(getApi().experience.saveOption({ type, kind, id: null, name: newName })), `Added ${kindLabel}.`).then(
-                (ok) => ok && setNewName(''),
-              );
+              void run(
+                call(getApi().experience.saveOption({ type, kind, id: null, name: newName })),
+                `Added ${kindLabel}.`,
+              ).then((ok) => ok && setNewName(''));
             }}
           >
             <label htmlFor={inputId} className="visually-hidden">
@@ -480,10 +541,16 @@ function ExperienceOptionsManager() {
                 {archived.map((o) => (
                   <li key={o.id} className="row wrap">
                     <span className="grow">{o.name}</span>
-                    <button aria-label={`Show ${o.name}`}
+                    <button
+                      aria-label={`Show ${o.name}`}
                       type="button"
                       className="button button-small"
-                      onClick={() => void run(call(getApi().experience.archiveOption({ id: o.id, archived: false })), `“${o.name}” shown again.`)}
+                      onClick={() =>
+                        void run(
+                          call(getApi().experience.archiveOption({ id: o.id, archived: false })),
+                          `“${o.name}” shown again.`,
+                        )
+                      }
                     >
                       Show
                     </button>

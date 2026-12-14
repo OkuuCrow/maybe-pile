@@ -312,7 +312,9 @@ export function parseChord(raw: string): Chord | null {
     const lower = p.toLowerCase();
     const last = i === parts.length - 1;
     if (!last) {
-      if (['mod', 'ctrl', 'control', 'cmd', 'command', 'cmdorctrl', 'commandorcontrol', 'meta'].includes(lower)) {
+      if (
+        ['mod', 'ctrl', 'control', 'cmd', 'command', 'cmdorctrl', 'commandorcontrol', 'meta'].includes(lower)
+      ) {
         if (c.mod) return null;
         c.mod = true;
       } else if (lower === 'alt' || lower === 'option') {
@@ -368,15 +370,13 @@ export function displayBinding(binding: string, mac: boolean): string {
       const c = parseChord(step);
       if (!c) return step;
       const key = c.key === 'Space' ? 'Space' : c.key.startsWith('Arrow') ? arrow(c.key) : c.key;
-      if (mac)
-        return `${c.mod ? '⌘' : ''}${c.alt ? '⌥' : ''}${c.shift ? '⇧' : ''}${key}`;
+      if (mac) return `${c.mod ? '⌘' : ''}${c.alt ? '⌥' : ''}${c.shift ? '⇧' : ''}${key}`;
       return [c.mod && 'Ctrl', c.alt && 'Alt', c.shift && 'Shift', key].filter(Boolean).join('+');
     })
     .join(' then ');
 }
 
-const arrow = (k: string) =>
-  ({ ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' })[k] ?? k;
+const arrow = (k: string) => ({ ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' })[k] ?? k;
 
 /** Electron accelerator for a Mod chord ("CmdOrCtrl+Shift+N"), or null for single keys/sequences. */
 export function toAccelerator(binding: string): string | null {
@@ -400,7 +400,11 @@ export interface KeyEventLike {
 
 /** Chord for a keyboard event (null for bare modifier presses / dead keys). */
 export function chordFromEvent(e: KeyEventLike, mac: boolean): Chord | null {
-  if (['Control', 'Meta', 'Alt', 'Shift', 'AltGraph', 'CapsLock', 'Dead', 'Process', 'Unidentified'].includes(e.key))
+  if (
+    ['Control', 'Meta', 'Alt', 'Shift', 'AltGraph', 'CapsLock', 'Dead', 'Process', 'Unidentified'].includes(
+      e.key,
+    )
+  )
     return null;
   const mod = mac ? e.metaKey : e.ctrlKey;
   let key: string | null = null;
@@ -470,7 +474,11 @@ export interface ShortcutSettings {
   overrides: Record<string, string[]>;
 }
 
-export const DEFAULT_SHORTCUT_SETTINGS: ShortcutSettings = { profile: 'default', singleKeys: true, overrides: {} };
+export const DEFAULT_SHORTCUT_SETTINGS: ShortcutSettings = {
+  profile: 'default',
+  singleKeys: true,
+  overrides: {},
+};
 
 /** Effective bindings per command (profile, then overrides, then the single-key switch). */
 export function resolveBindings(s: ShortcutSettings): Map<string, string[]> {
@@ -516,9 +524,7 @@ export function findConflicts(
   return out;
 }
 
-export type BindCheck =
-  | { ok: true; binding: string; conflicts: Conflict[] }
-  | { ok: false; message: string };
+export type BindCheck = { ok: true; binding: string; conflicts: Conflict[] } | { ok: false; message: string };
 
 /** Validates a proposed binding for a command (syntax, reserved keys, fixed commands, conflicts). */
 export function checkBinding(
@@ -534,7 +540,11 @@ export function checkBinding(
   const first = b.split(' ')[0] as string;
   const reason = reservedReason(b, commandId) ?? reservedReason(first, commandId);
   if (reason) return { ok: false, message: `${displayBinding(b, false)} is reserved (${reason}).` };
-  if (b.split(' ').some((s) => /^(?:Shift\+)?[0-5]$/.test(s)) && cmd.scope !== 'item' && cmd.scope !== 'dialog')
+  if (
+    b.split(' ').some((s) => /^(?:Shift\+)?[0-5]$/.test(s)) &&
+    cmd.scope !== 'item' &&
+    cmd.scope !== 'dialog'
+  )
     return { ok: false, message: 'Number keys 0–5 are used for rating in the library.' };
   return { ok: true, binding: b, conflicts: findConflicts(bindings, commandId, b) };
 }
@@ -584,13 +594,19 @@ export interface KeysFile {
 
 export function buildKeysFile(s: ShortcutSettings): KeysFile {
   const bindings: Record<string, string[]> = {};
-  for (const [k, v] of Object.entries(s.overrides)) if (commandById(k) && !commandById(k)?.fixed) bindings[k] = v;
-  return { format: KEYS_FORMAT, version: KEYS_VERSION, profile: s.profile, singleKeys: s.singleKeys, bindings };
+  for (const [k, v] of Object.entries(s.overrides))
+    if (commandById(k) && !commandById(k)?.fixed) bindings[k] = v;
+  return {
+    format: KEYS_FORMAT,
+    version: KEYS_VERSION,
+    profile: s.profile,
+    singleKeys: s.singleKeys,
+    bindings,
+  };
 }
 
 export type KeysParse =
-  | { ok: true; settings: ShortcutSettings; warnings: string[] }
-  | { ok: false; message: string };
+  { ok: true; settings: ShortcutSettings; warnings: string[] } | { ok: false; message: string };
 
 /**
  * Strict parser for an imported shortcut profile. Never evaluates anything; only whitelisted
@@ -615,7 +631,8 @@ export function parseKeysFile(text: string): KeysParse {
   if (o.version > KEYS_VERSION)
     return {
       ok: false,
-      message: 'This shortcut profile was made by a newer version of Maybe Pile. Update the app to import it.',
+      message:
+        'This shortcut profile was made by a newer version of Maybe Pile. Update the app to import it.',
     };
   const warnings: string[] = [];
   const profile: ShortcutProfile = o.profile === 'fewer' ? 'fewer' : 'default';
@@ -648,7 +665,9 @@ export function parseKeysFile(text: string): KeysParse {
         // Keep the import's own later entries winning only when they don't clash.
         const clashWithImported = check.conflicts.some((c) => Object.hasOwn(settings.overrides, c.commandId));
         if (clashWithImported) {
-          warnings.push(`${cmd.label}: ${displayBinding(check.binding, false)} is already used by “${check.conflicts[0]?.label}”.`);
+          warnings.push(
+            `${cmd.label}: ${displayBinding(check.binding, false)} is already used by “${check.conflicts[0]?.label}”.`,
+          );
           continue;
         }
       }

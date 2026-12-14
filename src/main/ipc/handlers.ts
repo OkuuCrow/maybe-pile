@@ -74,7 +74,8 @@ export interface Platform {
 }
 
 export interface HandlerDeps
-  extends Deps21,
+  extends
+    Deps21,
     Omit<Deps23, 'platform' | 'pack21' | 'getExportDir'>,
     Omit<Deps24, 'platform' | 'ctx' | 'getExportDir'> {
   ctx: ServiceContext;

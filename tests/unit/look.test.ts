@@ -138,7 +138,9 @@ describe('token integrity', () => {
     }
   });
   it('first-paint defaults in tokens.css equal Pile Light', () => {
-    const vars = themeToCssVars(PILE_LIGHT).filter(([k]) => k.startsWith('--mp-') && k !== '--mp-font-family');
+    const vars = themeToCssVars(PILE_LIGHT).filter(
+      ([k]) => k.startsWith('--mp-') && k !== '--mp-font-family',
+    );
     for (const [k, v] of vars) {
       if (!v.startsWith('#')) continue;
       expect(tokensCss.toLowerCase(), k).toContain(`${k}: ${v.toLowerCase()};`);
@@ -180,7 +182,8 @@ describe('contrast floor (every theme × accent × density)', () => {
     const labels = CONTRAST_PAIRS.map((p) => p.label);
     expect(labels).toContain('Text on accent tint (active nav)');
     expect(labels).toContain('Text on marigold highlight');
-    for (const k of MEDIA_ACCENT_TOKENS) expect(CONTRAST_PAIRS.some((p) => p.fg === k && p.min === 3)).toBe(true);
+    for (const k of MEDIA_ACCENT_TOKENS)
+      expect(CONTRAST_PAIRS.some((p) => p.fg === k && p.min === 3)).toBe(true);
     expect(CONTRAST_PAIRS.filter((p) => p.fg === 'focus').every((p) => p.min >= 3)).toBe(true);
   });
 });
@@ -237,12 +240,19 @@ describe('color-vision checks', () => {
         const tok = ACCENTABLE_THEME_IDS.has(t.id) ? withAccent(t.tokens, a) : t.tokens;
         const c = tok.colors;
         // Mirrors .heatmap-l0..l3 in app.css.
-        const steps = [c.surfaceAlt, mixHex(c.surface, c.accent, 0.4), mixHex(c.surface, c.accent, 0.7), c.accent];
+        const steps = [
+          c.surfaceAlt,
+          mixHex(c.surface, c.accent, 0.4),
+          mixHex(c.surface, c.accent, 0.7),
+          c.accent,
+        ];
         for (const [name, m] of Object.entries(CVD)) {
           const l = steps.map((h) => lum(simulate(h, m)));
           const up = l.every((v, i) => i === 0 || v >= (l[i - 1] ?? 0));
           const down = l.every((v, i) => i === 0 || v <= (l[i - 1] ?? 1));
-          expect(up || down, `${t.id} × ${a} under ${name}: ${l.map((x) => x.toFixed(3)).join(' ')}`).toBe(true);
+          expect(up || down, `${t.id} × ${a} under ${name}: ${l.map((x) => x.toFixed(3)).join(' ')}`).toBe(
+            true,
+          );
         }
       }
     }
