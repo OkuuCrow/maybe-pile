@@ -44,7 +44,7 @@ export function ariaKeys(bindings: ReadonlyMap<string, readonly string[]>, id: s
     .map((x) =>
       x
         .split(' ')
-        .map((step) => step.replace(/^Mod\+/, IS_MAC ? 'Meta+' : 'Control+').replace(/\bSpace\b/, 'Space'))
+        .map((step) => step.replace(/^Mod\+/, IS_MAC ? 'Meta+' : 'Control+'))
         .join(' '),
     )
     .join(' ');

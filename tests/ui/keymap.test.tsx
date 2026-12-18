@@ -1,6 +1,6 @@
 /** 2.4 §8 renderer key matcher: single keys vs typing targets, sequences with a timeout, remaps. */
 import { describe, expect, it } from 'vitest';
-import { createMatcher } from '../../src/renderer/app/keymap';
+import { ariaKeys, createMatcher } from '../../src/renderer/app/keymap';
 import { DEFAULT_SHORTCUT_SETTINGS, resolveBindings } from '../../src/domain/shortcuts';
 
 const key = (
@@ -25,6 +25,14 @@ const key = (
 
 describe('key matcher', () => {
   const ids = ['new-item', 'command-palette', 'go-dashboard', 'go-library'];
+
+  it('formats bindings for aria-keyshortcuts without identity replacements', () => {
+    const bindings = resolveBindings({
+      ...DEFAULT_SHORTCUT_SETTINGS,
+      overrides: { 'library.quickLook': ['Space'] },
+    });
+    expect(ariaKeys(bindings, 'library.quickLook')).toBe('Space');
+  });
 
   it('matches chords and single keys from the resolved bindings', () => {
     const b = resolveBindings(DEFAULT_SHORTCUT_SETTINGS);
