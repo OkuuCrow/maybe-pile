@@ -445,9 +445,13 @@ export class SyncService {
     const set: Changeset = { v: 1, deviceId: me, deviceName: sync.deviceName, seq, at: now, changes };
     const file = join(dir, `${me}.jsonl`);
     const prev = existsSync(file) ? (readCapped(file, MAX_LOG_BYTES) ?? '') : '';
-    const tmp = `${file}.${process.pid}.tmp`;
+    const tmp = `${file}.${randomUUID()}.tmp`;
     // Write-then-rename: other devices never see a half-written file from us.
-    writeFileSync(tmp, `${prev}${prev && !prev.endsWith('\n') ? '\n' : ''}${JSON.stringify(set)}\n`, 'utf8');
+    writeFileSync(
+      tmp,
+      `${prev}${prev && !prev.endsWith('\n') ? '\n' : ''}${JSON.stringify(set)}\n`,
+      { encoding: 'utf8', flag: 'wx', mode: 0o600 },
+    );
     renameSync(tmp, file);
     this.db.run(
       "INSERT INTO sync_state (key, value) VALUES ('last_seq', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",

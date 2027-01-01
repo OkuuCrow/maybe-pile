@@ -20,6 +20,7 @@ import { NOTIFICATION_CATEGORIES, type NotificationCategory } from '../shared/no
 
 export const PROTOCOL_SCHEME = 'maybepile';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const AUTH = /^[0-9a-f]{32}$/i;
 const MAX_URL = 300;
 
 export type ActionTarget =
@@ -32,8 +33,8 @@ export type SnoozeDuration = '1h' | 'tomorrow';
 export type ProtocolCommand =
   | { kind: 'open' }
   | { kind: 'item'; id: string }
-  | { kind: 'snooze'; target: ActionTarget; duration: SnoozeDuration }
-  | { kind: 'mute'; target: ActionTarget };
+  | { kind: 'snooze'; target: ActionTarget; duration: SnoozeDuration; auth: string }
+  | { kind: 'mute'; target: ActionTarget; auth: string };
 
 export function targetToString(t: ActionTarget): string {
   return `${t.scope}:${t.id}`;
@@ -76,15 +77,17 @@ export function parseProtocolUrl(raw: unknown): ProtocolCommand | null {
     return UUID.test(id) ? { kind: 'item', id: id.toLowerCase() } : null;
   }
   if (host === 'action') {
-    if (path === '/snooze' && onlyParams(['target', 'for'])) {
+    if (path === '/snooze' && onlyParams(['target', 'for', 'auth'])) {
       const target = parseTarget(u.searchParams.get('target'));
       const d = u.searchParams.get('for');
-      if (!target || (d !== '1h' && d !== 'tomorrow')) return null;
-      return { kind: 'snooze', target, duration: d };
+      const auth = u.searchParams.get('auth');
+      if (!target || !auth || !AUTH.test(auth) || (d !== '1h' && d !== 'tomorrow')) return null;
+      return { kind: 'snooze', target, duration: d, auth: auth.toLowerCase() };
     }
-    if (path === '/mute' && onlyParams(['target'])) {
+    if (path === '/mute' && onlyParams(['target', 'auth'])) {
       const target = parseTarget(u.searchParams.get('target'));
-      return target ? { kind: 'mute', target } : null;
+      const auth = u.searchParams.get('auth');
+      return target && auth && AUTH.test(auth) ? { kind: 'mute', target, auth: auth.toLowerCase() } : null;
     }
   }
   return null;
@@ -98,8 +101,8 @@ export function findProtocolArg(argv: readonly string[]): string | null {
 }
 
 export const itemUrl = (id: string) => `${PROTOCOL_SCHEME}://item/${id}`;
-export const snoozeUrl = (t: ActionTarget, d: SnoozeDuration) =>
-  `${PROTOCOL_SCHEME}://action/snooze?target=${encodeURIComponent(targetToString(t))}&for=${d}`;
-export const muteUrl = (t: ActionTarget) =>
-  `${PROTOCOL_SCHEME}://action/mute?target=${encodeURIComponent(targetToString(t))}`;
+export const snoozeUrl = (t: ActionTarget, d: SnoozeDuration, auth?: string) =>
+  `${PROTOCOL_SCHEME}://action/snooze?target=${encodeURIComponent(targetToString(t))}&for=${d}${auth ? `&auth=${auth}` : ''}`;
+export const muteUrl = (t: ActionTarget, auth?: string) =>
+  `${PROTOCOL_SCHEME}://action/mute?target=${encodeURIComponent(targetToString(t))}${auth ? `&auth=${auth}` : ''}`;
 export const OPEN_URL = `${PROTOCOL_SCHEME}://open`;

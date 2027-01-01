@@ -526,6 +526,7 @@ export class NotificationService {
   applyProtocol(cmd: ProtocolCommand): boolean {
     if (cmd.kind !== 'snooze' && cmd.kind !== 'mute') return false;
     const st = this.requireState();
+    if (!st.consumeProtocolAction(cmd)) return false;
     const t = cmd.target;
     if (cmd.kind === 'mute') st.mute(this.libraryId, t.scope, t.id, this.now());
     else st.snooze(this.libraryId, t.scope, t.id, this.snoozeUntil(cmd.duration));

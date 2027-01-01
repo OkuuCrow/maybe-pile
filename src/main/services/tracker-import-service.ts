@@ -59,6 +59,8 @@ const ROLE_FOR: Record<MediaType, CreatorRole> = {
 };
 const LETTERBOXD_FILES = /(?:^|\/)(watched|ratings|watchlist|diary)\.csv$/i;
 const MAX_ZIP_ENTRY = 20 * 1024 * 1024;
+const MAX_ZIP_MATCHING_FILES = 100;
+const MAX_ZIP_TOTAL = 50 * 1024 * 1024;
 
 export class TrackerImportService {
   /** Parsed generic-CSV rows per preview token, so remapping doesn't re-read the file. */
@@ -180,9 +182,18 @@ export class TrackerImportService {
     for (const f of files) {
       if (/\.zip$/i.test(f.name)) {
         let entries: Record<string, Uint8Array>;
+        let matchingCount = 0;
+        let totalSize = 0;
         try {
           entries = unzipSync(f.bytes, {
-            filter: (e) => LETTERBOXD_FILES.test(e.name) && e.originalSize <= MAX_ZIP_ENTRY,
+            filter: (e) => {
+              if (!LETTERBOXD_FILES.test(e.name) || e.originalSize > MAX_ZIP_ENTRY) return false;
+              matchingCount++;
+              totalSize += e.originalSize;
+              if (matchingCount > MAX_ZIP_MATCHING_FILES || totalSize > MAX_ZIP_TOTAL)
+                throw new Error('Letterboxd archive limits exceeded');
+              return true;
+            },
           });
         } catch {
           throw appError('CORRUPT', `"${f.name}" is not a readable ZIP file.`);

@@ -12,8 +12,10 @@
  * Contents are runtime state only: excluded from backups and exports by default.
  */
 import { Db } from '../../db/connection';
+import { randomUUID } from 'node:crypto';
 import type { NotificationCategory } from '../../shared/notification-settings';
 import type { PlannedNotification, RecordedSuppression, SnoozeScope, StateView } from '../engine/types';
+import type { ProtocolCommand } from '../../notifications/protocol';
 
 export const STATE_SCHEMA_VERSION = 1;
 export const MAX_ATTEMPTS = 3;
@@ -373,6 +375,55 @@ export class NotifyState {
       'INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
       [key, value],
     );
+  }
+
+  /** Adds a fresh, single-use credential to each silent action before delivery. */
+  authorizeProtocolActions(n: PlannedNotification): void {
+    for (const action of n.actions) {
+      let u: URL;
+      try {
+        u = new URL(action.url);
+      } catch {
+        continue;
+      }
+      if (u.protocol !== 'maybepile:' || u.hostname !== 'action') continue;
+      const auth = randomUUID().replaceAll('-', '').toLowerCase();
+      u.searchParams.set('auth', auth);
+      action.url = u.toString();
+      const kind = u.pathname.replace(/\/+$/, '').slice(1);
+      if (kind !== 'snooze' && kind !== 'mute') continue;
+      this.setMeta(`protocol_action:${auth}`, JSON.stringify({
+        kind,
+        target: u.searchParams.get('target'),
+        duration: u.searchParams.get('for'),
+      }));
+    }
+  }
+
+  /** Atomically consumes a notification-issued action credential. */
+  consumeProtocolAction(cmd: ProtocolCommand): boolean {
+    if (cmd.kind !== 'snooze' && cmd.kind !== 'mute') return false;
+    const key = `protocol_action:${cmd.auth}`;
+    const raw = this.getMeta(key);
+    if (!raw) return false;
+    let recorded: { kind: string; target: string | null; duration: string | null };
+    try {
+      recorded = JSON.parse(raw) as typeof recorded;
+    } catch {
+      return false;
+    }
+    const target = `${cmd.target.scope}:${cmd.target.id}`;
+    const duration = cmd.kind === 'snooze' ? cmd.duration : null;
+    if (
+      recorded.kind !== cmd.kind ||
+      recorded.target !== target ||
+      recorded.duration !== duration
+    ) return false;
+    return this.db.transaction(() => {
+      if (this.getMeta(key) !== raw) return false;
+      this.db.run('DELETE FROM meta WHERE key = ?', [key]);
+      return true;
+    });
   }
 
   history(lib: string, sinceDays: number, now: Date, limit = 500): HistoryEntry[] {

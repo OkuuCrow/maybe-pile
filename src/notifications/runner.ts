@@ -78,6 +78,7 @@ export async function runCheck(d: RunDeps): Promise<RunReport> {
       report.lostRace++;
       continue;
     }
+    d.state.authorizeProtocolActions(n);
     const used = await deliver(d, n, ns.sound);
     if (used) {
       d.state.markDelivered(d.libraryId, n.key, used, d.now());
