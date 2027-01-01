@@ -90,7 +90,7 @@
   },
   "homepage": "https://github.com/OkuuCrow/maybe-pile",
   "overrides": {
-    "tar": "^8.1.0",
+    "tar": "^8.2.3",
     "cross-spawn": "^7.1.2",
     "app-builder-lib": {
       "minimatch": "^11.0.9",
