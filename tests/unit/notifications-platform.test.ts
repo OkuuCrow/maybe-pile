@@ -54,22 +54,27 @@ const N = (over: Partial<PlannedNotification> = {}): PlannedNotification => ({
 
 describe('protocol allowlist', () => {
   it('accepts exactly the documented forms', () => {
+    const auth = '11111111111111111111111111111111';
     expect(parseProtocolUrl(`maybepile://item/${UUIDS[0]}`)).toEqual({ kind: 'item', id: UUIDS[0] });
     expect(parseProtocolUrl('maybepile://open')).toEqual({ kind: 'open' });
-    expect(parseProtocolUrl(snoozeUrl({ scope: 'item', id: UUIDS[1] }, 'tomorrow'))).toEqual({
+    expect(parseProtocolUrl(snoozeUrl({ scope: 'item', id: UUIDS[1] }, 'tomorrow', auth))).toEqual({
       kind: 'snooze',
       target: { scope: 'item', id: UUIDS[1] },
       duration: 'tomorrow',
+      auth,
     });
-    expect(parseProtocolUrl(muteUrl({ scope: 'category', id: 'backup' }))).toEqual({
+    expect(parseProtocolUrl(muteUrl({ scope: 'category', id: 'backup' }, auth))).toEqual({
       kind: 'mute',
       target: { scope: 'category', id: 'backup' },
+      auth,
     });
-    expect(parseProtocolUrl(`maybepile://action/snooze?target=reminder:${UUIDS[2]}&for=1h`)).toMatchObject({
+    expect(parseProtocolUrl(`maybepile://action/snooze?target=reminder:${UUIDS[2]}&for=1h&auth=${auth}`)).toMatchObject({
       kind: 'snooze',
     });
   });
   it.each([
+    'maybepile://action/mute?target=category:backup',
+    'maybepile://action/snooze?target=item:11111111-1111-4111-8111-111111111111&for=1h',
     'maybepile://action/delete?target=item:' + UUIDS[0],
     'maybepile://action/export',
     'maybepile://action/snooze?target=item:' + UUIDS[0] + '&for=999d',

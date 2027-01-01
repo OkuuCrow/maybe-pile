@@ -22,6 +22,7 @@ export function applySilentAction(
   tz: string,
 ): boolean {
   if (cmd.kind !== 'snooze' && cmd.kind !== 'mute') return false;
+  if (!state.consumeProtocolAction(cmd)) return false;
   for (const lib of libraryIds) {
     if (cmd.kind === 'mute') state.mute(lib, cmd.target.scope, cmd.target.id, now);
     else state.snooze(lib, cmd.target.scope, cmd.target.id, snoozeEnd(cmd.duration, now, tz));

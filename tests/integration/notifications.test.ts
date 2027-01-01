@@ -12,6 +12,7 @@ import { EXIT, runHelper } from '../../src/notifications/helper';
 import { runCheck } from '../../src/notifications/runner';
 import { buildSnapshot } from '../../src/notifications/snapshot';
 import { MAX_ATTEMPTS, NotifyState } from '../../src/notifications/state/notify-state';
+import { parseProtocolUrl } from '../../src/notifications/protocol';
 import { MemoryLogger } from '../../src/main/services/logger';
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
@@ -172,6 +173,27 @@ describe('notify-state.sqlite', () => {
       expect(handles[0]!.claim('family', n, { mode: 'helper', now })).toBe(true);
     } finally {
       for (const h of handles) h.close();
+    }
+  });
+
+  it('protocol actions require and consume a notification-issued credential', () => {
+    const s = NotifyState.open(join(t.dir, 'authorized.sqlite'));
+    try {
+      const n = single('custom:authorized', {
+        actions: [{
+          id: 'mute',
+          label: 'Mute',
+          url: 'maybepile://action/mute?target=category:backup',
+        }],
+      });
+      s.authorizeProtocolActions(n);
+      const cmd = parseProtocolUrl(n.actions[0].url);
+      expect(cmd?.kind).toBe('mute');
+      if (!cmd || (cmd.kind !== 'mute' && cmd.kind !== 'snooze')) throw new Error('missing action credential');
+      expect(s.consumeProtocolAction(cmd)).toBe(true);
+      expect(s.consumeProtocolAction(cmd)).toBe(false);
+    } finally {
+      s.close();
     }
   });
 
